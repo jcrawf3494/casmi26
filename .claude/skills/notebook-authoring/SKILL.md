@@ -1,0 +1,46 @@
+---
+name: notebook-authoring
+description: Rules for creating or editing ANY Jupyter/Colab notebook (.ipynb) in this project. Always use this skill whenever the user asks for a notebook, an experiment, EDA, training code, a Colab cell, or any .ipynb file is being created or modified — even if they don't say the word "notebook". Also use it when converting scratch code into an experiment.
+---
+
+# Notebook Authoring Rules (CASMI 2026)
+
+Every notebook in this repo is an experiment record. It must be reproducible from a fresh
+Colab runtime with zero manual steps. Follow ALL rules below; if a user request conflicts
+with them, flag the conflict instead of silently breaking the rules.
+
+## Naming & placement
+- One experiment per notebook: `notebooks/exp_NNN_short-slug.ipynb` (e.g. `exp_014_entropy-sim.ipynb`).
+- `NNN` = next free ID in `experiments/experiments.csv`. Never reuse an ID.
+- Exploratory scratch work goes in `notebooks/scratch/` and is exempt from logging,
+  but still uses the setup cell and seed.
+
+## Mandatory cell structure (in this order)
+1. **Header (markdown).** Experiment ID, date, author, one-sentence hypothesis,
+   inputs (data + upstream exp IDs), expected outputs, and an empty `Verdict:` line
+   to fill in after the run.
+2. **Config.** ONE `CONFIG` dict holding every tunable (paths via `casmi.paths`, ppm windows,
+   model hparams, `SEED=42`). No magic numbers anywhere else. Set seeds for `random`,
+   `numpy`, and `torch` (+ cudnn deterministic) right here.
+3. **Setup.** Mount Drive; `git clone`/`git pull` the repo; `pip install` with PINNED
+   versions only (`rdkit==2026.03.3` always). Print `git rev-parse --short HEAD`.
+4. **Body.** Thin. Import from `src/casmi/`; the notebook orchestrates, the package computes.
+   If you find yourself writing a function >15 lines in a cell, move it to `src/casmi/`
+   and import it.
+5. **Evaluation.** Report MRR@25 overall AND per novelty-class proxy (C1/C2/C3) using
+   `casmi.metric`. Never report a single blended number alone.
+6. **Log & persist (last cell).** Append one row to `experiments/experiments.csv`
+   (id, date, git hash, approach, CV C1/C2/C3/all, LB, notes); save artifacts to
+   `DRIVE_ROOT/ckpts/exp_NNN/` (never into another experiment's directory); print a
+   3-line summary; remind the user to update `PROJECT_STATE.md`.
+
+## Universal rules
+- All paths through `casmi.paths` constants — never hardcode `/content/...` or personal paths.
+- Deterministic: fixed seeds, no unseeded shuffles, `sort=True` on groupbys that feed rankings.
+- Any candidate list destined for a submission: strip stereo → tautomer-canonicalize →
+  dedupe by InChIKey14 → exactly ≤25 per molecule.
+- Runtime awareness: print elapsed time at the end. Anything intended for the Kaggle
+  rerun must also satisfy the `kaggle-submission` skill.
+- GPU choice: note in the header whether the notebook needs A100 (training) or runs on T4/L4
+  (EDA, similarity, inference).
+- Start from `notebooks/templates/exp_template.ipynb` — copy it, don't build from scratch.

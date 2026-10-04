@@ -1,0 +1,8 @@
+[project]
+name = "casmi"
+version = "0.1.0"
+requires-python = ">=3.10"
+dependencies = ["rdkit==2026.03.3", "pandas", "numpy", "pyarrow", "matchms", "tqdm"]
+
+[tool.setuptools.packages.find]
+where = ["src"]

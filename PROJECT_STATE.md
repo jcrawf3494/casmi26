@@ -1,0 +1,76 @@
+# CASMI 2026 — PROJECT STATE
+> Single source of truth. Update at the end of every working session. Upload to the Claude Project knowledge (or paste at session start) so the assistant is always current.
+> Last updated: 2026-09-30 (session 1 — kickoff & planning)
+
+---
+
+## 1. Competition card (fixed facts)
+- **Task:** Predict molecular structure from MS/MS spectra. Up to 25 ranked SMILES per `molecule_id`, semicolon-joined, best first.
+- **Metric:** MRR@25. Match = same InChIKey14 after RDKit tautomer canonicalization (**RDKit pinned at 2026.03.3** — use the same version locally).
+- **Key rule:** Predictions are per MOLECULE, not per spectrum (1–16 spectra each, median 3). Aggregate evidence.
+- **Deadlines:** Entry/team merge Dec 7, 2026 · Final submission Dec 14, 2026 (11:59 PM UTC).
+- **Submission environment:** Kaggle Notebooks, ≤9h runtime, **internet disabled** → all weights/DBs must be attached as Kaggle Datasets. File must be `submission.csv`.
+- **Test set:** ~1,500 spectra / ~400 molecules, all Bruker timsTOF, natural-product-like, 157–1,159 Da (median 348), 10 adduct types.
+- **Novelty classes (hidden per molecule):** 1 = in public spectral libraries → library matching · 2 = structure in PubChem/COCONUT, no public spectra → retrieval · 3 = not in PubChem → de novo.
+- **Train:** ~2.5M spectra / ~275k structures, 12 source libraries. `enveda-np-examples` (250 compounds, 1,151 spectra) = golden dev set (same instrument + pipeline as test). `enveda-180` = instrument-matched but drug-like chemistry (domain shift!).
+- **Collision energy:** use `collision_energy_ev` (aligned with test convention).
+
+## 2. Strategy (agreed 2026-09-30)
+Layered ensemble, fused per molecule, always fill 25 slots, dedupe by InChIKey14:
+- **Layer A (Class 1):** precursor-mass filter (±ppm, per adduct) + spectral similarity (modified cosine / spectral entropy via matchms) against train spectra; score fusion across a molecule's spectra.
+- **Layer B (Class 2):** formula inference from precursor m/z + adduct → candidates from COCONUT + mass-indexed PubChem slice (150–1,200 Da) → learned ranking (fingerprint prediction à la MIST, or contrastive spectrum–structure embedding; consider DreaMS init).
+- **Layer C (Class 3):** de novo generator conditioned on spectrum + formula (DiffMS-style graph diffusion or SMILES decoder). Built last; fills tail slots.
+- **Fusion:** confidence-gated — near-perfect library match ⇒ rank 1; else lead with Layer B; pad with Layer C + NP-likely DB hits. Tune slot allocation on validation.
+
+## 3. Validation protocol
+- Local 3-class simulation from train: C1-proxy = held-out spectra, structure still in train · C2-proxy = structure removed from spectra, kept in candidate DB · C3-proxy = structure removed from candidate DB.
+- Report MRR@25 overall AND per class for every experiment.
+- `enveda-np-examples` = domain-adaptation dev set (preprocessing, CE handling, thresholds).
+- Metric code replicated locally with pinned RDKit: [ ] not yet done
+
+## 4. Roadmap / status
+- [ ] W1: EDA, local metric, validation split, trivial baseline submitted, Kaggle offline dry-run
+- [ ] W2–3: Layer A (matchms similarity + curation sweep + per-molecule fusion)
+- [ ] W3–4: Candidate infra (COCONUT + PubChem mass-indexed parquet; formula inference)
+- [ ] W4–6: Layer B learned ranker (A100 training)
+- [ ] W7–8: Layer C de novo
+- [ ] W9–10: Fusion tuning, runtime budget, final 2 submissions
+
+## 5. Experiment log
+| ID | Date | Approach | CV (C1/C2/C3/all) | LB | Verdict / notes |
+|----|------|----------|-------------------|----|-----------------|
+| exp_000 | — | (template) | — | — | — |
+
+## 6. Decisions log
+- 2026-09-30: Layered ensemble architecture (A/B/C + fusion). Dedupe by InChIKey14; always 25 slots.
+- 2026-09-30: Dev on Colab (A100 for training; T4/L4 for EDA/inference), checkpoints to Drive, submission assets versioned as Kaggle Datasets as soon as built.
+
+## 7. Licensing register (commercial use + redistribution REQUIRED; NIST BANNED — incl. weights trained on NIST)
+| Asset | Type | License | Verified? | Link/notes |
+|-------|------|---------|-----------|------------|
+| PubChem | DB | Public domain | ☐ | bulk download |
+| COCONUT | DB | Open | ☐ | confirm current terms |
+| matchms | Code | Apache-2.0 | ☐ | |
+| RDKit | Code | BSD | ☐ | pin 2026.03.3 |
+| MassSpecGym | Code/data | MIT (code) | ☐ | check data license |
+| DreaMS weights | Weights | ? | ☐ | check weights license + training data |
+| DiffMS checkpoints | Weights | ? | ☐ | check |
+| MS2DeepScore weights | Weights | ? | ☐ | check |
+| SIRIUS / CSI:FingerID | Software | ⚠ commercial restrictions likely | ☐ | ideas only unless verified; needs internet anyway |
+| NIST | DB | ❌ BANNED | ✔ | do not touch, incl. derivatives |
+
+## 8. Infrastructure
+- Repo: `<github url TBD>` — notebooks thin, logic in `src/`
+- Drive root: `/content/drive/MyDrive/casmi26/` — `data/`, `ckpts/`, `logs/`, `candidates/`
+- Kaggle API key in Colab secrets; competition data pulled per session or cached in Drive
+- Kaggle Datasets published: (none yet)
+
+## 9. Open questions / next actions
+1. Run EDA notebook: spectra-per-molecule dist, adduct dist, precursor ppm error by library, peak-count tails.
+2. Replicate metric locally; verify on sample_submission.
+3. Estimate what fraction of enveda-np-examples structures are recoverable by pure library matching (Layer A ceiling check).
+4. Kaggle offline dry-run with dummy model.
+5. Verify licenses in §7 table.
+
+## 10. Reading list
+MassSpecGym (NeurIPS'24) · DreaMS (Nat Biotech'25) · MIST + MIST-CF (Goldman'23) · DiffMS (Bohde'25) · FlowMS'26 · MARLIN'26 · MS-BART'25 · MSAnchor (AAAI'26) · FRIGID'26 · ICEBERG/SCARF (forward simulation rerank) · spectral entropy (Li, Nat Methods'21) · survey: "De Novo Structure Prediction from Tandem MS" (2026) · Spec2Vec / MS2DeepScore

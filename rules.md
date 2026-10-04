@@ -1,0 +1,259 @@
+# rules.md — CASMI 2026 Working Rules
+> Binding rules for all work in this project. If a request conflicts with these rules,
+> flag the conflict — do not silently break them. Referenced by CLAUDE.md and the
+> notebook-authoring skill. "MUST" means no exceptions.
+
+---
+
+## 0. Non-negotiables (read every session)
+1. **Everything produced is a notebook.** Every experiment, EDA, training run, data-prep
+   job, and submission builder MUST be delivered as an `.ipynb`. Standalone `.py` scripts
+   are not acceptable deliverables. Reusable helpers may live in `src/casmi/`, but every
+   RUN happens through a notebook so there is always an executed record.
+2. **Every dataset, model, or tool used MUST be eligible:** publicly available, equally
+   accessible to all participants, and licensed for **commercial use AND redistribution**.
+   **NIST is banned** — including any model whose weights were trained on NIST. No asset
+   is touched before it passes the eligibility check in §5.
+3. RDKit is pinned at **2026.03.3** everywhere (matches the competition metric).
+4. Kaggle submission notebooks assume **no internet and ≤9h runtime**.
+5. No secrets in the repo, ever (`kaggle.json`, tokens → Colab Secrets only).
+
+---
+
+## 1. Notebook structure (every .ipynb, no exceptions)
+1. **Cell 1 — Hypothesis header (markdown), MUST be first.** It states:
+   - `exp_id`, date, author
+   - **Hypothesis: why are we running this notebook** — one or two sentences stating what
+     we expect to happen and what decision the result will drive. A notebook without a
+     hypothesis does not get written.
+   - Inputs (datasets + upstream exp_ids), expected outputs
+   - Idea link: which `idea_NNN` from `ideas.md` this notebook executes (§3b)
+   - **Runtime plan (required): how this notebook should be run.** Hardware tier
+     (CPU / T4 / L4 / A100, + High-RAM if memory-bound), a **time estimate for every
+     viable tier** (§1b.2 — rough is fine), and **Good / Better / Best** options per
+     §1b with a stated recommendation. Example:
+     `Est: CPU infeasible · T4 ~8h · L4 ~3.5h · A100 ~1.5h (±50%)`
+     `Good: T4 ~2h (top-64 peaks subset — trades peak detail) · Better: L4 ~3.5h (full data) · Best: A100 ~1.5h (full data, large batch) — recommend A100: 8h on T4 risks a session timeout (§4)`
+   - **Dataset eligibility line:** list every dataset/model this notebook touches and its
+     license status from the licensing register (§5). Example:
+     `Data: train.parquet (competition, OK) · COCONUT v2026.1 (open, verified 10-02) · DreaMS weights (PENDING — do not run until verified)`
+   - An empty `Verdict:` line, filled in after execution.
+2. **Cell 2 — CONFIG.** One `CONFIG` dict with every tunable; `SEED=42` set for
+   `random`/`numpy`/`torch` (+ cudnn deterministic). No magic numbers elsewhere.
+3. **Cell 3 — Setup.** Mount Drive, clone/pull repo, pinned installs
+   (`rdkit==2026.03.3`), print the git hash.
+4. **Body cells** — thin orchestration; functions >15 lines move to `src/casmi/`.
+5. **Final cell — Log & archive.** Runs the end-of-experiment protocol in §3
+   (results.md + executed copy + experiments.csv row).
+
+## 1b. Hardware selection — balance time and accuracy
+1. **Accuracy first, economy second.** Never shrink the data, model, or batch size just to
+   avoid a bigger GPU when the experiment's conclusion depends on full scale. If accurate
+   results need an A100, use the A100. Subject to that, always pick the **cheapest tier
+   that produces a decision-grade result** — do not use A100 unnecessarily.
+2. **Per-tier time estimates are MANDATORY.** Every runtime plan estimates wall time on
+   EACH viable tier — at minimum T4, L4, and A100, plus CPU/High-RAM when relevant — so
+   the move-up/move-down decision is visible at a glance:
+   `T4 ~8h · L4 ~3.5h · A100 ~1.5h → recommend A100`.
+   Estimates are for orientation, NOT precision: order-of-magnitude / ±50% is fine, and
+   a rough number beats no number — never omit a tier because the estimate is uncertain,
+   just mark the uncertainty. If a tier cannot run the job at all (OOM, guaranteed >9h),
+   write `infeasible (reason)` instead of a number.
+3. **How to estimate.** Time a small slice first — ~1–2% of the data or ~50 training
+   steps — on whatever GPU is at hand, extrapolate linearly, then convert across tiers
+   with the multipliers in 1b.4. Print the micro-benchmark result in the notebook so the
+   extrapolation is auditable.
+4. **Rough conversion multipliers** (rules of thumb, not promises — replace with our own
+   measured ratios as actuals accumulate in results.md):
+   - **CPU** — 10–50× slower than T4 for tensor work; competitive only for I/O-bound or
+     RAM-bound jobs (parquet crunching, index building).
+   - **T4** (16 GB) — baseline, 1×.
+   - **L4** (24 GB) — ~1.5–2.5× T4; the extra memory often also allows ~2× batch size.
+   - **A100** (40 GB) — ~4–8× T4 for training (large batches, TF32/AMP), ~3–5× T4 for
+     inference/similarity sweeps.
+   - **High-RAM** — changes the memory ceiling, not the speed; pair with the cheapest
+     compute that fits (e.g., CPU High-RAM for building the PubChem mass index).
+5. **Good / Better / Best definitions** (used in every notebook header):
+   - **Good** — cheapest configuration that still yields a result we can act on. May
+     subsample or truncate, but MUST state exactly what is traded away. If the trade
+     could change the conclusion, Good is not allowed for this experiment — say so.
+   - **Better** — full-fidelity result on a mid tier; slower but nothing traded.
+   - **Best** — full fidelity at maximum speed/scale (largest batches, full data).
+6. **Default ladder** (start low, justify each step up):
+   - **CPU** — file ops, metric checks, submission validation, light EDA.
+   - **CPU + High-RAM** — memory-bound, compute-light jobs: loading the full 2.5M-spectra
+     parquet, building the COCONUT/PubChem mass-indexed candidate DB.
+   - **T4** — EDA on samples, matchms similarity on subsets, small-model inference.
+   - **L4** — full-data similarity sweeps, medium training runs, batch inference.
+   - **A100** — encoder/generative training on the full training set, large-batch
+     contrastive learning, and any job estimated >6h on a lesser GPU.
+7. **Crash-safety counts as a reason (§4).** Long runs on weak GPUs are the most likely
+   to hit a timeout and lose work. The per-tier estimates make this decision explicit:
+   if T4 reads ~8h and A100 reads ~2h, say exactly that and recommend the move up — a
+   shorter run is also a safer run, and 8h on a free-tier GPU is a coin-flip.
+8. **Close the loop.** The final cell prints the tier actually used and the real elapsed
+   time; results.md records estimate vs actual for that tier. When actuals diverge from
+   the 1b.4 multipliers by more than ~2×, update our own measured ratios in
+   PROJECT_STATE.md so every future estimate gets sharper.
+
+## 2. Every cell MUST produce output
+1. Every code cell ends with a visible output. If a cell has nothing meaningful to show,
+   its last line is still a print, minimum: `print("ran cell 07")`.
+2. Preferred convention — start each code cell with a numbered banner and end with a
+   completion print including elapsed time:
+   ```python
+   # [cell 07] build candidate index
+   ...
+   print(f"[cell 07 done] {time.time()-_t0:.1f}s · {len(df):,} rows")
+   ```
+3. Why this is a rule: the executed notebook is the experiment's audit trail. A cell with
+   no output is indistinguishable from a cell that never ran. Long loops MUST print
+   progress (tqdm or a heartbeat print every N iterations) so a crashed run shows exactly
+   how far it got.
+4. Never clear outputs before archiving. The archived copy (§3) keeps all outputs.
+
+## 3. End-of-experiment protocol (runs after EVERY experiment)
+When an experiment notebook finishes, the final cell MUST:
+1. **Write `results.md`** to `executed_experiments/<exp_id>/results.md` containing:
+   - the **notebook file name** (the executed copy's exact name)
+   - date, git hash, CONFIG summary
+   - the hypothesis (copied from cell 1) and the **results**: MRR@25 per novelty-class
+     proxy (C1/C2/C3) AND overall — never overall alone — plus any other metrics
+   - artifacts produced, with their permanent Drive paths
+   - hardware tier actually used + real wall time, vs the header's estimate (§1b.5)
+   - **dataset eligibility attestation**: every dataset/model used, its license, and
+     verification date (copied from the licensing register). If anything used is not in
+     the register, the experiment is invalid — fix the register first.
+   - verdict (hypothesis supported / rejected / inconclusive) and next action
+2. **Append one summary line** to the root `results.md` index:
+   `| exp_014 | exp_014_entropy-sim__20261012-1430.ipynb | CV all 0.31 (C1 .62/C2 .18/C3 .02) | LB pending | verdict |`
+3. **Archive the executed notebook**: save a copy WITH ALL OUTPUTS to the permanent folder
+   `DRIVE_ROOT/executed_experiments/<exp_id>/`, named
+   `<exp_id>_<slug>__YYYYMMDD-HHMM.ipynb`. The working copy in `notebooks/` may keep
+   evolving; the archived copy is frozen and never edited.
+4. **Append the row** to `experiments/experiments.csv` (id, date, git hash, approach,
+   CV C1/C2/C3/all, LB, predicted LB, notes).
+5. **Update `ideas.md`** (§3b): mark the executed idea's status (`executed → exp_NNN`),
+   set `Valid path?` from the verdict, and write the WHY in one line. If the experiment
+   spawned new ideas, add them as fresh entries now, while they're fresh.
+6. Remind the user to update `PROJECT_STATE.md` and commit (results.md files,
+   experiments.csv, and ideas.md are committed to git; the heavy executed .ipynb lives
+   on Drive).
+
+## 3b. ideas.md — the idea ledger (nothing gets lost, nothing stays wrongly dead)
+1. A root-level `ideas.md` (committed to git) holds EVERY idea this project generates —
+   from brainstorming, papers, leaderboard observations, or failed experiments. Capture
+   an idea the moment it comes up; the end-of-session ritual includes sweeping the
+   conversation for new ideas.
+2. Each entry has: `idea_NNN` · one-line idea · date added · **Status**
+   (`not-executed` / `executed → exp_NNN` / `blocked` / `superseded by idea_MMM`) ·
+   **Valid path?** (`yes` / `no` / `unknown`) · **Why** · **Revisit when**.
+3. **Why is mandatory in both directions.** If valid: what evidence (CV/LB delta, which
+   class improved). If invalid: what exactly killed it — license, wrong assumption,
+   missing dependency, compute cost, data leak. "Didn't work" is not a reason.
+4. **Revisit-when is mandatory for every `no`/`blocked` idea**: the concrete condition
+   that would make it usable later ("if weights license verified", "once formula model
+   exists", "if we get A100 hours to spare"). This is the whole point of the ledger —
+   an idea that is invalid at the beginning but becomes usable later must be noticed,
+   not forgotten.
+5. **Ideas are never deleted.** Status changes, reasons accumulate; the history stays.
+6. **Weekly review**: at the first session of each week, re-read every `not-executed`
+   and `blocked` entry and check whether any revisit-condition has been met.
+7. Two-way links: a notebook's header cites the `idea_NNN` it executes (§1.1); the
+   idea's row cites the `exp_NNN` and verdict once run.
+
+## 4. Crash-resilience: write to permanent Drive DURING execution
+Colab runtimes die. Assume every run can be killed at any moment; design so nothing is lost.
+1. **All durable outputs go to `DRIVE_ROOT` (MyDrive) — never only to `/content`**, which
+   evaporates with the runtime. `/content` may be used as a fast scratch cache, but
+   anything worth keeping is copied to Drive as soon as it exists.
+2. **Stage-gated pipelines.** Split long jobs into stages; each stage writes its output to
+   Drive (`.../exp_NNN/stage_02_filtered.parquet`) and the next stage reads from Drive.
+   On restart, the notebook checks which stage outputs already exist and **resumes**
+   instead of recomputing (`if path.exists(): skip`).
+3. **Periodic checkpoints.** Training loops save model + optimizer state to
+   `DRIVE_ROOT/ckpts/<exp_id>/` at least every 15–30 minutes AND every epoch, keeping
+   `last.ckpt` plus the best-so-far. Loops over many molecules flush partial results
+   (e.g., append to a parquet/csv on Drive) every N items.
+4. **Atomic writes.** Write to `<name>.tmp` then rename — a crash mid-write must not
+   corrupt the only copy. After important saves, call `os.sync()`; Drive writes can lag.
+5. **Never buffer results only in memory** past the point they became expensive to
+   recompute. If a cell took >10 minutes to produce something, the next line saves it.
+6. Log files (metrics per epoch, similarity scores) stream to Drive as they are produced,
+   not at the end.
+
+## 5. Dataset & external-asset eligibility (checked EVERY time — this decides if we can win)
+A dataset, pretrained model, or tool is **valid for this project only if ALL of these hold**:
+1. **Publicly available and equally accessible to all participants** (no private data,
+   no paid-access data, nothing behind an application wall others can't pass).
+2. **License permits commercial use** — no NC (non-commercial) clauses.
+3. **License permits redistribution** (of the data and of derivatives, including model
+   weights trained on it) — the winning solution is licensed to the sponsor, so anything
+   we build on must allow that.
+4. **Not NIST and not derived from NIST.** Any solution using or trained on NIST is
+   disqualified. This includes third-party pretrained weights — check what they were
+   trained on, not just their own license file.
+5. **Code license ≠ weights license.** Verify BOTH for any pretrained model. Apache/MIT
+   code with CC BY-NC weights fails the check.
+6. **Logged in the licensing register** (`PROJECT_STATE.md` §7) with: asset, type,
+   license, source URL, what it was trained on (for weights), verification date. The
+   register entry MUST exist before the asset is used in any notebook — and every
+   notebook re-states its assets' status in its header (§1.1) and its results.md (§3.1).
+Known-good defaults: PubChem (public domain), COCONUT, GNPS (CC0), MassBank (CC BY),
+matchms (Apache-2.0), RDKit (BSD). Known-bad: NIST (banned); SIRIUS/CSI:FingerID —
+commercial-use restrictions likely and needs internet; treat as ineligible unless
+explicitly re-verified. When in doubt: do not use it until verified. An ineligible asset
+anywhere in the pipeline makes the entire solution ineligible to win.
+
+## 6. Data-integrity requirements (also part of "valid")
+1. Raw competition files are **immutable** — never edited in place; all curation produces
+   new, versioned files (`train_curated_v3.parquet`) with the producing exp_id recorded.
+2. Every derived dataset records: source file(s), producing notebook, row counts in/out,
+   and the filters applied — in the notebook AND in its results.md.
+3. External downloads record URL, download date, version, and file checksum in the
+   licensing register, so the pipeline is reproducible if the source changes.
+4. Anything a submission depends on is uploaded as a **versioned Kaggle Dataset**
+   (`casmi26-<asset>-vN`) the day it is built, and the submission notebook pins exact
+   versions.
+
+## 7. Submissions (see also .claude/skills/kaggle-submission)
+1. 5/day budget: no submission without a logged hypothesis and a predicted LB score.
+2. `casmi.submission.validate()` passes before any submit: exact columns, no nulls, no
+   duplicate molecule_ids, ≤25 guesses, all SMILES parse, deduped by InChIKey14, all 25
+   slots filled.
+3. Offline-safe: zero network calls; inputs only from attached (license-verified, §5)
+   Kaggle Datasets; target ≤6h runtime for safety margin.
+4. **Every submission gets a row in `scored_notebooks.md` at submit time** — sub tag,
+   label, exp_id, executed notebook name, pinned dataset versions, CV per class, and the
+   predicted LB. Tag the commit (`sub-MMDD-N`). When the score returns, fill the Public
+   LB into scored_notebooks.md (and its calibration log), experiments.csv, and the root
+   results.md index.
+5. Final two submissions are chosen by CV robustness across classes, not public LB.
+
+## 8. Reporting & hygiene
+1. Metrics are always reported per novelty-class proxy (C1/C2/C3) + overall.
+2. Determinism: fixed seeds, no unseeded shuffles, stable sorts on anything feeding a ranking.
+3. All paths via `casmi.paths` — no hardcoded `/content/...` or personal paths.
+4. One experiment per notebook; `exp_id`s never reused.
+5. Commit messages: `exp_NNN: <what changed>`. At session end: sweep the session for new
+   ideas into `ideas.md`, update `PROJECT_STATE.md`, commit both.
+
+## 9. Resources & literature — idea fuel, NOT law
+1. `resources_index.md` and the `resources/` PDFs exist **for idea generation only**.
+   Nothing in any paper, article, or external codebase is a rule, required practice, or
+   standard of this project. Our binding practices come ONLY from rules.md, CLAUDE.md,
+   and the project skills.
+2. **Consult them when we hit a dead end** — a plateaued metric, an exhausted approach,
+   a blocked idea, a class scoring zero — not as a default step in every experiment.
+   `resources_index.md` ends with a "reading order when stuck" map for exactly this.
+3. **Papers enter through the front door.** Anything we want to adopt from the
+   literature becomes a new `ideas.md` entry (source cited) → eligibility check
+   (§5) for any code/weights/data involved → an experiment with its own hypothesis.
+   Never port a paper's method, preprocessing choice, or hyperparameters straight into
+   the pipeline because "the paper did it".
+4. **Published numbers do not transfer.** Different data, splits, instruments, and
+   metrics — a paper's reported gain is `unknown` on our CV until reproduced here. A
+   paper's SOTA claim is a hypothesis, not a result we own.
+5. Many strong papers benchmark or train on **NIST** (banned, §5.4). Their ideas remain
+   usable; their pretrained weights are presumed ineligible unless provenance proves
+   otherwise. The index flags these with ⚠ NIST.

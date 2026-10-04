@@ -1,0 +1,299 @@
+#!/usr/bin/env python3
+"""Static pre-flight checker for Jupyter/Colab notebooks.
+
+Catches, BEFORE running:
+  ERROR   - syntax errors; names used but never defined anywhere (missing imports,
+            typos); module-level use-before-definition
+  WARNING - names defined only in a LATER cell (works if cells were run out of
+            order, breaks "Restart & Run All"); unknowns after a star-import
+  NOTE    - shadowed builtins; duplicate imports; imported-but-unused modules
+
+Usage: python check_notebook.py <notebook.ipynb> [--json]
+Stdlib only. Known limits (report as "cannot verify", never as clean):
+dynamic names (exec/globals()/setattr), names created by magics (%run, %store -r),
+attribute typos (np.aray), and use-before-def *within* one statement or function body.
+"""
+from __future__ import annotations
+import ast, builtins, json, re, sys
+
+BUILTINS = set(dir(builtins)) | {
+    "display", "get_ipython", "In", "Out", "_", "__", "___", "exit", "quit", "open"
+}
+ALIAS_HINTS = {
+    "np": "import numpy as np", "pd": "import pandas as pd",
+    "plt": "import matplotlib.pyplot as plt", "sns": "import seaborn as sns",
+    "torch": "import torch", "nn": "import torch.nn as nn",
+    "F": "import torch.nn.functional as F", "tf": "import tensorflow as tf",
+    "Chem": "from rdkit import Chem", "Path": "from pathlib import Path",
+    "tqdm": "from tqdm import tqdm", "px": "import plotly.express as px",
+    "go": "import plotly.graph_objects as go", "xr": "import xarray as xr",
+    "Papa": "papaparse is JS, not Python", "requests": "import requests",
+}
+SHELL_ASSIGN = re.compile(r"^(\s*[\w.\[\]'\"]+\s*=\s*)[!%].*$")
+MAGIC_LINE = re.compile(r"^\s*[%!]")
+HELP_LINE = re.compile(r"^\s*[\w.]+\?{1,2}\s*$")
+
+
+def sanitize(src: str) -> tuple[str, bool]:
+    """Neutralize IPython syntax so ast.parse works. Returns (code, cell_skipped)."""
+    lines = src.splitlines()
+    if lines and lines[0].lstrip().startswith("%%"):
+        return "", True  # cell magic: whole cell is not plain Python
+    out = []
+    for ln in lines:
+        indent = re.match(r"^(\s*)", ln).group(1)
+        if SHELL_ASSIGN.match(ln):
+            out.append(SHELL_ASSIGN.sub(r"\g<1>[]  # shell/magic output", ln))
+        elif MAGIC_LINE.match(ln) or HELP_LINE.match(ln):
+            out.append(indent + "pass  # magic: " + ln.strip()[:60])
+        else:
+            out.append(ln)
+    return "\n".join(out), False
+
+
+class StmtNames(ast.NodeVisitor):
+    """Collect, for ONE module-level statement: names it binds at this scope,
+    names it loads at this scope, and loads deferred inside function/class bodies."""
+
+    def __init__(self):
+        self.defs: set[str] = set()
+        self.uses: list[tuple[str, int]] = []          # (name, lineno) at this scope
+        self.deferred: list[tuple[str, int, str]] = [] # (name, lineno, container)
+        self.star_import = False
+        self._comp_targets: list[set[str]] = []
+
+    # -- binding constructs --------------------------------------------------
+    def visit_Import(self, n):
+        for a in n.names:
+            self.defs.add(a.asname or a.name.split(".")[0])
+
+    def visit_ImportFrom(self, n):
+        for a in n.names:
+            if a.name == "*":
+                self.star_import = True
+            else:
+                self.defs.add(a.asname or a.name)
+
+    def visit_FunctionDef(self, n):
+        self.defs.add(n.name)
+        for d in n.decorator_list:
+            self.visit(d)
+        for default in list(n.args.defaults) + [d for d in n.args.kw_defaults if d]:
+            self.visit(default)
+        self._collect_deferred(n, n.name)
+
+    visit_AsyncFunctionDef = visit_FunctionDef
+
+    def visit_Lambda(self, n):
+        self._collect_deferred(n, "<lambda>")
+
+    def visit_ClassDef(self, n):
+        self.defs.add(n.name)
+        for d in list(n.decorator_list) + list(n.bases) + [k.value for k in n.keywords]:
+            self.visit(d)
+        self._collect_deferred(n, n.name)
+
+    def visit_Name(self, n):
+        if isinstance(n.ctx, ast.Store):
+            in_comp = any(n.id in s for s in self._comp_targets)
+            if self._comp_targets:
+                self._comp_targets[-1].add(n.id)
+            if not self._comp_targets and not in_comp:
+                self.defs.add(n.id)
+        elif isinstance(n.ctx, ast.Load):
+            if not any(n.id in s for s in self._comp_targets):
+                self.uses.append((n.id, n.lineno))
+        self.generic_visit(n)
+
+    def visit_ExceptHandler(self, n):
+        if n.name:
+            self.defs.add(n.name)
+        self.generic_visit(n)
+
+    def visit_Global(self, n):
+        self.defs.update(n.names)
+
+    # comprehensions get their own scope in py3
+    def _comp(self, n):
+        self._comp_targets.append(set())
+        for gen in n.generators:
+            self.visit(gen.iter)
+            self.visit(gen.target)   # targets recorded into comp scope
+            for cond in gen.ifs:
+                self.visit(cond)
+        if isinstance(n, ast.DictComp):
+            self.visit(n.key); self.visit(n.value)
+        else:
+            self.visit(n.elt)
+        self._comp_targets.pop()
+
+    visit_ListComp = visit_SetComp = visit_GeneratorExp = visit_DictComp = _comp
+
+    def _collect_deferred(self, node, container: str):
+        """Loads inside a function/class body, minus its locals -> deferred checks."""
+        local = set()
+        for sub in ast.walk(node):
+            if isinstance(sub, ast.Name) and isinstance(sub.ctx, ast.Store):
+                local.add(sub.id)
+            elif isinstance(sub, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                a = sub.args
+                for arg in (a.posonlyargs + a.args + a.kwonlyargs
+                            + ([a.vararg] if a.vararg else [])
+                            + ([a.kwarg] if a.kwarg else [])):
+                    local.add(arg.arg)
+                local.add(sub.name)
+            elif isinstance(sub, ast.Lambda):
+                a = sub.args
+                for arg in (a.posonlyargs + a.args + a.kwonlyargs
+                            + ([a.vararg] if a.vararg else [])
+                            + ([a.kwarg] if a.kwarg else [])):
+                    local.add(arg.arg)
+            elif isinstance(sub, ast.ExceptHandler) and sub.name:
+                local.add(sub.name)
+            elif isinstance(sub, (ast.Import, ast.ImportFrom)):
+                for al in sub.names:
+                    if al.name != "*":
+                        local.add(al.asname or al.name.split(".")[0])
+            elif isinstance(sub, ast.Global):
+                local.update(sub.names)  # resolved at module scope; deferral covers it
+        for sub in ast.walk(node):
+            if isinstance(sub, ast.Name) and isinstance(sub.ctx, ast.Load) \
+                    and sub.id not in local:
+                self.deferred.append((sub.id, sub.lineno, container))
+
+
+def check(nb_path: str) -> dict:
+    nb = json.load(open(nb_path, encoding="utf-8"))
+    cells = [c for c in nb.get("cells", []) if c.get("cell_type") == "code"]
+    findings, skipped_cells = [], []
+    defined = set(BUILTINS)
+    star_import_from_cell = None
+    all_module_defs: dict[str, int] = {}
+    import_lines: dict[str, list[int]] = {}
+    per_stmt: list[tuple[int, StmtNames]] = []  # (cell_no, visitor) in order
+    deferred_all: list[tuple[str, int, int, str]] = []
+    used_names_anywhere: set[str] = set()
+
+    # ---- parse every cell, pass 1: collect defs/uses statement by statement ----
+    parsed = []
+    for i, cell in enumerate(cells, start=1):
+        src = "".join(cell.get("source", []))
+        code, skip = sanitize(src)
+        if skip:
+            skipped_cells.append(i)
+            parsed.append((i, None))
+            continue
+        try:
+            tree = ast.parse(code)
+        except SyntaxError as e:
+            findings.append(("ERROR", i, e.lineno or 0,
+                             f"SyntaxError: {e.msg}", "fix syntax before anything else"))
+            parsed.append((i, None))
+            continue
+        parsed.append((i, tree))
+        for stmt in tree.body:
+            v = StmtNames()
+            v.visit(stmt)
+            per_stmt.append((i, v))
+            for d in v.defs:
+                all_module_defs.setdefault(d, i)
+            if isinstance(stmt, (ast.Import, ast.ImportFrom)):
+                for a in stmt.names:
+                    if a.name == "*":
+                        continue
+                    key = a.asname or a.name.split(".")[0]
+                    import_lines.setdefault(key, []).append(i)
+
+    # ---- pass 2: linear use-before-def across cells ----
+    for cell_no, v in per_stmt:
+        if v.star_import and star_import_from_cell is None:
+            star_import_from_cell = cell_no
+            findings.append(("WARNING", cell_no, 0,
+                             "star import (`from x import *`): undefined-name checks "
+                             "after this point are downgraded to WARNING",
+                             "prefer explicit imports"))
+        for name, line in v.uses:
+            used_names_anywhere.add(name)
+            if name in defined or name in v.defs:
+                continue
+            later = all_module_defs.get(name)
+            sev = "WARNING" if star_import_from_cell is not None else "ERROR"
+            if later is not None and later > cell_no:
+                findings.append(("WARNING", cell_no, line,
+                                 f"`{name}` is used here but only defined in cell "
+                                 f"{later} — works only if cells ran out of order; "
+                                 f"breaks Restart & Run All",
+                                 f"move the definition of `{name}` before cell {cell_no}"))
+            elif later is None:
+                hint = ALIAS_HINTS.get(name, "define it or import it first")
+                msg = f"`{name}` is never defined anywhere in the notebook"
+                if star_import_from_cell is not None:
+                    msg += f" (may come from the `*` import in cell {star_import_from_cell} — verify)"
+                findings.append((sev, cell_no, line, msg, hint))
+        deferred_all.extend((n, ln, cell_no, fn) for n, ln, fn in v.deferred)
+        defined |= v.defs
+
+    # ---- pass 3: names referenced inside function/class bodies ----
+    seen_deferred = set()
+    for name, line, cell_no, container in deferred_all:
+        used_names_anywhere.add(name)
+        if name in defined or name in BUILTINS:
+            continue
+        key = (name, container)
+        if key in seen_deferred:
+            continue
+        seen_deferred.add(key)
+        sev = "WARNING" if star_import_from_cell is not None else "ERROR"
+        hint = ALIAS_HINTS.get(name, "define/import it before this function is called")
+        findings.append((sev, cell_no, line,
+                         f"`{name}` (used inside `{container}`) is never defined "
+                         f"anywhere in the notebook", hint))
+
+    # ---- pass 4: hygiene notes ----
+    for name, cs in import_lines.items():
+        if len(cs) > 1:
+            findings.append(("NOTE", cs[1], 0,
+                             f"`{name}` imported in multiple cells: {cs}",
+                             "keep all imports in the setup cell"))
+        if name not in used_names_anywhere:
+            findings.append(("NOTE", cs[0], 0, f"import `{name}` appears unused",
+                             "drop it or use it"))
+    shadowable = {"list", "dict", "set", "id", "sum", "min", "max", "type",
+                  "input", "filter", "map", "str", "len", "next", "vars", "range"}
+    for name, first_cell in all_module_defs.items():
+        if name in shadowable:
+            findings.append(("NOTE", first_cell, 0,
+                             f"`{name}` shadows a Python builtin",
+                             "rename to avoid confusing later cells"))
+
+    order = {"ERROR": 0, "WARNING": 1, "NOTE": 2}
+    findings.sort(key=lambda f: (order[f[0]], f[1], f[2]))
+    return {"n_code_cells": len(cells), "skipped_cells": skipped_cells,
+            "findings": [{"severity": s, "cell": c, "line": l, "issue": m, "fix": fx}
+                         for s, c, l, m, fx in findings]}
+
+
+def main():
+    if len(sys.argv) < 2:
+        print(__doc__); sys.exit(2)
+    result = check(sys.argv[1])
+    if "--json" in sys.argv:
+        print(json.dumps(result, indent=2)); return
+    f = result["findings"]
+    n_err = sum(1 for x in f if x["severity"] == "ERROR")
+    n_warn = sum(1 for x in f if x["severity"] == "WARNING")
+    print(f"Checked {result['n_code_cells']} code cells"
+          + (f" (skipped %%-magic cells: {result['skipped_cells']})"
+             if result["skipped_cells"] else ""))
+    for x in f:
+        loc = f"[cell {x['cell']}" + (f", line {x['line']}]" if x["line"] else "]")
+        print(f"{x['severity']:7} {loc:18} {x['issue']}\n{'':26}-> {x['fix']}")
+    print(f"\n{n_err} error(s), {n_warn} warning(s), "
+          f"{len(f)-n_err-n_warn} note(s)")
+    print("VERDICT:", "FIX FIRST" if n_err else
+          ("REVIEW WARNINGS" if n_warn else "READY TO RUN (static checks clean)"))
+    sys.exit(1 if n_err else 0)
+
+
+if __name__ == "__main__":
+    main()

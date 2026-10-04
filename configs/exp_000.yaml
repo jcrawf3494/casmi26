@@ -1,0 +1,7 @@
+exp_id: exp_000
+seed: 42
+description: "template config — copy per experiment"
+data:
+  ppm_window: 10
+  intensity_floor: 0.01
+  max_peaks: 128

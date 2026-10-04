@@ -1,0 +1,44 @@
+# CASMI 2026 — Molecule ID from Mass Spectra (Kaggle)
+
+## What this project is
+Predict molecular structures from MS/MS spectra. Up to 25 ranked SMILES per molecule_id.
+Metric: MRR@25 on InChIKey14 after RDKit tautomer canonicalization. Final deadline 2026-12-14.
+Full current state, decisions, and experiment history: read `PROJECT_STATE.md` FIRST in every session.
+
+## Binding rules
+ALL work follows `rules.md` — read it before writing any notebook or submission.
+Key ledgers: `ideas.md` (§3b), `scored_notebooks.md` (§7), `resources_index.md` (§9 — idea fuel only).
+
+## Hard constraints (never violate)
+- RDKit pinned at **2026.03.3** everywhere (matches the competition metric).
+- Kaggle submission notebooks run with **internet DISABLED, <= 9h runtime**. All weights/DBs
+  must come from attached Kaggle Datasets. Never add a download call to a submission path.
+- Predictions are per **molecule**, not per spectrum. Always aggregate across a molecule's spectra.
+- Always dedupe candidates by InChIKey14 and fill all 25 slots.
+- Licensing: every external dataset/model must permit commercial use + redistribution.
+  **NIST is banned** (including models trained on it). Log every external asset in
+  PROJECT_STATE.md §7 before using it.
+- No secrets in the repo. `kaggle.json`, tokens → Colab Secrets / local env only.
+
+## Architecture (three layers, fused per molecule)
+- Layer A: spectral library matching vs train spectra (precursor filter + similarity).
+- Layer B: formula inference → COCONUT/PubChem candidates → learned ranking.
+- Layer C: de novo generation (spectrum+formula-conditioned).
+- Fusion: confidence-gated merge into one 25-slot list.
+
+## Repo conventions
+- Logic lives in `src/casmi/`; notebooks are thin orchestrators.
+- Notebooks: ALWAYS follow the `notebook-authoring` skill. No exceptions.
+- Submissions: ALWAYS follow the `kaggle-submission` skill before any submit.
+- Experiments: one ID per experiment (`exp_NNN`), a row in `experiments/experiments.csv`,
+  a config in `configs/`, outputs under the Drive root `casmi26/ckpts/exp_NNN/`.
+- Commits: `exp_NNN: <what changed>`. Tag every leaderboard submission `sub-MMDD-N`.
+- Report CV per novelty class (C1/C2/C3) plus overall, never overall alone.
+
+## Commands
+- Tests: `pytest tests/ -q`
+- Metric sanity check: `python -m casmi.metric --self-test`
+
+## End-of-session ritual
+Before ending any working session: update `PROJECT_STATE.md` (status, experiment log,
+decisions, next actions) and commit it.

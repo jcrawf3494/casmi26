@@ -1,0 +1,17 @@
+# secrets — NEVER commit (use Colab Secrets / local env instead)
+kaggle.json
+*.token
+.env
+
+# bulk data & artifacts (live on Drive / Kaggle Datasets, not git)
+data/
+ckpts/
+*.parquet
+*.ckpt
+*.pt
+*.pth
+
+# junk
+__pycache__/
+.ipynb_checkpoints/
+.DS_Store
