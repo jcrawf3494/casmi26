@@ -22,15 +22,17 @@ with them, flag the conflict instead of silently breaking the rules.
 2. **Config.** ONE `CONFIG` dict holding every tunable (paths via `casmi.paths`, ppm windows,
    model hparams, `SEED=42`). No magic numbers anywhere else. Set seeds for `random`,
    `numpy`, and `torch` (+ cudnn deterministic) right here.
-3. **Setup.** Mount Drive; `git clone`/`git pull` the repo; `pip install` with PINNED
-   versions only (`rdkit==2026.03.3` always). Print `git rev-parse --short HEAD`.
+3. **Setup.** Mount Drive, add the Drive package path (`/content/drive/MyDrive/casmi26/src`)
+   to `sys.path`, verify the `casmi` import, and `pip install` pinned third-party deps
+   only (`rdkit==2026.03.3` always). Do not clone or pull the repo in the notebook;
+   Git/GitHub stays in the local VS Code workflow only.
 4. **Body.** Thin. Import from `src/casmi/`; the notebook orchestrates, the package computes.
    If you find yourself writing a function >15 lines in a cell, move it to `src/casmi/`
    and import it.
 5. **Evaluation.** Report MRR@25 overall AND per novelty-class proxy (C1/C2/C3) using
    `casmi.metric`. Never report a single blended number alone.
 6. **Log & persist (last cell).** Append one row to `experiments/experiments.csv`
-   (id, date, git hash, approach, CV C1/C2/C3/all, LB, notes); save artifacts to
+   (id, date, approach, CV C1/C2/C3/all, LB, notes); save artifacts to
    `DRIVE_ROOT/ckpts/exp_NNN/` (never into another experiment's directory); print a
    3-line summary; remind the user to update `PROJECT_STATE.md`.
 

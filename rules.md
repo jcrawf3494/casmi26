@@ -40,9 +40,14 @@
    - An empty `Verdict:` line, filled in after execution.
 2. **Cell 2 — CONFIG.** One `CONFIG` dict with every tunable; `SEED=42` set for
    `random`/`numpy`/`torch` (+ cudnn deterministic). No magic numbers elsewhere.
-3. **Cell 3 — Setup.** Mount Drive, clone/pull repo, pinned installs
-   (`rdkit==2026.03.3`), print the git hash.
+3. **Cell 3 — Setup.** Mount Drive, add the local Drive package path
+   (`/content/drive/MyDrive/casmi26/src`) to `sys.path`, verify the `casmi` import,
+   install the pinned third-party dependencies (`rdkit==2026.03.3`), and print the
+   runtime environment. No notebook should clone or pull from GitHub or read a
+   token-based auth flow; Git/GitHub remains local VS Code version control only.
 4. **Body cells** — thin orchestration; functions >15 lines move to `src/casmi/`.
+5. Every cell must have an output even it if is just "cell 15 ran" . 
+6. If it is running an epoch or training or things that take time it needs to have a tdqm bar. For training loops no less than per 5 and no more than per 20 to where it updates. 
 5. **Final cell — Log & archive.** Runs the end-of-experiment protocol in §3
    (results.md + executed copy + experiments.csv row).
 
@@ -116,7 +121,7 @@
 When an experiment notebook finishes, the final cell MUST:
 1. **Write `results.md`** to `executed_experiments/<exp_id>/results.md` containing:
    - the **notebook file name** (the executed copy's exact name)
-   - date, git hash, CONFIG summary
+   - date/time and CONFIG summary
    - the hypothesis (copied from cell 1) and the **results**: MRR@25 per novelty-class
      proxy (C1/C2/C3) AND overall — never overall alone — plus any other metrics
    - artifacts produced, with their permanent Drive paths
@@ -131,7 +136,7 @@ When an experiment notebook finishes, the final cell MUST:
    `DRIVE_ROOT/executed_experiments/<exp_id>/`, named
    `<exp_id>_<slug>__YYYYMMDD-HHMM.ipynb`. The working copy in `notebooks/` may keep
    evolving; the archived copy is frozen and never edited.
-4. **Append the row** to `experiments/experiments.csv` (id, date, git hash, approach,
+4. **Append the row** to `experiments/experiments.csv` (id, date, approach,
    CV C1/C2/C3/all, LB, predicted LB, notes).
 5. **Update `ideas.md`** (§3b): mark the executed idea's status (`executed → exp_NNN`),
    set `Valid path?` from the verdict, and write the WHY in one line. If the experiment

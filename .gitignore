@@ -1,9 +1,10 @@
-# secrets — NEVER commit (use Colab Secrets / local env instead)
-kaggle.json
+# secrets — NEVER commit
+kaggle.json          # legacy credentials file, if ever used
+access_token         # modern KGAT token, if ever written to disk
 *.token
 .env
 
-# bulk data & artifacts (live on Drive / Kaggle Datasets, not git)
+# bulk data & heavy artifacts stay out of git (live on Drive)
 data/
 ckpts/
 *.parquet
@@ -11,7 +12,10 @@ ckpts/
 *.pt
 *.pth
 
-# junk
-__pycache__/
-.ipynb_checkpoints/
-.DS_Store
+# --- but DO track small text outputs (whitelist exceptions) ---
+!experiments/experiments.csv
+!executed_experiments/**/results.md
+!**/submission.csv
+# (experiments/ and executed_experiments/ themselves are not ignored,
+#  so their text files commit normally; the *.parquet/ckpt rules still
+#  block any heavy files that land in them)

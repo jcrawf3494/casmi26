@@ -58,25 +58,33 @@
 ## Part E — Kaggle account plumbing (10 min)
 11. On Kaggle: open the competition page → **Join Competition** → accept rules
     (entry deadline Dec 7; do this now, not later).
-12. Kaggle → Settings → API → **Create New Token** → downloads `kaggle.json`.
-13. In Colab: the 🔑 Secrets sidebar → add secret `KAGGLE_JSON` with the file's full
-    contents. (Never commit it; `.gitignore` already blocks it as a file.)
+12. Kaggle → Settings → API → **Create New API Token** → copy the generated token (a
+    string beginning `KGAT_…`). This is the current method; the older `kaggle.json`
+    username/key file is now labelled "Legacy API Credentials" — don't use it.
+13. In Colab: the 🔑 Secrets sidebar → add a secret named exactly **`KAGGLE_API_TOKEN`**
+    with the `KGAT_…` string as its value, and toggle notebook access on. (It's a
+    credential — it lives only in Colab Secrets, never in the repo. Nothing to add to
+    `.gitignore`: there's no file anymore, just the secret.)
 
 ## Part F — First Colab session: data download + metric self-test (20 min)
-14. New Colab notebook (CPU is fine), run:
+14. New Colab notebook (CPU is fine), run. Set the env var from the secret BEFORE any
+    `import kaggle` — the Kaggle client auto-authenticates on import and then clears the
+    variable, so set it first and don't call `authenticate()` yourself:
     ```python
     from google.colab import drive, userdata
-    import os, pathlib
+    import os
     drive.mount('/content/drive')
-    os.makedirs('/root/.kaggle', exist_ok=True)
-    pathlib.Path('/root/.kaggle/kaggle.json').write_text(userdata.get('KAGGLE_JSON'))
-    os.chmod('/root/.kaggle/kaggle.json', 0o600)
+    os.environ['KAGGLE_API_TOKEN'] = userdata.get('KAGGLE_API_TOKEN')  # the KGAT_... token
     dest = '/content/drive/MyDrive/casmi26/data/competition'
     os.makedirs(dest, exist_ok=True)
+    !pip -q install kaggle
     !kaggle competitions download -c enveda-CASMI26-molecule-id-mass-spectra -p "$dest"
     !cd "$dest" && unzip -o '*.zip' && rm -f *.zip && ls -la
     print('ran data download cell')
     ```
+    (If `kaggle competitions download` ever misbehaves after import quirks, the modern
+    alternative is `import kagglehub; kagglehub.competition_download(...)`, which reads
+    the same `KAGGLE_API_TOKEN` secret directly.)
 15. Metric self-test (non-negotiable before anything else — this validates the
     measuring instrument, rules.md §0.3):
     ```python

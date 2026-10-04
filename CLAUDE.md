@@ -35,6 +35,13 @@ Key ledgers: `ideas.md` (§3b), `scored_notebooks.md` (§7), `resources_index.md
 - Commits: `exp_NNN: <what changed>`. Tag every leaderboard submission `sub-MMDD-N`.
 - Report CV per novelty class (C1/C2/C3) plus overall, never overall alone.
 
+## Workflow
+1. Author in VS Code; use Git only for local version history and repo state, not for runtime setup in notebooks.
+2. Sync the code under `src/casmi/` to Google Drive (`/content/drive/MyDrive/casmi26/src`).
+3. Open the notebook in Colab or Kaggle and let it read code and data from Drive; outputs also stay on Drive.
+4. Download the executed notebook into `executed_experiments/` for review and archiving once the run is complete.
+5. GitHub is local version control only; notebooks do not clone, pull, or authenticate to GitHub during execution.
+
 ## Commands
 - Tests: `pytest tests/ -q`
 - Metric sanity check: `python -m casmi.metric --self-test`
