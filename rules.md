@@ -16,7 +16,7 @@
    is touched before it passes the eligibility check in §5.
 3. RDKit is pinned at **2026.03.3** everywhere (matches the competition metric).
 4. Kaggle submission notebooks assume **no internet and ≤9h runtime**.
-5. No secrets in the repo, ever (`kaggle.json`, tokens → Colab Secrets only).
+5. No secrets in the repo, ever (the Kaggle `KAGGLE_API_TOKEN` and any tokens → Colab Secrets only).
 
 ---
 
