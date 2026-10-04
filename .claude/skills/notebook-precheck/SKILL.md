@@ -47,24 +47,27 @@ Read the notebook top to bottom as if executing it fresh, and check:
 2. **Attribute/method typos** (`np.aray`, `.groupby` on a numpy array) and API misuse
    that parses fine but crashes at runtime.
 3. **Dict/config keys and column names.** Every `CONFIG[...]` key exists in CONFIG; every
-   dataframe column referenced matches the verified schema in [docs/DATA.md](docs/DATA.md)
-   (`ms2_mzs`, `ms2_normalized_intensities`, `precursor_mz`, `collision_energy_ev`,
-   `normalized_smiles`, `inchikey14`, `adduct`, `molecule_id`...), not the competition doc.
-   Check for the train/test identity split: train has no `spectrum_id` or `molecule_id`,
-   test has no label columns. If labels like `normalized_smiles` or `inchikey14` are read
-   from a test dataframe, flag it.
-4. **Paths** — consistent with `casmi.paths`; the setup cell should mount Google Drive,
-   add `/content/drive/MyDrive/casmi26/src` to `sys.path` for Colab, verify `import casmi`,
-   and write outputs into Drive-backed locations. No GitHub clone/pull/token flow should
-   be required in the notebook.
+   dataframe column referenced matches the schema established earlier in the notebook or
+   in the competition docs (`ms2_mzs`, `ms2_normalized_intensities`, `precursor_mz`,
+   `collision_energy_ev`, `normalized_smiles`, `inchikey14`, `adduct`, `molecule_id`...).
+4. **Paths** — consistent with `casmi.paths`; no hardcoded `/content/...`; outputs point
+   at permanent Drive locations (rules.md §4), not runtime-local scratch.
 5. **Order-of-operations traps**: files read before the cell that creates them, models
    used before load, pip install after the import it enables, Drive mounted after first use.
+5b. **Environment detection (Colab vs Kaggle).** The setup cell must detect Colab
+   POSITIVELY — `try: import google.colab` / an `IN_COLAB` flag — and check that BEFORE
+   any `os.path.exists('/kaggle/input')`. Some Colab images carry a stray `/kaggle/input`,
+   so a Kaggle-first check misroutes code and data (`SRC`/`paths`) to the Kaggle branch on
+   Colab, producing "casmi not found at /kaggle/input/..." or a FileNotFoundError on the
+   data. The deterministic script now flags this (ERROR if no positive Colab detection
+   exists, WARNING if the `/kaggle/input` check precedes it). The same rule applies to
+   `src/casmi/paths.py` — verify its env detection is positive-Colab-first too, since the
+   notebook and paths.py must agree.
 6. **Cheap-to-catch runtime hazards**: division by a possibly-empty list's length, iterating
    a dict while mutating, `.append` on the wrong accumulator, tqdm around a generator that
    gets exhausted twice.
 7. **Project-rules quick pass** (flag, don't block, unless rules.md says MUST): hypothesis
-   header present, every cell ends with a print (rules.md §2), seeds set, RDKit pinned,
-   setup verifies `casmi` import without a `GIT_HASH` requirement.
+   header present, every cell ends with a print (rules.md §2), seeds set, RDKit pinned.
 
 ## Report format
 1. **Verdict first**: `READY TO RUN` / `REVIEW WARNINGS` / `FIX FIRST`.

@@ -266,6 +266,36 @@ def check(nb_path: str) -> dict:
                              f"`{name}` shadows a Python builtin",
                              "rename to avoid confusing later cells"))
 
+    # ---- pass 5: environment-detection bug (Colab misidentified as Kaggle) ----
+    # Some Colab images contain a stray /kaggle/input, so inferring Kaggle from its
+    # mere existence BEFORE positively detecting Colab routes code/data to the wrong
+    # place. Colab must be detected first, positively (import google.colab).
+    full_src = "\n".join(
+        "".join(c.get("source", []))
+        for c in cells  # already code-only
+    )
+    checks_kaggle_dir = re.search(r"os\.path\.exists\(\s*['\"]/kaggle/input['\"]\s*\)", full_src)
+    detects_colab_pos = ("google.colab" in full_src) or re.search(r"\bIN_COLAB\b", full_src)
+    if checks_kaggle_dir and not detects_colab_pos:
+        # find the cell with the kaggle check
+        kcell = next((i for i, c in enumerate(cells, 1)
+                      if re.search(r"/kaggle/input", "".join(c.get("source", [])))), 0)
+        findings.append(("ERROR", kcell, 0,
+                         "environment detected via os.path.exists('/kaggle/input') with NO "
+                         "positive Colab detection — a stray /kaggle/input on Colab will "
+                         "misroute code/data to the Kaggle branch",
+                         "detect Colab FIRST with `try: import google.colab` / `IN_COLAB`, "
+                         "then fall back to the /kaggle/input check"))
+    elif checks_kaggle_dir and detects_colab_pos:
+        # both present — make sure Colab is checked BEFORE the kaggle-dir check
+        colab_pos = min([m.start() for m in re.finditer(r"google\.colab|IN_COLAB", full_src)] or [10**9])
+        kaggle_pos = checks_kaggle_dir.start()
+        if colab_pos > kaggle_pos:
+            findings.append(("WARNING", 0, 0,
+                             "the /kaggle/input existence check appears BEFORE positive "
+                             "Colab detection — on Colab the stray dir may win",
+                             "reorder so `import google.colab`/IN_COLAB is evaluated first"))
+
     order = {"ERROR": 0, "WARNING": 1, "NOTE": 2}
     findings.sort(key=lambda f: (order[f[0]], f[1], f[2]))
     return {"n_code_cells": len(cells), "skipped_cells": skipped_cells,
