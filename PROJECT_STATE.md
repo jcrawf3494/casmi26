@@ -5,6 +5,7 @@
 ---
 
 ## 1. Competition card (fixed facts)
+- **Verified data schema:** see [docs/DATA.md](docs/DATA.md). This differs from the competition doc in a few important places — for example, train has no `spectrum_id`, and the train/test identity keys differ (`inchikey14` vs `molecule_id`).
 - **Task:** Predict molecular structure from MS/MS spectra. Up to 25 ranked SMILES per `molecule_id`, semicolon-joined, best first.
 - **Metric:** MRR@25. Match = same InChIKey14 after RDKit tautomer canonicalization (**RDKit pinned at 2026.03.3** — use the same version locally).
 - **Key rule:** Predictions are per MOLECULE, not per spectrum (1–16 spectra each, median 3). Aggregate evidence.

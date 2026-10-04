@@ -33,6 +33,7 @@ Check, citing cell numbers:
 - **Drive-only setup:** the notebook should mount Google Drive, add `/content/drive/MyDrive/casmi26/src`
   to `sys.path` for Colab, verify `import casmi`, and keep outputs in Drive-backed paths.
   No GitHub clone/pull/token requirement is valid for notebook execution.
+- **Schema source of truth:** use the verified columns in [docs/DATA.md](docs/DATA.md); train is keyed by `inchikey14`, test by `molecule_id`, and test must never read label columns like `normalized_smiles` or `inchikey14`.
 - **Config↔hypothesis match:** does CONFIG actually test what the hypothesis claims
   (right similarity function, right data slice, right ppm window)?
 - **Evaluation correctness:** metric is MRR@25 on InChIKey14; candidates deduped by

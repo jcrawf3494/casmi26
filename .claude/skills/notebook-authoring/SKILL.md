@@ -37,6 +37,7 @@ with them, flag the conflict instead of silently breaking the rules.
    3-line summary; remind the user to update `PROJECT_STATE.md`.
 
 ## Universal rules
+- Use column names from [docs/DATA.md](docs/DATA.md) (the verified schema), not the competition doc. Train is keyed by `inchikey14` (no `spectrum_id` / `molecule_id`); test uses `molecule_id`. Never access label columns on test.
 - All paths through `casmi.paths` constants — never hardcode `/content/...` or personal paths.
 - Deterministic: fixed seeds, no unseeded shuffles, `sort=True` on groupbys that feed rankings.
 - Any candidate list destined for a submission: strip stereo → tautomer-canonicalize →

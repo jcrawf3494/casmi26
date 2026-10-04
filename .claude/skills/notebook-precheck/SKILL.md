@@ -47,9 +47,12 @@ Read the notebook top to bottom as if executing it fresh, and check:
 2. **Attribute/method typos** (`np.aray`, `.groupby` on a numpy array) and API misuse
    that parses fine but crashes at runtime.
 3. **Dict/config keys and column names.** Every `CONFIG[...]` key exists in CONFIG; every
-   dataframe column referenced matches the schema established earlier in the notebook or
-   in the competition docs (`ms2_mzs`, `ms2_normalized_intensities`, `precursor_mz`,
-   `collision_energy_ev`, `normalized_smiles`, `inchikey14`, `adduct`, `molecule_id`...).
+   dataframe column referenced matches the verified schema in [docs/DATA.md](docs/DATA.md)
+   (`ms2_mzs`, `ms2_normalized_intensities`, `precursor_mz`, `collision_energy_ev`,
+   `normalized_smiles`, `inchikey14`, `adduct`, `molecule_id`...), not the competition doc.
+   Check for the train/test identity split: train has no `spectrum_id` or `molecule_id`,
+   test has no label columns. If labels like `normalized_smiles` or `inchikey14` are read
+   from a test dataframe, flag it.
 4. **Paths** — consistent with `casmi.paths`; the setup cell should mount Google Drive,
    add `/content/drive/MyDrive/casmi26/src` to `sys.path` for Colab, verify `import casmi`,
    and write outputs into Drive-backed locations. No GitHub clone/pull/token flow should
