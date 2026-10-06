@@ -18,7 +18,7 @@ Key ledgers: `ideas.md` (§3b), `scored_notebooks.md` (§7), `resources_index.md
 - Licensing: every external dataset/model must permit commercial use + redistribution.
   **NIST is banned** (including models trained on it). Log every external asset in
   PROJECT_STATE.md §7 before using it.
-- No secrets in the repo. `kaggle.json`, tokens → Colab Secrets / local env only.
+- No secrets in the repo. The Kaggle `KAGGLE_API_TOKEN` (KGAT token) and any GitHub PAT live in Colab Secrets / local env only.
 
 ## Architecture (three layers, fused per molecule)
 - Layer A: spectral library matching vs train spectra (precursor filter + similarity).

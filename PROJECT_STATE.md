@@ -1,6 +1,6 @@
 # CASMI 2026 — PROJECT STATE
 > Single source of truth. Update at the end of every working session. Upload to the Claude Project knowledge (or paste at session start) so the assistant is always current.
-> Last updated: 2026-09-30 (session 1 — kickoff & planning)
+> Last updated: 2026-10-06 (session 2 — infra hardening; exp_001 EDA run)
 
 ---
 
