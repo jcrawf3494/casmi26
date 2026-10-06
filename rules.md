@@ -48,9 +48,11 @@
 4. **Body cells** — thin orchestration; functions >15 lines move to `src/casmi/`.
 5. Every cell must have an output even it if is just "cell 15 ran" . 
 6. If it is running an epoch or training or things that take time it needs to have a tdqm bar. For training loops no less than per 5 and no more than per 20 to where it updates. 
-7. **Final cell — Log & archive.** Runs the end-of-experiment protocol in §3
-   (results.md + executed copy). The notebook does NOT write `experiments/experiments.csv` —
-   that row is added when the executed notebook is reviewed (§3.4).
+7. **Final cell — Wrap up.** Prints a short run summary (exp_id, elapsed, the run's
+   headline numbers) and reminds you to download the executed notebook for review. The
+   notebook writes NO ledger files — not `results.md`, not `experiments/experiments.csv`,
+   not `ideas.md`/`PROJECT_STATE.md`. Data artifacts (tables, figures) are saved per-cell
+   to `DRIVE_ROOT/ckpts/<exp_id>/` as they're produced. All write-ups happen at review (§3).
 
 ## 1b. Hardware selection — balance time and accuracy
 1. **Accuracy first, economy second.** Never shrink the data, model, or batch size just to
@@ -118,9 +120,9 @@
    how far it got.
 4. Never clear outputs before archiving. The archived copy (§3) keeps all outputs.
 
-## 3. End-of-experiment protocol (runs after EVERY experiment)
-When an experiment notebook finishes, items 1–3 are the final cell's job; items 4–6 happen
-when the executed notebook is reviewed:
+## 3. End-of-experiment protocol (runs at REVIEW, after an experiment has run)
+The notebook's final cell only prints a summary and saves data artifacts (§1.7). Everything
+below is done when the executed notebook is reviewed — none of it is written by the notebook:
 1. **Write `results.md`** to `executed_experiments/<exp_id>/results.md` containing:
    - the **notebook file name** (the executed copy's exact name)
    - date/time and CONFIG summary
