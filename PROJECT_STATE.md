@@ -30,7 +30,7 @@ Layered ensemble, fused per molecule, always fill 25 slots, dedupe by InChIKey14
 - Metric code replicated locally with pinned RDKit: [ ] not yet done
 
 ## 4. Roadmap / status
-- [ ] W1: EDA, local metric, validation split, trivial baseline submitted, Kaggle offline dry-run
+- [~] W1: EDA **done** (exp_001); local metric done (self-test passes); validation split, trivial baseline submitted, Kaggle offline dry-run still open
 - [ ] W2–3: Layer A (matchms similarity + curation sweep + per-molecule fusion)
 - [ ] W3–4: Candidate infra (COCONUT + PubChem mass-indexed parquet; formula inference)
 - [ ] W4–6: Layer B learned ranker (A100 training)
@@ -41,6 +41,7 @@ Layered ensemble, fused per molecule, always fill 25 slots, dedupe by InChIKey14
 | ID | Date | Approach | CV (C1/C2/C3/all) | LB | Verdict / notes |
 |----|------|----------|-------------------|----|-----------------|
 | exp_000 | — | (template) | — | — | — |
+| exp_001 | 2026-10-04 | Combined EDA (sanity, library heterogeneity, instrument gap) | n/a (EDA) | — | SUPPORTED: large per-library heterogeneity + instrument gap. Clean arrays; `ppm` field garbage in aggregator libs; CE missing 40–100% in several libs; same-compound cross-instrument cosine 0.127 (naive — re-measure w/ modified cosine, idea_021); candidates/±10ppm median 445; top-64 peaks=97.8% intensity; test 79% [M+H]+; test mass 246–439 Da. See executed_experiments/exp_001/results.md |
 
 ## 6. Decisions log
 - 2026-09-30: Layered ensemble architecture (A/B/C + fusion). Dedupe by InChIKey14; always 25 slots.
@@ -67,11 +68,13 @@ Layered ensemble, fused per molecule, always fill 25 slots, dedupe by InChIKey14
 - Kaggle Datasets published: (none yet)
 
 ## 9. Open questions / next actions
-1. Run EDA notebook: spectra-per-molecule dist, adduct dist, precursor ppm error by library, peak-count tails.
-2. Replicate metric locally; verify on sample_submission.
-3. Estimate what fraction of enveda-np-examples structures are recoverable by pure library matching (Layer A ceiling check).
+1. ~~Run EDA notebook~~ **done (exp_001)** — see executed_experiments/exp_001/results.md.
+2. Replicate metric locally; verify on sample_submission. (self-test passes; still need sample_submission.csv to check the full pipeline.)
+3. Estimate what fraction of enveda-np-examples structures are recoverable by pure library matching (Layer A ceiling check) — fold idea_021 (modified-cosine gap re-measure) into this.
 4. Kaggle offline dry-run with dummy model.
 5. Verify licenses in §7 table.
+6. Run exp_002 (Layer A baseline) using exp_001 defaults: top-64–128 curation, positive-mode [M+H]+ first, ±10 ppm candidate window.
+7. Before idea_006 (candidate DB), confirm the test mass slice (~246–439 Da, idea_020) against the full test set.
 
 ## 10. Reading list
 MassSpecGym (NeurIPS'24) · DreaMS (Nat Biotech'25) · MIST + MIST-CF (Goldman'23) · DiffMS (Bohde'25) · FlowMS'26 · MARLIN'26 · MS-BART'25 · MSAnchor (AAAI'26) · FRIGID'26 · ICEBERG/SCARF (forward simulation rerank) · spectral entropy (Li, Nat Methods'21) · survey: "De Novo Structure Prediction from Tandem MS" (2026) · Spec2Vec / MS2DeepScore
