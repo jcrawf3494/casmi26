@@ -42,6 +42,16 @@ with them, flag the conflict instead of silently breaking the rules.
 - Deterministic: fixed seeds, no unseeded shuffles, `sort=True` on groupbys that feed rankings.
 - Any candidate list destined for a submission: strip stereo → tautomer-canonicalize →
   dedupe by InChIKey14 → exactly ≤25 per molecule.
+- Every code cell produces output when it runs. If a cell has nothing meaningful to
+  show, its last line is still a print, minimum `print("cell 04 ran successfully")`.
+  A cell with no output is indistinguishable from one that never ran (rules.md §2).
+- Every cell is labelled: it opens with a comment giving its number and title, e.g.
+  `# [cell 04] Body — library match`, and its completion print echoes the same number,
+  e.g. `print("[cell 04 done] ...")`. Numbers run in execution order.
+- Any calculation that takes real time (loops over spectra/candidates, training,
+  similarity sweeps) wraps its loop in `tqdm`. The bar must appear the moment the work
+  starts and refresh on an interval between every 5 and every 20 iterations (e.g.
+  `tqdm(..., miniters=5)`), so a crashed run shows exactly how far it got.
 - Runtime awareness: print elapsed time at the end. Anything intended for the Kaggle
   rerun must also satisfy the `kaggle-submission` skill.
 - GPU choice: note in the header whether the notebook needs A100 (training) or runs on T4/L4
