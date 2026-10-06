@@ -1,2 +1,2 @@
-exp_id,date,git_hash,approach,cv_c1,cv_c2,cv_c3,cv_all,lb_public,predicted_lb,notes
-exp_001,2026-10-04,-,combined EDA,,,,,,,"EDA; SUPPORTED; see executed_experiments/exp_001/results.md"
+exp_id,date,approach,cv_c1,cv_c2,cv_c3,cv_all,lb_public,predicted_lb,notes
+exp_001,2026-10-04,combined EDA,,,,,,,EDA; SUPPORTED; see executed_experiments/exp_001/results.md

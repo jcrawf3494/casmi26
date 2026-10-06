@@ -4,6 +4,9 @@ access_token         # modern KGAT token, if ever written to disk
 *.token
 .env
 
+__pycache__/
+*.pyc
+
 # bulk data & heavy artifacts stay out of git (live on Drive)
 data/
 ckpts/

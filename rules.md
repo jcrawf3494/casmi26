@@ -48,8 +48,9 @@
 4. **Body cells** — thin orchestration; functions >15 lines move to `src/casmi/`.
 5. Every cell must have an output even it if is just "cell 15 ran" . 
 6. If it is running an epoch or training or things that take time it needs to have a tdqm bar. For training loops no less than per 5 and no more than per 20 to where it updates. 
-5. **Final cell — Log & archive.** Runs the end-of-experiment protocol in §3
-   (results.md + executed copy + experiments.csv row).
+7. **Final cell — Log & archive.** Runs the end-of-experiment protocol in §3
+   (results.md + executed copy). The notebook does NOT write `experiments/experiments.csv` —
+   that row is added when the executed notebook is reviewed (§3.4).
 
 ## 1b. Hardware selection — balance time and accuracy
 1. **Accuracy first, economy second.** Never shrink the data, model, or batch size just to
@@ -118,7 +119,8 @@
 4. Never clear outputs before archiving. The archived copy (§3) keeps all outputs.
 
 ## 3. End-of-experiment protocol (runs after EVERY experiment)
-When an experiment notebook finishes, the final cell MUST:
+When an experiment notebook finishes, items 1–3 are the final cell's job; items 4–6 happen
+when the executed notebook is reviewed:
 1. **Write `results.md`** to `executed_experiments/<exp_id>/results.md` containing:
    - the **notebook file name** (the executed copy's exact name)
    - date/time and CONFIG summary
@@ -136,8 +138,10 @@ When an experiment notebook finishes, the final cell MUST:
    `DRIVE_ROOT/executed_experiments/<exp_id>/`, named
    `<exp_id>_<slug>__YYYYMMDD-HHMM.ipynb`. The working copy in `notebooks/` may keep
    evolving; the archived copy is frozen and never edited.
-4. **Append the row** to `experiments/experiments.csv` (id, date, approach,
-   CV C1/C2/C3/all, LB, predicted LB, notes).
+4. **The `experiments/experiments.csv` row** (id, date, approach, CV C1/C2/C3/all, LB,
+   predicted LB, notes) is added **at review time, not by the notebook** — the row is
+   written while reviewing the executed notebook, where the verdict and the real numbers
+   are known. Notebooks never append to it.
 5. **Update `ideas.md`** (§3b): mark the executed idea's status (`executed → exp_NNN`),
    set `Valid path?` from the verdict, and write the WHY in one line. If the experiment
    spawned new ideas, add them as fresh entries now, while they're fresh.

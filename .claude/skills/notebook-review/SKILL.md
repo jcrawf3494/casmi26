@@ -82,6 +82,10 @@ findings" must be stated explicitly if true.
 3. **ideas.md** updates: the executed idea's row (status `executed → exp_NNN`, Valid?,
    Why in one line) + proposed NEW idea rows from Step 5, each with a Revisit-when if
    blocked.
+3b. **The `experiments/experiments.csv` row** — notebooks never write it (rules.md §3.4),
+   so review owns it. Append one row: `exp_id, date, approach, cv_c1, cv_c2, cv_c3,
+   cv_all, lb_public, predicted_lb, notes` (10 fields; leave CV cells empty for an EDA
+   run). Match the header exactly — a short row silently misaligns every column after it.
 4. If this was a Kaggle submission notebook: a **scored_notebooks.md** row (sub tag,
    notebook name, datasets pinned, predicted LB, LB blank until it returns).
 5. **Next actions**, prioritized: rerun-with-fix (if INVALID-SETUP), follow-up

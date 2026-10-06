@@ -31,10 +31,12 @@ with them, flag the conflict instead of silently breaking the rules.
    and import it.
 5. **Evaluation.** Report MRR@25 overall AND per novelty-class proxy (C1/C2/C3) using
    `casmi.metric`. Never report a single blended number alone.
-6. **Log & persist (last cell).** Append one row to `experiments/experiments.csv`
-   (id, date, approach, CV C1/C2/C3/all, LB, notes); save artifacts to
+6. **Log & persist (last cell).** Write `results.md` to
+   `DRIVE_ROOT/executed_experiments/exp_NNN/`; save artifacts to
    `DRIVE_ROOT/ckpts/exp_NNN/` (never into another experiment's directory); print a
-   3-line summary; remind the user to update `PROJECT_STATE.md`.
+   3-line summary; remind the user to download the executed notebook for review.
+   **Never append to `experiments/experiments.csv` from a notebook** — that row is added
+   at review time, from the executed run (rules.md §3.4).
 
 ## Universal rules
 - Use column names from [docs/DATA.md](docs/DATA.md) (the verified schema), not the competition doc. Train is keyed by `inchikey14` (no `spectrum_id` / `molecule_id`); test uses `molecule_id`. Never access label columns on test.
