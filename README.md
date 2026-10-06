@@ -15,8 +15,8 @@ git remote add origin <your-github-url> && git push -u origin main
 VS Code: install the "Claude Code" extension (Anthropic), sign in, open this folder, run `/init`.
 
 ## Each Colab session (first cell of every notebook does this)
-- Mount Drive → clone/pull this repo → `pip install -e . rdkit==2026.03.3`
-- Kaggle API key lives in Colab Secrets as `KAGGLE_JSON` (never in the repo).
+- Mount Drive → add `/content/drive/MyDrive/casmi26/src` to `sys.path` → `pip install rdkit==2026.03.3` (no GitHub clone in notebooks; see rules.md §1)
+- Kaggle API token (`KGAT_...`) lives in Colab Secrets as `KAGGLE_API_TOKEN` (never in the repo).
 
 ## Layout
 ```
