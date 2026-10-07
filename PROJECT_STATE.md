@@ -32,7 +32,7 @@ Layered ensemble, fused per molecule, always fill 25 slots, dedupe by InChIKey14
 ## 4. Roadmap / status
 - [~] W1: EDA **done** (exp_001); local metric done (self-test passes); validation split, trivial baseline submitted, Kaggle offline dry-run still open
 - [ ] W2–3: Layer A (matchms similarity + curation sweep + per-molecule fusion)
-- [ ] W3–4: Candidate infra (COCONUT + PubChem mass-indexed parquet; formula inference)
+- [~] W3–4: Candidate infra (COCONUT + PubChem mass-indexed parquet; formula inference) — **ON HOLD** (exp_005 built but parked; competition-data-first, see Decisions 2026-10-07)
 - [ ] W4–6: Layer B learned ranker (A100 training)
 - [ ] W7–8: Layer C de novo
 - [ ] W9–10: Fusion tuning, runtime budget, final 2 submissions
@@ -46,12 +46,13 @@ Layered ensemble, fused per molecule, always fill 25 slots, dedupe by InChIKey14
 ## 6. Decisions log
 - 2026-09-30: Layered ensemble architecture (A/B/C + fusion). Dedupe by InChIKey14; always 25 slots.
 - 2026-09-30: Dev on Colab (A100 for training; T4/L4 for EDA/inference), checkpoints to Drive, submission assets versioned as Kaggle Datasets as soon as built.
+- 2026-10-07 (J): **Competition data only for now.** exp_005 (candidate database, COCONUT + PubChem) is built but **ON HOLD** — external augmentation is deferred and revisited later only if competition-data-only layers fall short. The COCONUT licence call is therefore **deferred, not pending** (§7).
 
 ## 7. Licensing register (commercial use + redistribution REQUIRED; NIST BANNED — incl. weights trained on NIST)
 | Asset | Type | License | Verified? | Link/notes |
 |-------|------|---------|-----------|------------|
 | PubChem | DB | Public domain | ☐ | bulk download |
-| COCONUT | DB | Open | ☐ | confirm current terms |
+| COCONUT | DB | Open | ☐ (deferred) | verification deferred — exp_005 on hold, competition-data-first (Decisions 2026-10-07); revisit terms if/when augmentation is needed |
 | matchms | Code | Apache-2.0 | ☐ | |
 | RDKit | Code | BSD | ☐ | pin 2026.03.3 |
 | MassSpecGym | Code/data | MIT (code) | ☐ | check data license |
@@ -78,7 +79,7 @@ Layered ensemble, fused per molecule, always fill 25 slots, dedupe by InChIKey14
 4. Kaggle offline dry-run with dummy model.
 5. Verify licenses in §7 table.
 6. Run exp_002 (Layer A baseline) using exp_001 defaults: top-64–128 curation, positive-mode [M+H]+ first, ±10 ppm candidate window.
-7. Before idea_006 (candidate DB), confirm the test mass slice (~246–439 Da, idea_020) against the full test set.
+7. ~~Before idea_006 (candidate DB), confirm the test mass slice~~ **confirmed (exp_003 cell 08: 206–479 Da)**, but idea_006 / exp_005 is **ON HOLD** — competition-data-first (Decisions 2026-10-07). Revisit the candidate DB + COCONUT licence only if augmentation is needed.
 
 ## 10. Reading list
 MassSpecGym (NeurIPS'24) · DreaMS (Nat Biotech'25) · MIST + MIST-CF (Goldman'23) · DiffMS (Bohde'25) · FlowMS'26 · MARLIN'26 · MS-BART'25 · MSAnchor (AAAI'26) · FRIGID'26 · ICEBERG/SCARF (forward simulation rerank) · spectral entropy (Li, Nat Methods'21) · survey: "De Novo Structure Prediction from Tandem MS" (2026) · Spec2Vec / MS2DeepScore
