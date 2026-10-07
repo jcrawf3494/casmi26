@@ -77,7 +77,17 @@ for greedy and 0.0309 for naive). Curation default is **not** settled by this ru
 - `/content/drive/MyDrive/casmi26/ckpts/exp_003/similarity_pairs.csv` · `similarity_summary.csv` · `curation_sweep.csv`
 - `/content/drive/MyDrive/casmi26/ckpts/exp_003/layerA_ceiling.csv` · `test_adduct_mass.csv` · `test_neutral_mass.csv`
 
+## Caveats (do not quote these numbers without the fix)
+- **cell 07 ceiling (MRR@25 0.9250) is INVALID.** Its candidate library excluded only
+  `enveda-np-examples`, leaving the other four `timstof_libs` in the pool, so it measures a
+  mostly same-instrument match, not the cross-instrument ceiling it is labelled as. CV columns
+  in experiments.csv left blank for this reason.
+- **cell 05 gap (0.1296) is an upper bound.** Pairs were matched on `inchikey14` alone, with no
+  adduct/mode match and no ppm filter on the aggregator side; the clean same-adduct subset is
+  0.0627 (n=15). Does not change the verdict.
+- **cell 06 curation sweep is uncontrolled** (decoys redrawn per `top_n`); keep exp_001's top-64,
+  do not adopt top_n=all.
+
 ## Next action
-Re-run cell 07 with the candidate library excluding **all** of `CONFIG['timstof_libs']`, split by
-whether the structure has a timsTOF sibling, before any Layer-A ceiling number is used for
-planning. Full audit, including the adduct confound on cell 05, in `review.md` beside this file.
+Re-run cell 07 excluding **all** `CONFIG['timstof_libs']`, split by whether the structure has a
+timsTOF sibling, before any Layer-A ceiling number informs planning.

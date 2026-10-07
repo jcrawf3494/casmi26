@@ -11,6 +11,22 @@ surface secondary findings. Ground every claim in the notebook's **outputs** —
 what the code "should" do. If rules.md / ideas.md / PROJECT_STATE.md are available in the
 project, read them for context (hypothesis conventions, class definitions, idea links).
 
+## Output discipline (read first — this bounds everything below)
+Reviews burn tokens; keep the written footprint tight.
+- **The breakdown goes in the chat reply, not in a file.** Give the full analysis —
+  verdict, blockers, secondary findings — as your message to the user.
+- **Never create a review-only document.** No `review.md`, no audit file, no separate
+  write-up that exists only to hold the review. The only files a review writes are the
+  ledgers that already exist in the workflow: `results.md`, `experiments/experiments.csv`,
+  `ideas.md`, the root `results.md` index, and (submissions only) `scored_notebooks.md`.
+  If a finding matters, it becomes a line in one of those, not a new document.
+- **`results.md` stays short.** Hypothesis in 1–2 lines, the numbers as the notebook
+  printed them, verdict + the decision it drives, one next-action line. No re-derivations,
+  no mechanism walk-throughs, no multi-paragraph reasoning — that depth goes in the chat
+  reply, which is not saved to disk.
+- Look just as hard as before: the depth is in the *checking*, not in what gets written
+  down. A blocker caught is worth more than a page describing it.
+
 ## Step 1 — Parse the notebook
 Load the .ipynb as JSON. Collect per cell: source, `execution_count`, outputs
 (stream text, results, errors/tracebacks). Extract the header contract (exp_id,
@@ -75,10 +91,15 @@ For each: what the evidence is (cell #), how confident, and whether it warrants 
 `idea_NNN` entry or a PROJECT_STATE note. This step is mandatory — "no secondary
 findings" must be stated explicitly if true.
 
-## Step 6 — Ledger updates (produce ready-to-paste text)
+## Step 6 — Ledger updates (the ONLY files a review writes)
+These five ledgers are the review's entire disk footprint. Do not write anything else —
+no separate review document (see Output discipline). Keep each entry concise.
 1. The filled **`Verdict:`** line for the notebook header.
-2. A complete **results.md** entry per rules.md §3 (or corrections to an existing one),
-   including hardware used vs estimate and the eligibility attestation.
+2. A **short results.md** entry per rules.md §3 (or corrections to an existing one):
+   hypothesis (1–2 lines), the numbers as printed, hardware used vs estimate, the
+   eligibility attestation, verdict + the decision it drives, one next-action line. A
+   caveat on a number is one sentence, not a section. The full reasoning lives in the chat
+   reply, not here.
 3. **ideas.md** updates: the executed idea's row (status `executed → exp_NNN`, Valid?,
    Why in one line) + proposed NEW idea rows from Step 5, each with a Revisit-when if
    blocked.
@@ -91,9 +112,12 @@ findings" must be stated explicitly if true.
 5. **Next actions**, prioritized: rerun-with-fix (if INVALID-SETUP), follow-up
    experiment, or proceed — each tied to the evidence above.
 
-## Output format
-Sections in this order, concise, every claim citing a cell number:
+## Output format — this is the CHAT REPLY, not a file
+Deliver the breakdown as your message to the user, concise, every claim citing a cell
+number. Sections in this order:
 **Run summary** (2–3 sentences) → **Execution integrity** → **Setup validity**
 (BLOCKER/WARNING/NOTE list) → **Hypothesis verdict + evidence** → **Secondary findings**
-→ **Ledger updates (paste-ready)** → **Next actions**.
+→ **Next actions**. The ledger edits from Step 6 happen on disk; do not paste their full
+contents back into chat — name what you changed in a line.
 Do not soften BLOCKERs. A beautiful score from a broken setup is a broken score.
+Do not create any file other than the Step 6 ledgers.
