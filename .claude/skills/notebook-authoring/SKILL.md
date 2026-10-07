@@ -40,6 +40,10 @@ with them, flag the conflict instead of silently breaking the rules.
 
 ## Universal rules
 - Use column names from [docs/DATA.md](docs/DATA.md) (the verified schema), not the competition doc. Train is keyed by `inchikey14` (no `spectrum_id` / `molecule_id`); test uses `molecule_id`. Never access label columns on test.
+- Check [docs/ENV.md](docs/ENV.md) before importing a third-party API (the verified runtime +
+  library quirks), not the library's docs. It records the pins, what Colab's Python version
+  actually resolves, and the import shims a notebook needs — e.g. matchms renamed
+  `ModifiedCosine` to `ModifiedCosineGreedy` in 0.32.0, so import it through the alias there.
 - All paths through `casmi.paths` constants — never hardcode `/content/...` or personal paths.
 - Deterministic: fixed seeds, no unseeded shuffles, `sort=True` on groupbys that feed rankings.
 - Any candidate list destined for a submission: strip stereo → tautomer-canonicalize →
