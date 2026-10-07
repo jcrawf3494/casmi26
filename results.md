@@ -7,3 +7,4 @@ One line per executed experiment, newest last. Full write-ups live in
 |-----|-------------------|----|----|---------|
 | exp_001 | exp_001_eda__20261004-1949.ipynb | n/a (EDA) | n/a | SUPPORTED — heterogeneity + instrument gap both large; 0.127 flagged as a pessimistic floor pending idea_021 |
 | exp_003 | exp_003_similarity-ceiling__20261007-0147.ipynb | none usable (cell 07 MRR 0.9250 is INVALID-SETUP, see review.md B1) | n/a | REJECTED on the primary claim (modified cosine 0.1296, not materially above 0.127) — decision CONFIRMED: idea_015 stays critical-path |
+| exp_004 | exp_004_cv-harness__20261007-0158.ipynb | n/a (harness) | n/a | SUPPORTED (raw key != canonical for 617/40k) — but folds need the idea_034 scaffold fix + a Best re-run for the full cache |
