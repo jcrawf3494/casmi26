@@ -15,6 +15,19 @@ with them, flag the conflict instead of silently breaking the rules.
 - Exploratory scratch work goes in `notebooks/scratch/` and is exempt from logging,
   but still uses the setup cell and seed.
 
+## Versioning an updated notebook (bump on every material change)
+When you change an existing notebook (a bug fix, a tier change, new cells — anything more
+than a typo), do BOTH of these in the same edit:
+1. **Bump the filename to the next `_vN`.** First revision of `exp_NNN_slug.ipynb` becomes
+   `exp_NNN_slug_v2.ipynb`, the next `_v3`, and so on. Keep the same `exp_NNN` and slug —
+   the version tracks revisions of that notebook, it is not a new experiment. Rename the
+   file (git mv), don't leave the old name behind. This is independent of the executed-copy
+   archive naming, which stays timestamped (`exp_NNN_slug__YYYYMMDD-HHMM.ipynb`, rules §3.3).
+2. **Record the change in the first cell (the header markdown).** Add a `## Changelog` block
+   (create it on the first bump) with a one-line entry per version, newest first, e.g.
+   `- v2 (2026-10-07): fixed the C3 scaffold leak in cell 06; default tier → Best`.
+   The header is where a reader learns what changed without diffing.
+
 ## Mandatory cell structure (in this order)
 1. **Header (markdown).** Experiment ID, date, author, one-sentence hypothesis,
    inputs (data + upstream exp IDs), expected outputs, and an empty `Verdict:` line

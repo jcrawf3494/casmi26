@@ -51,6 +51,13 @@
 7. **Final cell — Log & archive.** Runs the end-of-experiment protocol in §3
    (results.md + executed copy). The notebook does NOT write `experiments/experiments.csv` —
    that row is added when the executed notebook is reviewed (§3.4).
+8. **Version on every update.** When an existing notebook is changed (bug fix, tier change,
+   added cells — anything beyond a typo), bump its filename to the next `_vN`
+   (`exp_NNN_slug.ipynb` → `exp_NNN_slug_v2.ipynb` → `_v3` …; same `exp_NNN` and slug — the
+   version tracks revisions, not a new experiment) AND add a one-line entry to a `## Changelog`
+   block in the header cell, newest first, saying what changed. Rename the file (git mv); don't
+   leave the old name behind. This is separate from the timestamped executed-copy archive (§3.3).
+   See the `notebook-authoring` skill for the detail.
 
 ## 1b. Hardware selection — balance time and accuracy
 1. **Accuracy first, economy second.** Never shrink the data, model, or batch size just to
@@ -136,8 +143,12 @@ when the executed notebook is reviewed:
    `| exp_014 | exp_014_entropy-sim__20261012-1430.ipynb | CV all 0.31 (C1 .62/C2 .18/C3 .02) | LB pending | verdict |`
 3. **Archive the executed notebook**: save a copy WITH ALL OUTPUTS to the permanent folder
    `DRIVE_ROOT/executed_experiments/<exp_id>/`, named
-   `<exp_id>_<slug>__YYYYMMDD-HHMM.ipynb`. The working copy in `notebooks/` may keep
-   evolving; the archived copy is frozen and never edited.
+   `<exp_id>_<slug>__YYYYMMDD-HHMM.ipynb`. If the notebook has been versioned (§1.8), keep
+   the `_vN` suffix in the archived name too — `<exp_id>_<slug>_vN__YYYYMMDD-HHMM.ipynb` —
+   so the executed copy carries the version it was run at (this happens for free: you run
+   the `_vN` working copy, so the download already has `_vN`; archiving only appends the
+   timestamp). The working copy in `notebooks/` may keep evolving; the archived copy is
+   frozen and never edited.
 4. **The `experiments/experiments.csv` row** (id, date, approach, CV C1/C2/C3/all, LB,
    predicted LB, notes) is added **at review time, not by the notebook** — the row is
    written while reviewing the executed notebook, where the verdict and the real numbers
