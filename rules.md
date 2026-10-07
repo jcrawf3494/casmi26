@@ -143,8 +143,12 @@ when the executed notebook is reviewed:
    `| exp_014 | exp_014_entropy-sim__20261012-1430.ipynb | CV all 0.31 (C1 .62/C2 .18/C3 .02) | LB pending | verdict |`
 3. **Archive the executed notebook**: save a copy WITH ALL OUTPUTS to the permanent folder
    `DRIVE_ROOT/executed_experiments/<exp_id>/`, named
-   `<exp_id>_<slug>__YYYYMMDD-HHMM.ipynb`. The working copy in `notebooks/` may keep
-   evolving; the archived copy is frozen and never edited.
+   `<exp_id>_<slug>__YYYYMMDD-HHMM.ipynb`. If the notebook has been versioned (§1.8), keep
+   the `_vN` suffix in the archived name too — `<exp_id>_<slug>_vN__YYYYMMDD-HHMM.ipynb` —
+   so the executed copy carries the version it was run at (this happens for free: you run
+   the `_vN` working copy, so the download already has `_vN`; archiving only appends the
+   timestamp). The working copy in `notebooks/` may keep evolving; the archived copy is
+   frozen and never edited.
 4. **The `experiments/experiments.csv` row** (id, date, approach, CV C1/C2/C3/all, LB,
    predicted LB, notes) is added **at review time, not by the notebook** — the row is
    written while reviewing the executed notebook, where the verdict and the real numbers
