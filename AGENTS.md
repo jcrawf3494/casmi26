@@ -36,6 +36,8 @@ This workspace is the CASMI 2026 Kaggle project for molecule identification from
 - [rules.md](rules.md) — non-negotiable working rules for notebooks, end-of-run archival, and eligibility checks.
 - [CLAUDE.md](CLAUDE.md) — repo-specific guidance and submission conventions.
 - [docs/SETUP.md](docs/SETUP.md) — local environment and project setup details.
+- [docs/DATA.md](docs/DATA.md) — the verified parquet schemas and data gotchas; authoritative over the competition doc.
+- [docs/ENV.md](docs/ENV.md) — verified runtime versions, pins, and third-party library quirks (read before importing a third-party API).
 
 ## Guidance for AI agents
 - Prefer small, targeted edits that preserve the project’s notebook-first workflow.

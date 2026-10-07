@@ -12,7 +12,7 @@
    ├── .claude/skills/{notebook-authoring, kaggle-submission, notebook-review, notebook-precheck}/
    ├── src/casmi/{metric.py, submission.py, paths.py}
    ├── notebooks/{exp_001_eda.ipynb, exp_002_layerA_submission.ipynb, templates/exp_template.ipynb}
-   ├── experiments/experiments.csv · configs/ · docs/SETUP.md · README.md · pyproject.toml · .gitignore
+   ├── experiments/experiments.csv · configs/ · docs/{SETUP,DATA,ENV}.md · README.md · pyproject.toml · .gitignore
    ```
 3. Open `notebooks/exp_001_eda.ipynb` and `exp_002_layerA_submission.ipynb`; in each
    setup cell replace `https://github.com/<you>/casmi26.git` with your real repo URL

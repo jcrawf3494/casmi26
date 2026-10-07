@@ -66,6 +66,10 @@ Layered ensemble, fused per molecule, always fill 25 slots, dedupe by InChIKey14
 - Drive root: `/content/drive/MyDrive/casmi26/` — `data/`, `ckpts/`, `logs/`, `candidates/`
 - Kaggle API key in Colab secrets; competition data pulled per session or cached in Drive
 - Kaggle Datasets published: (none yet)
+- Verified runtime + third-party library quirks: `docs/ENV.md` (pins, what Colab's Python
+  resolves, required import shims). Read it before importing a third-party API in a notebook.
+  First entry 2026-10-07: matchms renamed `ModifiedCosine` to `ModifiedCosineGreedy` in 0.32.0
+  and changed its zero-shift branch, which affects how exp_003's output table reads.
 
 ## 9. Open questions / next actions
 1. ~~Run EDA notebook~~ **done (exp_001)** — see executed_experiments/exp_001/results.md.

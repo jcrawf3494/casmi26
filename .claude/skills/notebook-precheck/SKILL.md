@@ -63,6 +63,14 @@ Read the notebook top to bottom as if executing it fresh, and check:
    exists, WARNING if the `/kaggle/input` check precedes it). The same rule applies to
    `src/casmi/paths.py` — verify its env detection is positive-Colab-first too, since the
    notebook and paths.py must agree.
+5c. **Third-party API drift.** A name that exists in a library's docs may not exist in the
+   version the runtime installs, and a static check cannot see that. Cross-check every
+   third-party import against [docs/ENV.md](docs/ENV.md), which records what Colab's Python
+   version actually resolves and the shims that follow — e.g. matchms renamed
+   `ModifiedCosine` to `ModifiedCosineGreedy` in 0.32.0, and Colab's Python 3.13 installs
+   0.33.1, so a direct `from matchms.similarity import ModifiedCosine` is an ImportError at
+   cell-run time. Flag it as an ERROR and give the alias from ENV.md as the fix. If an import
+   is not covered there, say so rather than assuming it resolves.
 6. **Cheap-to-catch runtime hazards**: division by a possibly-empty list's length, iterating
    a dict while mutating, `.append` on the wrong accumulator, tqdm around a generator that
    gets exhausted twice.
