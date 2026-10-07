@@ -51,6 +51,13 @@
 7. **Final cell — Log & archive.** Runs the end-of-experiment protocol in §3
    (results.md + executed copy). The notebook does NOT write `experiments/experiments.csv` —
    that row is added when the executed notebook is reviewed (§3.4).
+8. **Version on every update.** When an existing notebook is changed (bug fix, tier change,
+   added cells — anything beyond a typo), bump its filename to the next `_vN`
+   (`exp_NNN_slug.ipynb` → `exp_NNN_slug_v2.ipynb` → `_v3` …; same `exp_NNN` and slug — the
+   version tracks revisions, not a new experiment) AND add a one-line entry to a `## Changelog`
+   block in the header cell, newest first, saying what changed. Rename the file (git mv); don't
+   leave the old name behind. This is separate from the timestamped executed-copy archive (§3.3).
+   See the `notebook-authoring` skill for the detail.
 
 ## 1b. Hardware selection — balance time and accuracy
 1. **Accuracy first, economy second.** Never shrink the data, model, or batch size just to
