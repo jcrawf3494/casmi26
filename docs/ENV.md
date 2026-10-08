@@ -9,7 +9,7 @@ records what was observed, with the date.
 - `rdkit==2026.03.3` everywhere. It matches the competition metric's tautomer canonicalization;
   a different build can change InChIKey14 and silently change the score.
 - Kaggle submission paths install it with internet OFF, from the private `casmi26-wheels` Dataset:
-  `pip install --no-index --find-links /kaggle/input/casmi26-wheels/wheels rdkit==2026.03.3 --no-deps`
+  `pip install --no-index --find-links /kaggle/input/casmi26-wheels rdkit==2026.03.3 --no-deps`
   (built by `notebooks/exp_007_offline-wheels.ipynb`; cp310–cp313 wheels). Never add a download
   call to a submission path.
 
