@@ -22,6 +22,24 @@ records what was observed, with the date.
   pip resolver is reporting a conflict it did not act on. Ignore it.
 - Importing matchms warns `hdf5plugin is missing!` from `psims`. Cosmetic.
 
+## Kaggle (verified 2026-10-08)
+- **The Kaggle image ships the `google.colab` package.** So `import google.colab` SUCCEEDS on
+  Kaggle — it is NOT a reliable "am I on Colab?" signal. Observed 2026-10-08 as a hard failure in
+  exp_006 cell 02 on Kaggle: the "detect Colab positively" branch fired on Kaggle, called
+  `drive.mount('/content/drive')`, and crashed with
+  `NotImplementedError: Mounting drive is unsupported in this environment`.
+- **Detect Kaggle FIRST**, before consulting `google.colab`:
+  ```python
+  IN_KAGGLE = os.path.isdir('/kaggle/input') or bool(os.environ.get('KAGGLE_KERNEL_RUN_TYPE'))
+  ```
+  Only once Kaggle is ruled out is the `google.colab` import meaningful as a Colab signal. This is
+  exactly what `src/casmi/paths.py` does (fixed 2026-10-08), so prefer `paths.ENV` over
+  re-detecting in a notebook cell. `drive.mount` itself gates on `/var/colab/hostname`, which is
+  the true Colab-host marker.
+- **Submission notebooks run only on Kaggle** (internet off, Datasets only). They must not import
+  `google.colab` or mount Drive at all; they load `src/` from the `casmi26-repo` Dataset via a
+  path-candidate list and assert `paths.ENV == 'kaggle'`. See rules.md §1.3 / §0.4.
+
 ## matchms: `ModifiedCosine` was renamed in 0.32.0
 Observed 2026-10-07 as a hard failure in exp_003 cell 02 on Colab:
 `ImportError: cannot import name 'ModifiedCosine' from 'matchms.similarity'`.

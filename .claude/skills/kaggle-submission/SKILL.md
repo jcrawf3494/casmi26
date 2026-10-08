@@ -20,6 +20,11 @@ that skips this checklist.
 3. **Offline check.** The notebook makes zero network calls; every input comes from
    attached Kaggle Datasets; estimated runtime with the full hidden test size (~1,500
    spectra / ~400 molecules) fits comfortably inside 9h — target ≤6h for safety margin.
+   - **Kaggle-only, no Colab.** A submission notebook has no Colab branch and never mounts
+     Drive. Load `src/` from the `casmi26-repo` Dataset via a path-candidate list and assert
+     `casmi.paths.ENV == 'kaggle'`. Never detect the environment by importing `google.colab`
+     — the Kaggle image ships it, so the import succeeds there (it once crashed a run on
+     `drive.mount`). Detect Kaggle first; `casmi.paths` handles this. See docs/ENV.md.
 4. **Determinism.** Same notebook + same datasets → same file. Seeds fixed, no
    time-dependent logic.
 

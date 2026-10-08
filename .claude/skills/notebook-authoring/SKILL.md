@@ -39,6 +39,13 @@ than a typo), do BOTH of these in the same edit:
    to `sys.path`, verify the `casmi` import, and `pip install` pinned third-party deps
    only (`rdkit==2026.03.3` always). Do not clone or pull the repo in the notebook;
    Git/GitHub stays in the local VS Code workflow only.
+   - **Submission notebooks are the exception: Kaggle-only, offline, Datasets only.** They
+     do NOT import `google.colab` or mount Drive — they load `src/` from the `casmi26-repo`
+     Dataset via a path-candidate list and assert `casmi.paths.ENV == 'kaggle'`.
+   - **Never detect the environment by importing `google.colab`** — the Kaggle image ships it
+     too, so the import succeeds on Kaggle (this once crashed a submission run on `drive.mount`).
+     Detect Kaggle first (`/kaggle/input` or `KAGGLE_KERNEL_RUN_TYPE`); `casmi.paths` already
+     does this, so rely on `paths.ENV`. See rules.md §1.3 and docs/ENV.md.
 4. **Body.** Thin. Import from `src/casmi/`; the notebook orchestrates, the package computes.
    If you find yourself writing a function >15 lines in a cell, move it to `src/casmi/`
    and import it.

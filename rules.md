@@ -15,7 +15,9 @@
    **NIST is banned** — including any model whose weights were trained on NIST. No asset
    is touched before it passes the eligibility check in §5.
 3. RDKit is pinned at **2026.03.3** everywhere (matches the competition metric).
-4. Kaggle submission notebooks assume **no internet and ≤9h runtime**.
+4. Kaggle submission notebooks assume **no internet and ≤9h runtime**, and run **only on
+   Kaggle** — no Colab branch, no Drive mount; every input comes from an attached Dataset
+   (see §1.3). Detect Kaggle *before* importing `google.colab` (the Kaggle image ships it).
 5. No secrets in the repo, ever (the Kaggle `KAGGLE_API_TOKEN` and any tokens → Colab Secrets only).
 
 ---
@@ -45,6 +47,17 @@
    install the pinned third-party dependencies (`rdkit==2026.03.3`), and print the
    runtime environment. No notebook should clone or pull from GitHub or read a
    token-based auth flow; Git/GitHub remains local VS Code version control only.
+   - **Submission notebooks are the exception: they run ONLY on Kaggle** — offline,
+     inputs from attached Datasets only (§0.4). They MUST NOT import `google.colab` or
+     mount Drive, and they load `src/` from the `casmi26-repo` Dataset via a
+     path-candidate list (`next(p for p in CANDIDATES if exists)`), asserting
+     `casmi.paths.ENV == 'kaggle'`.
+   - **Never detect the environment by importing `google.colab`.** The Kaggle image
+     ALSO ships that package, so the import succeeds on Kaggle and a "detect Colab"
+     branch fires there by mistake (it once mounted Drive on Kaggle and crashed).
+     Detect **Kaggle first** — `/kaggle/input` or the `KAGGLE_KERNEL_RUN_TYPE` env var —
+     and only consult `google.colab` once Kaggle is ruled out. `casmi.paths` does this;
+     rely on `paths.ENV` rather than re-detecting in a cell.
 4. **Body cells** — thin orchestration; functions >15 lines move to `src/casmi/`.
 5. Every cell must have an output even it if is just "cell 15 ran" . 
 6. If it is running an epoch or training or things that take time it needs to have a tdqm bar. For training loops no less than per 5 and no more than per 20 to where it updates. 
