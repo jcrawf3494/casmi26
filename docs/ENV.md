@@ -38,20 +38,36 @@ records what was observed, with the date.
   the true Colab-host marker.
 - **Dataset mount path.** A Kaggle Dataset we upload mounts at
   **`/kaggle/input/datasets/jcrawf1077/<slug>`** (owner `jcrawf1077`) — this is the general path
-  for every dataset we attach. Kaggle may also expose the short form `/kaggle/input/<slug>`, and a
-  GitHub-zip of a repo unpacks to a `<repo>-<branch>/` top folder inside the dataset, so the exact
-  depth of a file varies. **Don't hardcode a dataset path** — search for what you need. For the
-  `casmi26-repo` Dataset, locate the package by globbing for `casmi/__init__.py`:
+  for every dataset we attach. Kaggle may also expose the short form `/kaggle/input/<slug>`.
+- **The internal layout of an uploaded Dataset is not fixed.** It depends entirely on what was
+  zipped: the repo may be nested (`.../src/casmi/...`), a GitHub-zip adds a `<repo>-<branch>/` top
+  folder, OR — as seen on the first real `casmi26-repo` upload (2026-10-08) — the package **files**
+  (`paths.py`, `metric.py`, `submission.py`, `__init__.py`) can sit directly at the Dataset root
+  with **no `casmi/` folder** around them. So a notebook can rely on neither the depth nor a
+  directory named `casmi`.
+- **Don't hardcode a dataset path, and don't key on `casmi/` or `__init__.py`.** Find the dir that
+  holds the package's real source files, then assemble a proper `casmi/` package in
+  `/kaggle/working` (the Dataset is read-only) and import that:
   ```python
-  import glob, os
-  roots = (glob.glob('/kaggle/input/*casmi26-repo*')
-           + glob.glob('/kaggle/input/datasets/*/*casmi26-repo*'))
-  hits = [h for r in roots for h in glob.glob(os.path.join(r, '**', 'casmi', '__init__.py'), recursive=True)]
-  SRC = os.path.dirname(os.path.dirname(hits[0]))   # dir that holds the casmi package
+  import glob, os, sys, shutil, importlib
+  _cands = set()
+  for _root in (glob.glob('/kaggle/input/*casmi26-repo*')
+                + glob.glob('/kaggle/input/datasets/*/*casmi26-repo*')):
+      for _hit in glob.glob(os.path.join(_root, '**', 'paths.py'), recursive=True):
+          _d = os.path.dirname(_hit)
+          if all(os.path.exists(os.path.join(_d, f)) for f in ('paths.py', 'metric.py', 'submission.py')):
+              _cands.add(_d)
+  _pkgdir = sorted(_cands)[0]
+  SRC = '/kaggle/working/_casmi_src'; _dst = os.path.join(SRC, 'casmi'); os.makedirs(_dst, exist_ok=True)
+  for _f in glob.glob(os.path.join(_pkgdir, '*.py')): shutil.copy(_f, _dst)
+  open(os.path.join(_dst, '__init__.py'), 'a').close()
+  sys.path.insert(0, SRC); importlib.invalidate_caches()
   ```
+  Cleaner long-term: upload the repo's `src/` folder as the Dataset so it nests as `src/casmi/...`;
+  but the loader above works regardless.
 - **Submission notebooks run only on Kaggle** (internet off, Datasets only). They must not import
-  `google.colab` or mount Drive at all; they locate `src/` by searching the `casmi26-repo` Dataset
-  (glob for `casmi/__init__.py`, as above) and assert `paths.ENV == 'kaggle'`. See rules.md §1.3 / §0.4.
+  `google.colab` or mount Drive at all; they load `casmi` with the adaptive loader above and
+  assert `paths.ENV == 'kaggle'`. See rules.md §1.3 / §0.4.
 
 ## matchms: `ModifiedCosine` was renamed in 0.32.0
 Observed 2026-10-07 as a hard failure in exp_003 cell 02 on Colab:
