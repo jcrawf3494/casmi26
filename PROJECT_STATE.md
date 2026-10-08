@@ -1,6 +1,6 @@
 # CASMI 2026 — PROJECT STATE
 > Single source of truth. Update at the end of every working session. Upload to the Claude Project knowledge (or paste at session start) so the assistant is always current.
-> Last updated: 2026-10-06 (session 2 — infra hardening; exp_001 EDA run)
+> Last updated: 2026-10-08 (session — Kaggle env-detection fix: paths.py + exp_006 Kaggle-only)
 
 ---
 
@@ -47,6 +47,7 @@ Layered ensemble, fused per molecule, always fill 25 slots, dedupe by InChIKey14
 - 2026-09-30: Layered ensemble architecture (A/B/C + fusion). Dedupe by InChIKey14; always 25 slots.
 - 2026-09-30: Dev on Colab (A100 for training; T4/L4 for EDA/inference), checkpoints to Drive, submission assets versioned as Kaggle Datasets as soon as built.
 - 2026-10-07 (J): **Competition data only for now.** exp_005 (candidate database, COCONUT + PubChem) is built but **ON HOLD** — external augmentation is deferred and revisited later only if competition-data-only layers fall short. The COCONUT licence call is therefore **deferred, not pending** (§7).
+- 2026-10-08 (J): **Submission notebooks run ONLY on Kaggle** — no Colab branch, no Drive mount. Root cause of the exp_006 Kaggle crash: the Kaggle image ships the `google.colab` package, so the old "detect Colab by importing google.colab" logic fired on Kaggle and tried to mount Drive. Fixed in `src/casmi/paths.py` (detect Kaggle first, via `/kaggle/input` / `KAGGLE_KERNEL_RUN_TYPE`, before consulting `google.colab`) and in exp_006 (now `_v3`, Kaggle-only, loads `src/` from `casmi26-repo` via a path-candidate list). Rule codified in rules.md §0.4 / §1.3 and docs/ENV.md.
 
 ## 7. Licensing register (commercial use + redistribution REQUIRED; NIST BANNED — incl. weights trained on NIST)
 | Asset | Type | License | Verified? | Link/notes |
@@ -71,6 +72,9 @@ Layered ensemble, fused per molecule, always fill 25 slots, dedupe by InChIKey14
   resolves, required import shims). Read it before importing a third-party API in a notebook.
   First entry 2026-10-07: matchms renamed `ModifiedCosine` to `ModifiedCosineGreedy` in 0.32.0
   and changed its zero-shift branch, which affects how exp_003's output table reads.
+  2026-10-08: the Kaggle image also ships the `google.colab` package, so importing it is NOT a
+  valid Colab check — `src/casmi/paths.py` now detects Kaggle first. Submission notebooks are
+  Kaggle-only (no Colab/Drive). See docs/ENV.md "Kaggle (verified 2026-10-08)".
 
 ## 9. Open questions / next actions
 1. ~~Run EDA notebook~~ **done (exp_001)** — see executed_experiments/exp_001/results.md.
