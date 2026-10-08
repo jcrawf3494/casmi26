@@ -36,9 +36,22 @@ records what was observed, with the date.
   exactly what `src/casmi/paths.py` does (fixed 2026-10-08), so prefer `paths.ENV` over
   re-detecting in a notebook cell. `drive.mount` itself gates on `/var/colab/hostname`, which is
   the true Colab-host marker.
+- **Dataset mount path.** A Kaggle Dataset we upload mounts at
+  **`/kaggle/input/datasets/jcrawf1077/<slug>`** (owner `jcrawf1077`) — this is the general path
+  for every dataset we attach. Kaggle may also expose the short form `/kaggle/input/<slug>`, and a
+  GitHub-zip of a repo unpacks to a `<repo>-<branch>/` top folder inside the dataset, so the exact
+  depth of a file varies. **Don't hardcode a dataset path** — search for what you need. For the
+  `casmi26-repo` Dataset, locate the package by globbing for `casmi/__init__.py`:
+  ```python
+  import glob, os
+  roots = (glob.glob('/kaggle/input/*casmi26-repo*')
+           + glob.glob('/kaggle/input/datasets/*/*casmi26-repo*'))
+  hits = [h for r in roots for h in glob.glob(os.path.join(r, '**', 'casmi', '__init__.py'), recursive=True)]
+  SRC = os.path.dirname(os.path.dirname(hits[0]))   # dir that holds the casmi package
+  ```
 - **Submission notebooks run only on Kaggle** (internet off, Datasets only). They must not import
-  `google.colab` or mount Drive at all; they load `src/` from the `casmi26-repo` Dataset via a
-  path-candidate list and assert `paths.ENV == 'kaggle'`. See rules.md §1.3 / §0.4.
+  `google.colab` or mount Drive at all; they locate `src/` by searching the `casmi26-repo` Dataset
+  (glob for `casmi/__init__.py`, as above) and assert `paths.ENV == 'kaggle'`. See rules.md §1.3 / §0.4.
 
 ## matchms: `ModifiedCosine` was renamed in 0.32.0
 Observed 2026-10-07 as a hard failure in exp_003 cell 02 on Colab:
