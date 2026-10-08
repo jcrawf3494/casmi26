@@ -80,7 +80,7 @@ Layered ensemble, fused per molecule, always fill 25 slots, dedupe by InChIKey14
 1. ~~Run EDA notebook~~ **done (exp_001)** — see executed_experiments/exp_001/results.md.
 2. Replicate metric locally; verify on sample_submission. (self-test passes; still need sample_submission.csv to check the full pipeline.)
 3. Estimate what fraction of enveda-np-examples structures are recoverable by pure library matching (Layer A ceiling check) — fold idea_021 (modified-cosine gap re-measure) into this.
-4. Kaggle offline dry-run with dummy model.
+4. ~~Kaggle offline dry-run with dummy model~~ **done (exp_006 v6, SUPPORTED)**: offline path works; attach `casmi26-wheels` to every submission notebook; re-upload `casmi26-repo` from current `src/`. See executed_experiments/exp_006/results.md.
 5. Verify licenses in §7 table.
 6. Run exp_002 (Layer A baseline) using exp_001 defaults: top-64–128 curation, positive-mode [M+H]+ first, ±10 ppm candidate window.
 7. ~~Before idea_006 (candidate DB), confirm the test mass slice~~ **confirmed (exp_003 cell 08: 206–479 Da)**, but idea_006 / exp_005 is **ON HOLD** — competition-data-first (Decisions 2026-10-07). Revisit the candidate DB + COCONUT licence only if augmentation is needed.
