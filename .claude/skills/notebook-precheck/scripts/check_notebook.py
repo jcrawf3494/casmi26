@@ -4,6 +4,8 @@
 Catches, BEFORE running:
   ERROR   - syntax errors; names used but never defined anywhere (missing imports,
             typos); module-level use-before-definition
+  ERROR   - runtime-contract violations (rules.md §1.3a): no CONFIG['runs_on'], no runtime
+            guard, platform inferred from /kaggle/input or a google.colab import
   WARNING - names defined only in a LATER cell (works if cells were run out of
             order, breaks "Restart & Run All"); unknowns after a star-import
   NOTE    - shadowed builtins; duplicate imports; imported-but-unused modules
@@ -266,41 +268,85 @@ def check(nb_path: str) -> dict:
                              f"`{name}` shadows a Python builtin",
                              "rename to avoid confusing later cells"))
 
-    # ---- pass 5: environment-detection bug (Colab misidentified as Kaggle) ----
-    # Some Colab images contain a stray /kaggle/input, so inferring Kaggle from its
-    # mere existence BEFORE positively detecting Colab routes code/data to the wrong
-    # place. Colab must be detected first, positively (import google.colab).
-    full_src = "\n".join(
-        "".join(c.get("source", []))
-        for c in cells  # already code-only
-    )
-    checks_kaggle_dir = re.search(r"os\.path\.exists\(\s*['\"]/kaggle/input['\"]\s*\)", full_src)
-    detects_colab_pos = ("google.colab" in full_src) or re.search(r"\bIN_COLAB\b", full_src)
-    if checks_kaggle_dir and not detects_colab_pos:
-        # find the cell with the kaggle check
-        kcell = next((i for i, c in enumerate(cells, 1)
-                      if re.search(r"/kaggle/input", "".join(c.get("source", [])))), 0)
-        findings.append(("ERROR", kcell, 0,
-                         "environment detected via os.path.exists('/kaggle/input') with NO "
-                         "positive Colab detection — a stray /kaggle/input on Colab will "
-                         "misroute code/data to the Kaggle branch",
-                         "detect Colab FIRST with `try: import google.colab` / `IN_COLAB`, "
-                         "then fall back to the /kaggle/input check"))
-    elif checks_kaggle_dir and detects_colab_pos:
-        # both present — make sure Colab is checked BEFORE the kaggle-dir check
-        colab_pos = min([m.start() for m in re.finditer(r"google\.colab|IN_COLAB", full_src)] or [10**9])
-        kaggle_pos = checks_kaggle_dir.start()
-        if colab_pos > kaggle_pos:
-            findings.append(("WARNING", 0, 0,
-                             "the /kaggle/input existence check appears BEFORE positive "
-                             "Colab detection — on Colab the stray dir may win",
-                             "reorder so `import google.colab`/IN_COLAB is evaluated first"))
+    # ---- pass 5: runtime contract (rules.md §1.3a) ----
+    # Each notebook runs on exactly ONE platform, declared as CONFIG['runs_on'], and verified
+    # only with the two markers unique to a platform: /var/colab/hostname (Colab) and the
+    # KAGGLE_KERNEL_RUN_TYPE env var (Kaggle). `/kaggle/input` exists on Colab (kagglehub mounts
+    # Kaggle datasets there) and `google.colab` imports on Kaggle (the image ships it), so
+    # neither may decide the platform — each has misrouted a real run (exp_006, exp_009).
+    findings.extend(check_runtime_contract(parsed, cells))
 
     order = {"ERROR": 0, "WARNING": 1, "NOTE": 2}
     findings.sort(key=lambda f: (order[f[0]], f[1], f[2]))
     return {"n_code_cells": len(cells), "skipped_cells": skipped_cells,
             "findings": [{"severity": s, "cell": c, "line": l, "issue": m, "fix": fx}
                          for s, c, l, m, fx in findings]}
+
+
+RUNS_ON = re.compile(r"""['"]?runs_on['"]?\s*[=:]\s*['"](colab|kaggle)['"]""")
+AMBIGUOUS_DIR = re.compile(r"""(exists|isdir)\(\s*['"]/kaggle/input/?['"]\s*\)""")
+ENV_ASSERT = re.compile(r"paths\.ENV\s*==\s*CONFIG\[\s*['\"]runs_on['\"]\s*\]"
+                        r"|CONFIG\[\s*['\"]runs_on['\"]\s*\]\s*==\s*paths\.ENV")
+GUARD_HINT = "copy the runtime guard from docs/ENV.md \"Runtime contract\" into cell 02"
+
+
+def _imports_google_colab(node) -> bool:
+    for n in ast.walk(node):
+        if isinstance(n, ast.Import) and any(a.name.startswith("google.colab") for a in n.names):
+            return True
+        if isinstance(n, ast.ImportFrom) and (n.module or "").startswith("google.colab"):
+            return True
+    return False
+
+
+def _catches_import_error(handler) -> bool:
+    t = handler.type
+    names = [t] if t is not None and not isinstance(t, ast.Tuple) else list(getattr(t, "elts", []))
+    return t is None or any(isinstance(x, ast.Name) and x.id in
+                            ("ImportError", "ModuleNotFoundError", "Exception") for x in names)
+
+
+def check_runtime_contract(parsed, cells) -> list:
+    """rules.md §1.3a: one declared platform, verified only by platform-unique markers."""
+    out = []
+    srcs = ["".join(c.get("source", [])) for c in cells]
+    full = "\n".join(srcs)
+
+    def first_cell(pattern):
+        return next((i for i, s in enumerate(srcs, 1) if re.search(pattern, s)), 0)
+
+    if not RUNS_ON.search(full):
+        out.append(("ERROR", first_cell(r"CONFIG\s*=") or 1, 0,
+                    "CONFIG has no `runs_on='colab'` / `runs_on='kaggle'` — every notebook "
+                    "declares exactly one platform (rules.md §1.3a)",
+                    "add runs_on to CONFIG and name the same platform in the header's Runtime plan"))
+    for marker in ("/var/colab/hostname", "KAGGLE_KERNEL_RUN_TYPE"):
+        if marker not in full:
+            out.append(("ERROR", first_cell(r"SETUP") or 1, 0,
+                        f"runtime guard missing: `{marker}` is never checked, so a run on the "
+                        "wrong platform is not stopped", GUARD_HINT))
+    m = AMBIGUOUS_DIR.search(full)
+    if m:
+        out.append(("ERROR", first_cell(re.escape(m.group(0))), 0,
+                    "platform inferred from /kaggle/input — Colab has it too (kagglehub mounts "
+                    "Kaggle datasets there), so a Colab run is read as Kaggle (exp_009)",
+                    "use KAGGLE_KERNEL_RUN_TYPE / /var/colab/hostname only; " + GUARD_HINT))
+    for cell_no, tree in parsed:
+        if tree is None:
+            continue
+        for n in ast.walk(tree):
+            if (isinstance(n, ast.Try) and any(_imports_google_colab(b) for b in n.body)
+                    and any(_catches_import_error(h) for h in n.handlers)):
+                out.append(("ERROR", cell_no, n.lineno,
+                            "platform inferred from whether `google.colab` imports — the Kaggle "
+                            "image ships it, so a Kaggle run is read as Colab (exp_006)",
+                            "import google.colab only AFTER the runtime guard; " + GUARD_HINT))
+    if re.search(r"\bpaths\b", full) and "casmi" in full and not ENV_ASSERT.search(full):
+        out.append(("ERROR", first_cell(r"from casmi import[^\n]*\bpaths\b|casmi\.paths") or 1, 0,
+                    "no `assert paths.ENV == CONFIG['runs_on']` — a stale casmi/paths.py on Drive "
+                    "or in the casmi26-repo Dataset would silently pick the wrong paths",
+                    "assert it right after `from casmi import paths`"))
+    return out
 
 
 def main():

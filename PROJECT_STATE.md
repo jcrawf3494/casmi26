@@ -48,6 +48,7 @@ Layered ensemble, fused per molecule, always fill 25 slots, dedupe by InChIKey14
 - 2026-09-30: Dev on Colab (A100 for training; T4/L4 for EDA/inference), checkpoints to Drive, submission assets versioned as Kaggle Datasets as soon as built.
 - 2026-10-07 (J): **Competition data only for now.** exp_005 (candidate database, COCONUT + PubChem) is built but **ON HOLD** — external augmentation is deferred and revisited later only if competition-data-only layers fall short. The COCONUT licence call is therefore **deferred, not pending** (§7).
 - 2026-10-08 (J): **Submission notebooks run ONLY on Kaggle** — no Colab branch, no Drive mount. Root cause of the exp_006 Kaggle crash: the Kaggle image ships the `google.colab` package, so the old "detect Colab by importing google.colab" logic fired on Kaggle and tried to mount Drive. Fixed in `src/casmi/paths.py` (detect Kaggle first, via `/kaggle/input` / `KAGGLE_KERNEL_RUN_TYPE`, before consulting `google.colab`) and in exp_006 (now `_v3`, Kaggle-only, loads `src/` from `casmi26-repo` via a path-candidate list). Rule codified in rules.md §0.4 / §1.3 and docs/ENV.md.
+- 2026-10-09 (J): **One platform per notebook (rules.md §1.3a, runtime contract).** The 10-08 "detect Kaggle first via `/kaggle/input`" fix broke exp_009 on Colab, because Colab mounts Kaggle datasets at `/kaggle/input`. That made two flips, each fixing one platform and breaking the other. Now every notebook declares `CONFIG['runs_on']` and checks it with the only two platform-unique markers: `/var/colab/hostname` (Colab) and `KAGGLE_KERNEL_RUN_TYPE` (Kaggle). It also asserts `paths.ENV == runs_on`. `paths.py`, the template, both notebook skills and the precheck (pass 5, now enforcing this) all agree. exp_009 → `_v2`. Older notebooks get fixed when next revised. **Re-sync `src/` to Drive and re-upload `casmi26-repo`** so the new `paths.py` is what runs.
 
 ## 7. Licensing register (commercial use + redistribution REQUIRED; NIST BANNED — incl. weights trained on NIST)
 | Asset | Type | License | Verified? | Link/notes |
@@ -73,8 +74,10 @@ Layered ensemble, fused per molecule, always fill 25 slots, dedupe by InChIKey14
   First entry 2026-10-07: matchms renamed `ModifiedCosine` to `ModifiedCosineGreedy` in 0.32.0
   and changed its zero-shift branch, which affects how exp_003's output table reads.
   2026-10-08: the Kaggle image also ships the `google.colab` package, so importing it is NOT a
-  valid Colab check — `src/casmi/paths.py` now detects Kaggle first. Submission notebooks are
-  Kaggle-only (no Colab/Drive). See docs/ENV.md "Kaggle (verified 2026-10-08)".
+  valid Colab check. Submission notebooks are Kaggle-only (no Colab/Drive).
+  2026-10-09: `/kaggle/input` is not a valid Kaggle check either (Colab mounts Kaggle datasets
+  there). Platform is decided only by `/var/colab/hostname` / `KAGGLE_KERNEL_RUN_TYPE`; see
+  docs/ENV.md "Runtime contract" and rules.md §1.3a.
 
 ## 9. Open questions / next actions
 1. ~~Run EDA notebook~~ **done (exp_001)** — see executed_experiments/exp_001/results.md.

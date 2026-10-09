@@ -1,0 +1,69 @@
+"""Tests for the notebook-precheck runtime-contract pass (rules.md §1.3a)."""
+import importlib.util
+import json
+import pathlib
+
+import pytest
+
+_SCRIPT = (pathlib.Path(__file__).resolve().parents[1]
+           / ".claude/skills/notebook-precheck/scripts/check_notebook.py")
+_spec = importlib.util.spec_from_file_location("check_notebook", _SCRIPT)
+check_notebook = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(check_notebook)
+
+CONFIG = "CONFIG = dict(exp_id='exp_X', runs_on='colab')\nprint(CONFIG)\n"
+GUARD = """import os
+ON_COLAB = os.path.exists('/var/colab/hostname')
+ON_KAGGLE = bool(os.environ.get('KAGGLE_KERNEL_RUN_TYPE'))
+RUNTIME = 'kaggle' if ON_KAGGLE else 'colab' if ON_COLAB else 'local'
+assert RUNTIME == CONFIG['runs_on']
+from google.colab import drive
+drive.mount('/content/drive')
+from casmi import paths
+assert paths.ENV == CONFIG['runs_on']
+print(paths.ENV)
+"""
+
+
+def _errors(tmp_path, *cells):
+    nb = {"cells": [{"cell_type": "code", "source": c} for c in cells],
+          "metadata": {}, "nbformat": 4, "nbformat_minor": 5}
+    p = tmp_path / "nb.ipynb"
+    p.write_text(json.dumps(nb))
+    return [f["issue"] for f in check_notebook.check(str(p))["findings"] if f["severity"] == "ERROR"]
+
+
+def test_canonical_guard_is_clean(tmp_path):
+    assert _errors(tmp_path, CONFIG, GUARD) == []
+
+
+def test_missing_runs_on(tmp_path):
+    errs = _errors(tmp_path, "CONFIG = dict(exp_id='exp_X')\nprint(CONFIG)\n", GUARD)
+    assert any("runs_on" in e for e in errs)
+
+
+@pytest.mark.parametrize("probe", ["os.path.isdir('/kaggle/input')", "os.path.exists('/kaggle/input')"])
+def test_kaggle_input_as_platform_signal(tmp_path, probe):
+    errs = _errors(tmp_path, CONFIG, GUARD + f"IN_KAGGLE = {probe}\nprint(IN_KAGGLE)\n")
+    assert any("/kaggle/input" in e for e in errs)
+
+
+def test_google_colab_import_as_platform_signal(tmp_path):
+    sniff = "try:\n    import google.colab\n    IN_COLAB = True\nexcept ImportError:\n    IN_COLAB = False\nprint(IN_COLAB)\n"
+    errs = _errors(tmp_path, CONFIG, GUARD + sniff)
+    assert any("google.colab" in e for e in errs)
+
+
+def test_missing_marker_and_paths_assert(tmp_path):
+    errs = _errors(tmp_path, CONFIG, "import os\nfrom casmi import paths\nprint(paths.ENV, os.sep)\n")
+    assert any("/var/colab/hostname" in e for e in errs)
+    assert any("KAGGLE_KERNEL_RUN_TYPE" in e for e in errs)
+    assert any("paths.ENV" in e for e in errs)
+
+
+def test_glob_under_kaggle_input_is_allowed(tmp_path):
+    # Kaggle notebooks SEARCH /kaggle/input for attached Datasets; that is not a platform signal.
+    cfg = CONFIG.replace("'colab'", "'kaggle'")
+    errs = _errors(tmp_path, cfg, GUARD.replace("from google.colab import drive\ndrive.mount('/content/drive')\n", "")
+                   + "import glob\nprint(glob.glob('/kaggle/input/*casmi26-repo*'))\n")
+    assert errs == []

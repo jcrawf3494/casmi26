@@ -54,15 +54,16 @@ Read the notebook top to bottom as if executing it fresh, and check:
    at permanent Drive locations (rules.md §4), not runtime-local scratch.
 5. **Order-of-operations traps**: files read before the cell that creates them, models
    used before load, pip install after the import it enables, Drive mounted after first use.
-5b. **Environment detection (Colab vs Kaggle).** The setup cell must detect Colab
-   POSITIVELY — `try: import google.colab` / an `IN_COLAB` flag — and check that BEFORE
-   any `os.path.exists('/kaggle/input')`. Some Colab images carry a stray `/kaggle/input`,
-   so a Kaggle-first check misroutes code and data (`SRC`/`paths`) to the Kaggle branch on
-   Colab, producing "casmi not found at /kaggle/input/..." or a FileNotFoundError on the
-   data. The deterministic script now flags this (ERROR if no positive Colab detection
-   exists, WARNING if the `/kaggle/input` check precedes it). The same rule applies to
-   `src/casmi/paths.py` — verify its env detection is positive-Colab-first too, since the
-   notebook and paths.py must agree.
+5b. **Runtime contract (rules.md §1.3a).** The deterministic script's pass 5 flags as ERROR:
+   no `runs_on` in CONFIG; either platform marker (`/var/colab/hostname`,
+   `KAGGLE_KERNEL_RUN_TYPE`) missing; the platform inferred from `/kaggle/input`
+   (`exists`/`isdir`), since Colab mounts Kaggle datasets there; the platform inferred from
+   whether `google.colab` imports (`try: import google.colab ... except ImportError`), since the
+   Kaggle image ships it; and no `assert paths.ENV == CONFIG['runs_on']`. By hand, also check
+   that the header's `Runs on:` line matches `runs_on`, that nothing branches on platform, and
+   that `google.colab` is only imported after the guard. Searching `/kaggle/input` with
+   `glob` for an attached Dataset is fine. The fix is always the guard from docs/ENV.md
+   "Runtime contract", never a reordering of the old checks.
 5c. **Third-party API drift.** A name that exists in a library's docs may not exist in the
    version the runtime installs, and a static check cannot see that. Cross-check every
    third-party import against [docs/ENV.md](docs/ENV.md), which records what Colab's Python
