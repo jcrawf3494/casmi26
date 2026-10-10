@@ -19,11 +19,6 @@
    Kaggle** — no Colab branch, no Drive mount; every input comes from an attached Dataset
    (see §1.3). Every notebook runs on exactly one platform and checks it with the §1.3a runtime guard.
 5. No secrets in the repo, ever (the Kaggle `KAGGLE_API_TOKEN` and any tokens → Colab Secrets only).
-6. **NO MERGES — only submissions to PRs.** (J, 2026-10-10.) Work is delivered by pushing a branch
-   and opening or updating a pull request. Nothing merges a PR, pushes to `main`, or enables
-   auto-merge except J. This binds every assistant session without exception: a green PR, a
-   passing review, or an approval is still not permission to merge. A session that believes a
-   merge is needed says so in the PR and stops there.
 6. **NO MERGES by agents.** Claude and any other AI agent only push to a branch and open or update a pull request. Never merge a PR, push directly to `main`, or enable auto-merge, even when asked to "push to GitHub". J reviews and merges every PR (decided 2026-10-10).
 
 ---
