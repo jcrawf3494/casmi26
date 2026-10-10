@@ -182,3 +182,110 @@ def fuse_max(per_spectrum: Iterable[Mapping[str, float]]) -> dict[str, float]:
 def rank_keys(scores: Mapping[str, float], top_n: int) -> list[str]:
     """Canonical keys ranked by descending score (deterministic tie-break on the key)."""
     return sorted(scores, key=lambda k: (-scores[k], k))[:top_n]
+
+
+# ---- sweep knobs (exp_010): curation, similarity and per-molecule fusion variants ----------
+
+def curate(mzs: Sequence[float], ints: Sequence[float], *, top_n: int | None = 64,
+           floor: float = 0.0, sqrt_transform: bool = False) -> tuple[np.ndarray, np.ndarray]:
+    """Peak curation (idea_005): drop peaks below `floor`, keep the `top_n` most intense,
+    optionally sqrt-compress intensities. Returns ascending-m/z arrays (matchms requires that)."""
+    m = np.asarray(mzs, dtype="float64")
+    x = np.asarray(ints, dtype="float64")
+    if len(m) == 0:
+        return m, x
+    if floor > 0.0:
+        keep = x >= floor * x.max()
+        m, x = m[keep], x[keep]
+    if top_n is not None and len(m) > top_n:
+        keep = np.argsort(x)[::-1][:top_n]
+        m, x = m[keep], x[keep]
+    if sqrt_transform:
+        x = np.sqrt(x)
+    o = np.argsort(m)
+    return m[o], x[o]
+
+
+def spectral_entropy(ints: np.ndarray) -> float:
+    """Shannon entropy of a spectrum's intensities, normalized to sum 1."""
+    x = np.asarray(ints, dtype="float64")
+    s = x.sum()
+    if s <= 0:
+        return 0.0
+    p = x[x > 0] / s
+    return float(-(p * np.log(p)).sum())
+
+
+def _entropy_weight(ints: np.ndarray) -> np.ndarray:
+    """Li et al. (2021) low-entropy weighting: spectra below 3 nats get their intensities
+    compressed by i**(0.25 + 0.25*S), which suppresses a few dominant peaks."""
+    x = np.asarray(ints, dtype="float64")
+    s = spectral_entropy(x)
+    if s < 3.0:
+        x = x ** (0.25 + 0.25 * s)
+    t = x.sum()
+    return x / t if t > 0 else x
+
+
+def _align(mzs_a, ints_a, mzs_b, ints_b, tol: float) -> tuple[np.ndarray, np.ndarray]:
+    """Greedy one-to-one peak match within `tol` Da, most intense pair first. Returns the two
+    spectra as aligned vectors: matched peaks share a slot, unmatched ones get 0 in the other."""
+    ma, xa = np.asarray(mzs_a, "float64"), np.asarray(ints_a, "float64")
+    mb, xb = np.asarray(mzs_b, "float64"), np.asarray(ints_b, "float64")
+    used_b: set[int] = set()
+    pairs: list[tuple[float, float]] = []
+    for i in np.argsort(xa)[::-1]:
+        cand = [j for j in np.flatnonzero(np.abs(mb - ma[i]) <= tol) if j not in used_b]
+        if cand:
+            j = max(cand, key=lambda j: xb[j])
+            used_b.add(int(j))
+            pairs.append((float(xa[i]), float(xb[j])))
+        else:
+            pairs.append((float(xa[i]), 0.0))
+    pairs += [(0.0, float(xb[j])) for j in range(len(mb)) if j not in used_b]
+    arr = np.asarray(pairs, dtype="float64").reshape(-1, 2)
+    return arr[:, 0], arr[:, 1]
+
+
+def entropy_similarity(mzs_a, ints_a, mzs_b, ints_b, tol: float = 0.02) -> float:
+    """Spectral entropy similarity (idea_003, Li et al. Nat Methods 2021), in [0, 1].
+
+    1 for identical spectra, 0 when no peak matches. Unlike cosine it rewards agreement on the
+    whole intensity distribution rather than on the dot product alone.
+    """
+    if len(mzs_a) == 0 or len(mzs_b) == 0:
+        return 0.0
+    a, b = _align(mzs_a, _entropy_weight(ints_a), mzs_b, _entropy_weight(ints_b), tol)
+    sa, sb = a.sum(), b.sum()
+    if sa <= 0 or sb <= 0:
+        return 0.0
+    a, b = a / sa, b / sb
+    ab = (a + b) / 2.0
+    sim = 1.0 - (2.0 * spectral_entropy(ab) - spectral_entropy(a) - spectral_entropy(b)) / np.log(4.0)
+    return float(min(1.0, max(0.0, sim)))
+
+
+def fuse(per_spectrum: Sequence[Mapping[str, float]], mode: str = "max") -> dict[str, float]:
+    """Combine a molecule's per-spectrum {key: score} dicts into one (idea_004).
+
+    max      — best single spectrum wins (the exp_002/exp_008 default).
+    mean     — average over ALL the molecule's spectra, counting a key missing from a spectrum
+               as 0, so a key seen once in ten spectra is not treated as strong evidence.
+    noisy_or — 1 - prod(1 - s): independent-evidence accumulation, rewards repeated support.
+    """
+    hits = list(per_spectrum)
+    if mode == "max":
+        return fuse_max(hits)
+    keys = {k for h in hits for k in h}
+    n = max(len(hits), 1)
+    if mode == "mean":
+        return {k: sum(h.get(k, 0.0) for h in hits) / n for k in keys}
+    if mode == "noisy_or":
+        out = {}
+        for k in keys:
+            p = 1.0
+            for h in hits:
+                p *= 1.0 - min(max(h.get(k, 0.0), 0.0), 1.0)
+            out[k] = 1.0 - p
+        return out
+    raise ValueError(f"unknown fusion mode {mode!r} (max | mean | noisy_or)")
