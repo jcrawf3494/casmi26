@@ -1,6 +1,6 @@
 # CASMI 2026 — PROJECT STATE
 > Single source of truth. Update at the end of every working session. Upload to the Claude Project knowledge (or paste at session start) so the assistant is always current.
-> Last updated: 2026-10-08 (session — Kaggle env-detection fix: paths.py + exp_006 Kaggle-only)
+> Last updated: 2026-10-10 (session — built exp_010/011/012/013; added src/casmi/{census,encoder}.py and the layer_a sweep knobs; 75 tests pass)
 
 ---
 
@@ -41,6 +41,10 @@ Layered ensemble, fused per molecule, always fill 25 slots, dedupe by InChIKey14
 | ID | Date | Approach | CV (C1/C2/C3/all) | LB | Verdict / notes |
 |----|------|----------|-------------------|----|-----------------|
 | exp_000 | — | (template) | — | — | — |
+| exp_010 | built 2026-10-10 | Layer A tuning sweep (coordinate descent over similarity / curation / fusion / adduct / ppm) | not run | — | BUILT, not run. Pre-registered stage order, strict `>` so ties keep the incumbent, bar = +0.02 MRR@25 over the inherited baseline. C1 only by construction (dev set is in-library); C2/C3 printed as n/a with the reason. |
+| exp_011 | built 2026-10-10 | matchms + full dep closure as an offline Kaggle Dataset | n/a (infra) | — | BUILT, not run. A live wheel build during authoring caught two real defects: pip's `--platform` needs manylinux_2_17 AND _2_28 (matplotlib ships 2_17, so a single tag fails the whole closure), and the probe's two spectra need the SAME precursor m/z or ModifiedCosine's shift scores a disjoint pair 1.0. Licensing is a computed gate over each wheel's METADATA, not an assumption; ~191 MB over 40 wheels after dropping RDKit (exp_007 supplies the pin, which still satisfies matchms' `rdkit>=2024.3.5`). |
+| exp_012 | built 2026-10-10 | idea_039: recount the idea_037 positive-pair census on `instrument_type`, not library membership | not run | — | BUILT, not run. Runs the SAME census under both flags so the inflation in exp_008's 8,909 is measured. Asserts the two flags actually disagree before publishing a recount. Gates exp_013. |
+| exp_013 | built 2026-10-10 | idea_015: contrastive spectrum-structure encoder (peak transformer + fingerprint MLP, symmetric InfoNCE) | not run | — | BUILT, not run; **gated on exp_012** (refuses to train below 5,000 honest cross-instrument keys). Bars fixed up front: held-out retrieval@25 >= 0.30 and MRR@25 >= 0.10 vs a 0.025 random baseline. Reports a verdict of INVALID, not SUPPORTED, if the held-out pool comes out too small to compare against those bars. |
 | exp_001 | 2026-10-04 | Combined EDA (sanity, library heterogeneity, instrument gap) | n/a (EDA) | — | SUPPORTED: large per-library heterogeneity + instrument gap. Clean arrays; `ppm` field garbage in aggregator libs; CE missing 40–100% in several libs; same-compound cross-instrument cosine 0.127 (naive — re-measure w/ modified cosine, idea_021); candidates/±10ppm median 445; top-64 peaks=97.8% intensity; test 79% [M+H]+; test mass 246–439 Da. See executed_experiments/exp_001/results.md |
 
 ## 6. Decisions log
@@ -89,6 +93,8 @@ Layered ensemble, fused per molecule, always fill 25 slots, dedupe by InChIKey14
 6. Run exp_002 (Layer A baseline) using exp_001 defaults: top-64–128 curation, positive-mode [M+H]+ first, ±10 ppm candidate window.
 7. ~~Before idea_006 (candidate DB), confirm the test mass slice~~ **confirmed (exp_003 cell 08: 206–479 Da)**, but idea_006 / exp_005 is **ON HOLD** — competition-data-first (Decisions 2026-10-07). Revisit the candidate DB + COCONUT licence only if augmentation is needed.
 8. **Visible test = copies of `enveda-180` train spectra (exp_009).** Use it only as a smoke test with known answers. Never calibrate, score or estimate anything on it; the hidden test can only be judged via the LB.
+9. **Four notebooks are built and waiting on a run (2026-10-10).** Order matters: exp_012 (CPU, minutes) gates exp_013 (A100), and exp_010's winning config decides whether exp_011's matchms Dataset is on the submission path at all. Suggested order: exp_012 → exp_010 → exp_011 (only if exp_010 picks a matchms scorer) → exp_013.
+10. **No merges.** Claude sessions push branches and open or update PRs only; J merges. Recorded 2026-10-10 at J's instruction.
 
 ## 10. Reading list
 MassSpecGym (NeurIPS'24) · DreaMS (Nat Biotech'25) · MIST + MIST-CF (Goldman'23) · DiffMS (Bohde'25) · FlowMS'26 · MARLIN'26 · MS-BART'25 · MSAnchor (AAAI'26) · FRIGID'26 · ICEBERG/SCARF (forward simulation rerank) · spectral entropy (Li, Nat Methods'21) · survey: "De Novo Structure Prediction from Tandem MS" (2026) · Spec2Vec / MS2DeepScore
