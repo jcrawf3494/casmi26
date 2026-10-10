@@ -24,6 +24,7 @@
    auto-merge except J. This binds every assistant session without exception: a green PR, a
    passing review, or an approval is still not permission to merge. A session that believes a
    merge is needed says so in the PR and stops there.
+6. **NO MERGES by agents.** Claude and any other AI agent only push to a branch and open or update a pull request. Never merge a PR, push directly to `main`, or enable auto-merge, even when asked to "push to GitHub". J reviews and merges every PR (decided 2026-10-10).
 
 ---
 
