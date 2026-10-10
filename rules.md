@@ -42,16 +42,14 @@
    - An empty `Verdict:` line, filled in after execution.
 2. **Cell 2 — CONFIG.** One `CONFIG` dict with every tunable; `SEED=42` set for
    `random`/`numpy`/`torch` (+ cudnn deterministic). No magic numbers elsewhere.
-3. **Cell 3 — Setup.** Mount Drive, add the local Drive package path
-   (`/content/drive/MyDrive/casmi26/src`) to `sys.path`, verify the `casmi` import,
-   install the pinned third-party dependencies (`rdkit==2026.03.3`), and print the
+3. **Cell 3 — Setup.** Mount Drive (data and outputs), verify the `casmi` import (the code
+   itself comes from the stamped cell 00, §1.3b), install the pinned third-party dependencies (`rdkit==2026.03.3`), and print the
    runtime environment. No notebook should clone or pull from GitHub or read a
    token-based auth flow; Git/GitHub remains local VS Code version control only.
    - **Submission notebooks are the exception: they run ONLY on Kaggle** — offline,
      inputs from attached Datasets only (§0.4). They MUST NOT import `google.colab` or
-     mount Drive, and they load `src/` from the `casmi26-repo` Dataset via a
-     path-candidate list (`next(p for p in CANDIDATES if exists)`), asserting
-     `casmi.paths.ENV == 'kaggle'`.
+     mount Drive. `casmi` comes from the stamped cell 00 (§1.3b), not a Dataset, and they
+     assert `casmi.paths.ENV == 'kaggle'`.
    - Platform detection follows §1.3a, and nothing else.
 3a. **Runtime contract — every notebook runs on exactly ONE platform.** (Added 2026-10-09 after
    the "which platform am I on" check flipped twice and broke a run each time: exp_006 on Kaggle,
@@ -66,8 +64,8 @@
       platform signal: Colab mounts Kaggle datasets at `/kaggle/input`, and the Kaggle image
       ships `google.colab`. Import `google.colab` only after the guard has passed.
    3. **`casmi.paths` uses the same two markers**, and cell 02 asserts
-      `paths.ENV == CONFIG['runs_on']` right after importing it, so a stale `paths.py` on Drive
-      or in the `casmi26-repo` Dataset stops the run instead of silently using the wrong paths.
+      `paths.ENV == CONFIG['runs_on']` right after importing it, so a wrong or out-of-date `paths.py`
+      stops the run instead of silently using the wrong paths.
    4. **Kaggle paths are found by search, never hardcoded** (glob under `/kaggle/input`, as in
       docs/ENV.md). Searching `/kaggle/input` for a Dataset is fine; using it to decide the
       platform is not.
@@ -76,6 +74,20 @@
    6. **One place to change it.** The guard's text lives in docs/ENV.md and the template. Any
       change to it updates docs/ENV.md, `src/casmi/paths.py`, the template and the precheck in
       the same commit.
+3b. **Code travels inside the notebook — the stamped cell 00.** (Added 2026-10-10: a Drive copy
+   of `src/` that was never re-synced broke exp_009, and the `casmi26-repo` Dataset needed a
+   manual re-upload after every code change.)
+   1. `src/casmi/` in GitHub is the only place shared code is edited and tested.
+   2. Every notebook that imports `casmi` has a generated **cell 00** (first code cell) written
+      by `python -m casmi.stamp <notebook>`. It holds the full text of `src/casmi/*.py`, writes it
+      to the VM's local disk and puts it on `sys.path`. Nothing is read from Drive `src/` or a
+      `casmi26-repo` Dataset; both are retired.
+   3. Never edit cell 00 by hand. A change to `src/casmi/` re-stamps every notebook that will be
+      run again, in the same PR. Notebooks not being re-run are re-stamped when next revised.
+   4. The precheck fails a notebook with no cell 00, a cell 00 whose version differs from
+      `src/casmi/`, or any leftover Drive-`src/` / `casmi26-repo` loader.
+   5. Re-stamping alone does not bump the notebook's `_vN` (the notebook's own cells did not
+      change); log it in the Changelog only when it ships a behaviour change the run depends on.
 4. **Body cells** — thin orchestration; functions >15 lines move to `src/casmi/`.
 5. Every cell must have an output even it if is just "cell 15 ran" . 
 6. If it is running an epoch or training or things that take time it needs to have a tdqm bar. For training loops no less than per 5 and no more than per 20 to where it updates. 

@@ -64,6 +64,11 @@ Read the notebook top to bottom as if executing it fresh, and check:
    that `google.colab` is only imported after the guard. Searching `/kaggle/input` with
    `glob` for an attached Dataset is fine. The fix is always the guard from docs/ENV.md
    "Runtime contract", never a reordering of the old checks.
+5b2. **Stamped code (rules.md §1.3b).** The script also flags as ERROR a notebook that imports
+   `casmi` with no generated cell 00, a cell 00 whose version differs from `src/casmi/`, and any
+   leftover Drive-`src/` or `casmi26-repo` loader. The fix is `python -m casmi.stamp <notebook>`,
+   never a hand edit of cell 00. The script ignores cell 00's text for every other check: it is
+   casmi's source carried as data.
 5c. **Third-party API drift.** A name that exists in a library's docs may not exist in the
    version the runtime installs, and a static check cannot see that. Cross-check every
    third-party import against [docs/ENV.md](docs/ENV.md), which records what Colab's Python

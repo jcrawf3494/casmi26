@@ -41,9 +41,8 @@ Author notebooks in VS Code (Claude Code) → push to GitHub → open in Colab v
     broke on Kaggle (exp_006), and the 10-08 "Kaggle first via `/kaggle/input`" broke on Colab
     (exp_009). The current rule is rules.md §1.3a: each notebook declares one platform and
     checks it with the guard in docs/ENV.md "Runtime contract".
-  - **Drive-only setup** — notebooks read the casmi package from
-    `/content/drive/MyDrive/casmi26/src`; no GitHub clone in notebooks. Deps still pip
-    install (RDKit pinned). Kaggle branch reads from an attached dataset.
+  - **Code setup: SUPERSEDED (2026-10-10).** Notebooks no longer read `casmi` from Drive
+    `src/` or a `casmi26-repo` Dataset; each carries a stamped cell 00 (rules.md §1.3b).
   - **Verified data schema** differs from the competition doc (no spectrum_id in train).
 - **exp_001 (EDA)** — written, prechecked clean, and RUN. Next: download executed copy
   into `executed_experiments/exp_001/` and review it; feed its instrument-gap number and

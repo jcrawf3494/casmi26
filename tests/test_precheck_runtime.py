@@ -5,6 +5,8 @@ import pathlib
 
 import pytest
 
+from casmi import stamp
+
 _SCRIPT = (pathlib.Path(__file__).resolve().parents[1]
            / ".claude/skills/notebook-precheck/scripts/check_notebook.py")
 _spec = importlib.util.spec_from_file_location("check_notebook", _SCRIPT)
@@ -25,7 +27,9 @@ print(paths.ENV)
 """
 
 
-def _errors(tmp_path, *cells):
+def _errors(tmp_path, *cells, stamped=True):
+    if stamped:
+        cells = (stamp.render_cell(stamp.package_files()),) + cells
     nb = {"cells": [{"cell_type": "code", "source": c} for c in cells],
           "metadata": {}, "nbformat": 4, "nbformat_minor": 5}
     p = tmp_path / "nb.ipynb"
@@ -65,5 +69,23 @@ def test_glob_under_kaggle_input_is_allowed(tmp_path):
     # Kaggle notebooks SEARCH /kaggle/input for attached Datasets; that is not a platform signal.
     cfg = CONFIG.replace("'colab'", "'kaggle'")
     errs = _errors(tmp_path, cfg, GUARD.replace("from google.colab import drive\ndrive.mount('/content/drive')\n", "")
-                   + "import glob\nprint(glob.glob('/kaggle/input/*casmi26-repo*'))\n")
+                   + "import glob\nprint(glob.glob('/kaggle/input/*casmi26-wheels*'))\n")
     assert errs == []
+
+
+def test_unstamped_notebook_that_imports_casmi(tmp_path):
+    errs = _errors(tmp_path, CONFIG, GUARD, stamped=False)
+    assert any("no stamped cell 00" in e for e in errs)
+
+
+def test_stale_stamp(tmp_path):
+    stale = stamp.render_cell({"paths.py": "ENV = 'old'\n"})
+    errs = _errors(tmp_path, stale, CONFIG, GUARD, stamped=False)
+    assert any("stale code copy" in e for e in errs)
+
+
+@pytest.mark.parametrize("loader", ["SRC = '/content/drive/MyDrive/casmi26/src'",
+                                    "_r = glob.glob('/kaggle/input/*casmi26-repo*')"])
+def test_retired_casmi_loaders(tmp_path, loader):
+    errs = _errors(tmp_path, CONFIG, GUARD + "import glob\n" + loader + "\nprint(_r if '_r' in dir() else SRC)\n")
+    assert any("retired" in e for e in errs)

@@ -46,8 +46,9 @@ reconstruct the implied hypothesis from the code, clearly labeled as reconstruct
 ## Step 3 — Setup validity (can the result be trusted?)
 Check, citing cell numbers:
 - **Seeds & pins:** SEED set for random/numpy/torch; `rdkit==2026.03.3` installed.
-- **Drive-only setup:** the notebook should mount Google Drive, add `/content/drive/MyDrive/casmi26/src`
-  to `sys.path` for Colab, verify `import casmi`, and keep outputs in Drive-backed paths.
+- **Setup:** `casmi` came from the stamped cell 00 (its printed version is the code the run used;
+  note it in results.md), the cell 02 runtime guard passed, and outputs went to Drive-backed paths
+  (Colab) or `/kaggle/working` (Kaggle).
   No GitHub clone/pull/token requirement is valid for notebook execution.
 - **Schema source of truth:** use the verified columns in [docs/DATA.md](docs/DATA.md); train is keyed by `inchikey14`, test by `molecule_id`, and test must never read label columns like `normalized_smiles` or `inchikey14`.
 - **Config↔hypothesis match:** does CONFIG actually test what the hypothesis claims

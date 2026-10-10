@@ -21,7 +21,8 @@ that skips this checklist.
    attached Kaggle Datasets; estimated runtime with the full hidden test size (~1,500
    spectra / ~400 molecules) fits comfortably inside 9h — target ≤6h for safety margin.
    - **Kaggle-only, no Colab.** A submission notebook has no Colab branch and never mounts
-     Drive. Load `src/` from the `casmi26-repo` Dataset via a path-candidate list and assert
+     Drive. `casmi` comes from the stamped cell 00 (no `casmi26-repo` Dataset; run
+     `python -m casmi.stamp --check <notebook>` before uploading it), and cell 02 asserts
      `casmi.paths.ENV == 'kaggle'`. `CONFIG['runs_on']='kaggle'`, and cell 02 opens with the
      runtime guard (rules.md §1.3a, docs/ENV.md "Runtime contract"). Never use
      `/kaggle/input` or `import google.colab` to decide the platform.

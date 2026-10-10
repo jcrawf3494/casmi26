@@ -6,6 +6,7 @@ Catches, BEFORE running:
             typos); module-level use-before-definition
   ERROR   - runtime-contract violations (rules.md §1.3a): no CONFIG['runs_on'], no runtime
             guard, platform inferred from /kaggle/input or a google.colab import
+  ERROR   - casmi not loaded from a stamped cell 00 matching src/casmi/ (rules.md §1.3b)
   WARNING - names defined only in a LATER cell (works if cells were run out of
             order, breaks "Restart & Run All"); unknowns after a star-import
   NOTE    - shadowed builtins; duplicate imports; imported-but-unused modules
@@ -275,6 +276,7 @@ def check(nb_path: str) -> dict:
     # Kaggle datasets there) and `google.colab` imports on Kaggle (the image ships it), so
     # neither may decide the platform — each has misrouted a real run (exp_006, exp_009).
     findings.extend(check_runtime_contract(parsed, cells))
+    findings.extend(check_casmi_stamp(nb, cells))
 
     order = {"ERROR": 0, "WARNING": 1, "NOTE": 2}
     findings.sort(key=lambda f: (order[f[0]], f[1], f[2]))
@@ -306,10 +308,18 @@ def _catches_import_error(handler) -> bool:
                             ("ImportError", "ModuleNotFoundError", "Exception") for x in names)
 
 
+STAMP_MARKER = "# [cell 00] casmi code"
+
+
+def _is_stamp(src: str) -> bool:
+    """The generated cell 00 holds casmi's source as data; its text is not the notebook's own code."""
+    return src.startswith(STAMP_MARKER)
+
+
 def check_runtime_contract(parsed, cells) -> list:
     """rules.md §1.3a: one declared platform, verified only by platform-unique markers."""
     out = []
-    srcs = ["".join(c.get("source", [])) for c in cells]
+    srcs = ["" if _is_stamp(s) else s for s in ("".join(c.get("source", [])) for c in cells)]
     full = "\n".join(srcs)
 
     def first_cell(pattern):
@@ -332,7 +342,7 @@ def check_runtime_contract(parsed, cells) -> list:
                     "Kaggle datasets there), so a Colab run is read as Kaggle (exp_009)",
                     "use KAGGLE_KERNEL_RUN_TYPE / /var/colab/hostname only; " + GUARD_HINT))
     for cell_no, tree in parsed:
-        if tree is None:
+        if tree is None or not srcs[cell_no - 1]:
             continue
         for n in ast.walk(tree):
             if (isinstance(n, ast.Try) and any(_imports_google_colab(b) for b in n.body)
@@ -343,9 +353,54 @@ def check_runtime_contract(parsed, cells) -> list:
                             "import google.colab only AFTER the runtime guard; " + GUARD_HINT))
     if re.search(r"\bpaths\b", full) and "casmi" in full and not ENV_ASSERT.search(full):
         out.append(("ERROR", first_cell(r"from casmi import[^\n]*\bpaths\b|casmi\.paths") or 1, 0,
-                    "no `assert paths.ENV == CONFIG['runs_on']` — a stale casmi/paths.py on Drive "
-                    "or in the casmi26-repo Dataset would silently pick the wrong paths",
+                    "no `assert paths.ENV == CONFIG['runs_on']` — an out-of-date copy of casmi/paths.py "
+                    "would silently pick the wrong paths",
                     "assert it right after `from casmi import paths`"))
+    return out
+
+
+# ---- rules.md §1.3b: casmi comes only from the stamped cell 00, and it must match src/casmi/ ----
+_REPO_ROOT = __import__("pathlib").Path(__file__).resolve().parents[4]
+OLD_CASMI_SOURCES = re.compile(r"MyDrive/casmi26/src|casmi26-repo")
+
+
+def _load_stamp_module():
+    path = _REPO_ROOT / "src" / "casmi" / "stamp.py"
+    if not path.exists():
+        return None
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("_casmi_stamp", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def check_casmi_stamp(nb, cells) -> list:
+    out = []
+    srcs = ["" if _is_stamp(s) else s for s in ("".join(c.get("source", [])) for c in cells)]
+    uses_casmi = any(re.search(r"^\s*(from casmi\b|import casmi\b)", s, re.M) for s in srcs)
+    m = next(((i, mm) for i, s in enumerate(srcs, 1) for mm in [OLD_CASMI_SOURCES.search(s)] if mm), None)
+    if m:
+        out.append(("ERROR", m[0], 0,
+                    f"casmi loaded from `{m[1].group(0)}` — notebooks carry their own copy of the "
+                    "code in cell 00 now; Drive src/ and the casmi26-repo Dataset are retired",
+                    "delete that loader and run `python -m casmi.stamp <notebook>` (rules.md §1.3b)"))
+    if not uses_casmi:
+        return out
+    stamp = _load_stamp_module()
+    if stamp is None:
+        out.append(("WARNING", 1, 0, "cannot verify cell 00 against src/casmi/ (repo not found)",
+                    "run the precheck from inside the repo"))
+        return out
+    got = stamp.stamped_hash(nb)
+    want = stamp.code_hash(stamp.package_files(_REPO_ROOT / "src" / "casmi"))
+    if got is None:
+        out.append(("ERROR", 1, 0, "notebook imports casmi but has no stamped cell 00",
+                    "run `python -m casmi.stamp <notebook>` (rules.md §1.3b)"))
+    elif got != want:
+        out.append(("ERROR", 1, 0,
+                    f"cell 00 holds casmi version {got} but src/casmi/ is {want} — stale code copy",
+                    "re-run `python -m casmi.stamp <notebook>` and commit it with the code change"))
     return out
 
 
