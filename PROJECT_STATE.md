@@ -88,6 +88,7 @@ Layered ensemble, fused per molecule, always fill 25 slots, dedupe by InChIKey14
 5. Verify licenses in §7 table.
 6. Run exp_002 (Layer A baseline) using exp_001 defaults: top-64–128 curation, positive-mode [M+H]+ first, ±10 ppm candidate window.
 7. ~~Before idea_006 (candidate DB), confirm the test mass slice~~ **confirmed (exp_003 cell 08: 206–479 Da)**, but idea_006 / exp_005 is **ON HOLD** — competition-data-first (Decisions 2026-10-07). Revisit the candidate DB + COCONUT licence only if augmentation is needed.
+8. **Visible test = copies of `enveda-180` train spectra (exp_009).** Use it only as a smoke test with known answers. Never calibrate, score or estimate anything on it; the hidden test can only be judged via the LB.
 
 ## 10. Reading list
 MassSpecGym (NeurIPS'24) · DreaMS (Nat Biotech'25) · MIST + MIST-CF (Goldman'23) · DiffMS (Bohde'25) · FlowMS'26 · MARLIN'26 · MS-BART'25 · MSAnchor (AAAI'26) · FRIGID'26 · ICEBERG/SCARF (forward simulation rerank) · spectral entropy (Li, Nat Methods'21) · survey: "De Novo Structure Prediction from Tandem MS" (2026) · Spec2Vec / MS2DeepScore
