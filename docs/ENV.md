@@ -28,46 +28,55 @@ records what was observed, with the date.
   exp_006 cell 02 on Kaggle: the "detect Colab positively" branch fired on Kaggle, called
   `drive.mount('/content/drive')`, and crashed with
   `NotImplementedError: Mounting drive is unsupported in this environment`.
-- **Detect Kaggle FIRST**, before consulting `google.colab`:
-  ```python
-  IN_KAGGLE = os.path.isdir('/kaggle/input') or bool(os.environ.get('KAGGLE_KERNEL_RUN_TYPE'))
-  ```
-  Only once Kaggle is ruled out is the `google.colab` import meaningful as a Colab signal. This is
-  exactly what `src/casmi/paths.py` does (fixed 2026-10-08), so prefer `paths.ENV` over
-  re-detecting in a notebook cell. `drive.mount` itself gates on `/var/colab/hostname`, which is
-  the true Colab-host marker.
+- The 2026-10-08 fix for this ("detect Kaggle first via `/kaggle/input`") was itself wrong: see
+  "Runtime contract" below.
 - **Dataset mount path.** A Kaggle Dataset we upload mounts at
   **`/kaggle/input/datasets/jcrawf1077/<slug>`** (owner `jcrawf1077`) — this is the general path
   for every dataset we attach. Kaggle may also expose the short form `/kaggle/input/<slug>`.
-- **The internal layout of an uploaded Dataset is not fixed.** It depends entirely on what was
-  zipped: the repo may be nested (`.../src/casmi/...`), a GitHub-zip adds a `<repo>-<branch>/` top
-  folder, OR — as seen on the first real `casmi26-repo` upload (2026-10-08) — the package **files**
-  (`paths.py`, `metric.py`, `submission.py`, `__init__.py`) can sit directly at the Dataset root
-  with **no `casmi/` folder** around them. So a notebook can rely on neither the depth nor a
-  directory named `casmi`.
-- **Don't hardcode a dataset path, and don't key on `casmi/` or `__init__.py`.** Find the dir that
-  holds the package's real source files, then assemble a proper `casmi/` package in
-  `/kaggle/working` (the Dataset is read-only) and import that:
-  ```python
-  import glob, os, sys, shutil, importlib
-  _cands = set()
-  for _root in (glob.glob('/kaggle/input/*casmi26-repo*')
-                + glob.glob('/kaggle/input/datasets/*/*casmi26-repo*')):
-      for _hit in glob.glob(os.path.join(_root, '**', 'paths.py'), recursive=True):
-          _d = os.path.dirname(_hit)
-          if all(os.path.exists(os.path.join(_d, f)) for f in ('paths.py', 'metric.py', 'submission.py')):
-              _cands.add(_d)
-  _pkgdir = sorted(_cands)[0]
-  SRC = '/kaggle/working/_casmi_src'; _dst = os.path.join(SRC, 'casmi'); os.makedirs(_dst, exist_ok=True)
-  for _f in glob.glob(os.path.join(_pkgdir, '*.py')): shutil.copy(_f, _dst)
-  open(os.path.join(_dst, '__init__.py'), 'a').close()
-  sys.path.insert(0, SRC); importlib.invalidate_caches()
-  ```
-  Cleaner long-term: upload the repo's `src/` folder as the Dataset so it nests as `src/casmi/...`;
-  but the loader above works regardless.
+- **Code no longer comes from a Dataset (2026-10-10).** The `casmi26-repo` Dataset and its
+  path-search loader are retired: each notebook carries `src/casmi/` in a generated cell 00
+  (`python -m casmi.stamp`, rules.md §1.3b). The lesson from that loader still holds for any
+  Dataset we attach (wheels, caches): its internal layout depends on how it was zipped, so find
+  files by `glob` under `/kaggle/input`, never by a hardcoded path.
 - **Submission notebooks run only on Kaggle** (internet off, Datasets only). They must not import
-  `google.colab` or mount Drive at all; they load `casmi` with the adaptive loader above and
+  `google.colab` or mount Drive at all; `casmi` comes from the stamped cell 00, and they
   assert `paths.ENV == 'kaggle'`. See rules.md §1.3 / §0.4.
+
+## Runtime contract — the ONLY way to tell Colab from Kaggle (rules.md §1.3a, verified 2026-10-09)
+Signals that exist on BOTH platforms, so must never decide the platform:
+- `import google.colab` succeeds on Kaggle (the Kaggle image ships it; exp_006 mounted Drive on
+  Kaggle and crashed).
+- `/kaggle/input` exists on Colab. Colab mounts Kaggle datasets there: kagglehub's Colab cache
+  uses `DEFAULT_COLAB_CACHE_MOUNT_FOLDER = "/kaggle/input"`. Observed 2026-10-09 when exp_009's
+  "not a Kaggle run" assert fired on Colab.
+
+Signals that exist on exactly ONE platform:
+- **Colab: the file `/var/colab/hostname`.** `google.colab.drive.mount` checks it and raises
+  "Mounting drive is unsupported in this environment" when it is absent, which is the exact
+  error exp_006 hit on Kaggle, so Kaggle does not have it.
+- **Kaggle: the env var `KAGGLE_KERNEL_RUN_TYPE`.** kagglehub uses it as its "in a Kaggle
+  notebook" check.
+
+The runtime guard. Cell 02 opens with this, copied verbatim (needs `CONFIG['runs_on']`):
+```python
+# Runtime guard — rules.md §1.3a, copied verbatim from docs/ENV.md "Runtime contract". Only these two
+# markers decide the platform: /kaggle/input exists on Colab too, and google.colab imports on Kaggle.
+ON_COLAB = os.path.exists('/var/colab/hostname')            # file only Colab VMs have
+ON_KAGGLE = bool(os.environ.get('KAGGLE_KERNEL_RUN_TYPE'))  # env var only Kaggle sets
+RUNTIME = 'kaggle' if ON_KAGGLE else 'colab' if ON_COLAB else 'local'
+print(f"  runtime: {RUNTIME} (colab marker={ON_COLAB}, kaggle marker={ON_KAGGLE})")
+assert RUNTIME == CONFIG['runs_on'], (
+    f"{CONFIG['exp_id']} runs on {CONFIG['runs_on']} only, but this runtime is {RUNTIME} — "
+    f"open it on {CONFIG['runs_on']} (rules.md §1.3a)")
+```
+After `from casmi import paths`, also assert `paths.ENV == CONFIG['runs_on']`. `src/casmi/paths.py`
+uses the same two markers. Since 2026-10-10 the code comes from the notebook's stamped cell 00
+(rules.md §1.3b), so the copy of `paths.py` a notebook runs is always the one it was stamped with.
+
+Notebooks still on the old detection and without a stamped cell 00 (they fail the precheck; fix
+each one when it is next revised or re-run): exp_001, exp_003, exp_004, exp_005, exp_007 and exp_008
+(Colab), plus exp_006 v6 (Kaggle). exp_002 v3 and exp_009 v2 are done. exp_006 v6 forces its Kaggle
+paths, so it still runs correctly.
 
 ## matchms: `ModifiedCosine` was renamed in 0.32.0
 Observed 2026-10-07 as a hard failure in exp_003 cell 02 on Colab:

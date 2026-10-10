@@ -37,10 +37,13 @@ Key ledgers: `ideas.md` (§3b), `scored_notebooks.md` (§7), `resources_index.md
 
 ## Workflow
 1. Author in VS Code; use Git only for local version history and repo state, not for runtime setup in notebooks.
-2. Sync the code under `src/casmi/` to Google Drive (`/content/drive/MyDrive/casmi26/src`).
-3. Open the notebook in Colab or Kaggle and let it read code and data from Drive; outputs also stay on Drive.
+2. Shared code lives in `src/casmi/` and is changed only there. Every notebook carries a generated copy of it in
+   **cell 00**: after any change to `src/casmi/`, run `python -m casmi.stamp <notebooks>` and commit the
+   re-stamped notebooks in the same PR (rules.md §1.3b). The precheck fails a missing or stale cell 00.
+3. Open the notebook in Colab or Kaggle and run it. Nothing to sync: code comes from cell 00, data and outputs
+   stay on Drive (Colab) or attached Datasets / `/kaggle/working` (Kaggle).
 4. Download the executed notebook into `executed_experiments/` for review and archiving once the run is complete.
-5. GitHub is local version control only; notebooks do not clone, pull, or authenticate to GitHub during execution.
+5. GitHub is version control only; notebooks do not clone, pull, or authenticate to GitHub during execution.
 
 ## Commands
 - Tests: `pytest tests/ -q`

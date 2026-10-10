@@ -116,9 +116,8 @@
     scored_notebooks.md row (the final cell prints it pre-filled), tag `sub-MMDD-2`,
     then upload `submission.csv` — submission #2. The returning LB score is the
     idea_002 Class-1 probe: LB ÷ CV ≈ the Class-1 fraction of the hidden test.
-21. **Kaggle rerun packaging** (same week): push the repo, upload it as a Kaggle Dataset
-    `casmi26-repo`, and re-run exp_002 as a Kaggle notebook with internet OFF (its setup
-    cell auto-detects Kaggle). This is the offline dry-run rules.md §7.3 requires.
+21. **Kaggle rerun packaging** (same week): re-run exp_002 as a Kaggle notebook with internet OFF
+    (the code travels in its stamped cell 00; attach `casmi26-wheels` and the data). This is the offline dry-run rules.md §7.3 requires.
 22. End-of-session ritual every time (rules.md §8.5): sweep new ideas into `ideas.md`,
     update `PROJECT_STATE.md`, commit.
 

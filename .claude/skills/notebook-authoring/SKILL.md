@@ -29,23 +29,30 @@ than a typo), do BOTH of these in the same edit:
    The header is where a reader learns what changed without diffing.
 
 ## Mandatory cell structure (in this order)
+- **Cell 00 (between the header and Config) — stamped casmi code (generated).** Never write or edit it by hand. After creating
+   the notebook, and after any change to `src/casmi/`, run `python -m casmi.stamp <notebook>`
+   (rules.md §1.3b). It is the only source of `casmi` at runtime: no Drive `src/`, no
+   `casmi26-repo` Dataset.
 1. **Header (markdown).** Experiment ID, date, author, one-sentence hypothesis,
    inputs (data + upstream exp IDs), expected outputs, and an empty `Verdict:` line
    to fill in after the run.
 2. **Config.** ONE `CONFIG` dict holding every tunable (paths via `casmi.paths`, ppm windows,
    model hparams, `SEED=42`). No magic numbers anywhere else. Set seeds for `random`,
    `numpy`, and `torch` (+ cudnn deterministic) right here.
-3. **Setup.** Mount Drive, add the Drive package path (`/content/drive/MyDrive/casmi26/src`)
-   to `sys.path`, verify the `casmi` import, and `pip install` pinned third-party deps
+3. **Setup.** Mount Drive (data and outputs only), verify the `casmi` import, and `pip install` pinned third-party deps
    only (`rdkit==2026.03.3` always). Do not clone or pull the repo in the notebook;
    Git/GitHub stays in the local VS Code workflow only.
    - **Submission notebooks are the exception: Kaggle-only, offline, Datasets only.** They
-     do NOT import `google.colab` or mount Drive — they load `src/` from the `casmi26-repo`
-     Dataset via a path-candidate list and assert `casmi.paths.ENV == 'kaggle'`.
-   - **Never detect the environment by importing `google.colab`** — the Kaggle image ships it
-     too, so the import succeeds on Kaggle (this once crashed a submission run on `drive.mount`).
-     Detect Kaggle first (`/kaggle/input` or `KAGGLE_KERNEL_RUN_TYPE`); `casmi.paths` already
-     does this, so rely on `paths.ENV`. See rules.md §1.3 and docs/ENV.md.
+     do NOT import `google.colab` or mount Drive — `casmi` comes from cell 00 and they assert
+     `casmi.paths.ENV == 'kaggle'`.
+   - **One platform per notebook (rules.md §1.3a).** Put `runs_on='colab'` or `'kaggle'` in
+     CONFIG and a matching `Runs on:` line in the header. Open cell 02 with the runtime guard
+     from docs/ENV.md "Runtime contract", copied verbatim. It uses `/var/colab/hostname` for
+     Colab and `KAGGLE_KERNEL_RUN_TYPE` for Kaggle. Never use `/kaggle/input` or
+     `import google.colab` to decide the platform: Colab has `/kaggle/input`, and Kaggle ships
+     `google.colab`. Right after `from casmi import paths`, assert
+     `paths.ENV == CONFIG['runs_on']`. Start from `notebooks/templates/exp_template.ipynb`,
+     which already does all of this.
 4. **Body.** Thin. Import from `src/casmi/`; the notebook orchestrates, the package computes.
    If you find yourself writing a function >15 lines in a cell, move it to `src/casmi/`
    and import it.

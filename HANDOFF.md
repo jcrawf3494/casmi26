@@ -30,20 +30,19 @@ Author notebooks in VS Code (Claude Code) → push to GitHub → open in Colab v
 - **notebook-authoring** — rules for writing any notebook (hypothesis header, per-tier
   time estimates, seeds, outputs-every-cell, Drive crash-saves, log-and-persist).
 - **notebook-precheck** — static pre-run check (undefined names, missing imports, AND the
-  Colab-vs-Kaggle env-detection bug). Run before executing any notebook.
+  runtime contract, rules.md §1.3a). Run before executing any notebook.
 - **notebook-review** — post-run analysis (hypothesis verdict, setup validity, leakage,
   secondary findings, ledger updates). Run on downloaded executed notebooks.
 - **kaggle-submission** — pre-submit checklist + the 5/day discipline.
 
 ## Current status (as of session 2)
 - Infrastructure built and hardened. The hard-won fixes this session:
-  - **Environment detection must be positive-Colab-first** (`try: import google.colab`)
-    BEFORE any `/kaggle/input` check — a stray /kaggle/input on Colab misroutes
-    everything. This is fixed in `exp_001_eda.ipynb`, `src/casmi/paths.py`, and the
-    precheck now flags it. Any NEW notebook or paths edit must preserve this.
-  - **Drive-only setup** — notebooks read the casmi package from
-    `/content/drive/MyDrive/casmi26/src`; no GitHub clone in notebooks. Deps still pip
-    install (RDKit pinned). Kaggle branch reads from an attached dataset.
+  - **Environment detection: SUPERSEDED.** Session 2's "Colab first via `import google.colab`"
+    broke on Kaggle (exp_006), and the 10-08 "Kaggle first via `/kaggle/input`" broke on Colab
+    (exp_009). The current rule is rules.md §1.3a: each notebook declares one platform and
+    checks it with the guard in docs/ENV.md "Runtime contract".
+  - **Code setup: SUPERSEDED (2026-10-10).** Notebooks no longer read `casmi` from Drive
+    `src/` or a `casmi26-repo` Dataset; each carries a stamped cell 00 (rules.md §1.3b).
   - **Verified data schema** differs from the competition doc (no spectrum_id in train).
 - **exp_001 (EDA)** — written, prechecked clean, and RUN. Next: download executed copy
   into `executed_experiments/exp_001/` and review it; feed its instrument-gap number and
