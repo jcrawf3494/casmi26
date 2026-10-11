@@ -1,6 +1,6 @@
 """MRR@25 metric replicating the competition scoring.
 
-Match rule: prediction and answer are tautomer-canonicalized with RDKit
+Match rule: prediction and answer have stereochemistry removed, are tautomer-canonicalized with RDKit
 (pin rdkit==2026.03.3 to match the host metric), reduced to the first
 block of their InChIKey (InChIKey14), and compared.
 """
@@ -25,6 +25,10 @@ def smiles_to_inchikey14(smiles: str) -> str | None:
     if mol is None:
         return None
     try:
+        # Strip stereo BEFORE the tautomer step, as the host metric does: a stereocentre can pin
+        # a double bond, so the same skeleton with and without it can canonicalize to different
+        # tautomers (different InChIKey14s).
+        Chem.RemoveStereochemistry(mol)
         mol = _TAUTOMER_ENUMERATOR.Canonicalize(mol)
         return Chem.MolToInchiKey(mol)[:14]
     except Exception:
@@ -86,6 +90,10 @@ def _self_test() -> None:
     assert reciprocal_rank(["CCO", b], a) == 0.5
     assert reciprocal_rank(["CCO"], a) == 0.0
     assert dedupe_candidates([a, b, "CCO"]) == [a, "CCO"]
+    # Host-metric regression case: the stereocentre pins the enone, so without stripping stereo
+    # first these canonicalize to UMCVTKGFWFSNGJ vs PUSIBJUZNMNGHT.
+    c, d = "C=C(C)C1CCC2CCC(=O)C=C2C1", "C=C(C)[C@@H]1CCC2CCC(=O)C=C2C1"
+    assert smiles_to_inchikey14(c) == smiles_to_inchikey14(d) == "UMCVTKGFWFSNGJ"
     print("metric self-test OK")
 
 
