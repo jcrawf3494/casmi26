@@ -31,3 +31,8 @@ so the real LB, can only come from a leaderboard score (idea_002).
 
 ## Next action
 If J chooses to submit: this is the idea_002 library-only LB probe. **Predicted LB 0.25 (range 0.10-0.40).** The cell 07 grid (0.45 at a 50% share) was revised down because the public LB top is 0.484 (2026-10-11) and every team runs library matching first, so the in-library share is likely well under 50%. LB / 0.9 ≈ hidden in-library share.
+
+## LB result (2026-10-11)
+Submitted as `sub-1011-1`: **public LB 0.127** (predicted 0.25, range 0.10–0.40). With C1 recovery 0.78–0.90 and C2/C3 ≈ 0,
+this implies only **~14–16% of hidden molecules are in the library**. Layer A is close to its LB ceiling; the gap to the
+leaderboard top (0.484) has to come from C2/C3 (Layers B and C).
