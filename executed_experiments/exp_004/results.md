@@ -35,3 +35,9 @@ key_agreement.parquet · spectrum_blind_control.parquet
 Harness is done. Downstream notebooks and the Kaggle submission Dataset read
 `canonical_keys.parquet` instead of recomputing; Layer-A scoring (exp_003 line) is measured against
 the C1 blind floor of 0.137.
+
+## Re-run 2026-10-11 (`exp_004_cv-harness_v2__20261011-1903.ipynb`) — INVALID-SETUP as a cache rebuild
+- Meant to rebuild the cache after the metric stereo fix (PR #37). Cell 04 printed "resuming: 275,810 structures already cached" and "0 structures to canonicalize", so it **recomputed nothing**. Every number (cells 05–08) is identical to the 10-07 run.
+- So `canonical_keys.parquet` on Drive **still holds the pre-fix keys**. The 10-07 verdict above stands for the hypothesis, but the cache is not yet safe to reuse.
+- The notebook also has no stamped cell 00 (it imports `casmi` from Drive `src/`), so this run cannot prove which `metric.py` it used.
+- Next action: exp_004 v3 with a stamped cell 00 and a cache that is invalidated when the metric changes (or move the old parquet aside), then re-run tier=Best (~19 min on 8 cores).
