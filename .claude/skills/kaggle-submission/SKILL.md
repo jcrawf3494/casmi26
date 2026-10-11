@@ -26,6 +26,9 @@ that skips this checklist.
      `casmi.paths.ENV == 'kaggle'`. `CONFIG['runs_on']='kaggle'`, and cell 02 opens with the
      runtime guard (rules.md §1.3a, docs/ENV.md "Runtime contract"). Never use
      `/kaggle/input` or `import google.colab` to decide the platform.
+   - **Only our own Datasets attached.** Every attached Dataset is one we built (`casmi26-*`) or the
+     competition data. No other competitor's Dataset, model, checkpoint or output is attached
+     (rules.md §0.7).
 4. **Determinism.** Same notebook + same datasets → same file. Seeds fixed, no
    time-dependent logic.
 
