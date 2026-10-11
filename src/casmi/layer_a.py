@@ -10,10 +10,15 @@ one that shares a 14-char prefix (see exp_004 results.md).
 Similarity is a self-contained binned cosine with zero third-party dependency, so it runs
 on the Kaggle offline image with only rdkit attached. exp_003 established that matchms
 modified cosine ranks better (same-compound median 0.1296 vs this binned control's 0.0337);
-swapping it in is a follow-up that needs the matchms wheels bundled into a Dataset.
+swapping it in is a follow-up that needs the matchms wheels bundled into a Dataset (exp_011).
+
+Memory: the library's binned spectra are built on demand behind an LRU, never all at once.
+Precomputing all ~2.5M of them held 11-22 GB of Python dicts and restarted the Kaggle kernel;
+it was also wasted work, since only rows inside a query's precursor window are ever scored.
 """
 from __future__ import annotations
 
+import functools
 from typing import Callable, Iterable, Mapping, Sequence
 
 import numpy as np
@@ -86,6 +91,7 @@ class LibraryIndex:
         ppm_window: float = 10.0,
         bin_decimals: int = 2,
         cand_cap: int | None = 3000,
+        vec_cache_size: int | None = 300_000,
     ) -> None:
         lib = lib.dropna(subset=["precursor_mz", "normalized_smiles"]).copy()
         lib["canonical_key"] = lib["normalized_smiles"].map(key_map)
@@ -103,7 +109,19 @@ class LibraryIndex:
         self.ppm_window = ppm_window
         self.bin_decimals = bin_decimals
         self.cand_cap = cand_cap
-        self._vecs: list[dict[float, float]] | None = None
+        # Binned spectra are computed ON DEMAND behind an LRU, never all at once. Precomputing
+        # all ~2.5M of them needs 11-22 GB (a dict of ~50-100 boxed floats is 4-9 KB), which OOMs
+        # a Kaggle notebook -- and it is wasted work besides: only rows inside a query's precursor
+        # window are ever scored, so the vast majority of those dicts would never be read.
+        self._mzs = lib["ms2_mzs"].to_numpy()
+        self._ints = lib["ms2_normalized_intensities"].to_numpy()
+        nd = bin_decimals
+
+        @functools.lru_cache(maxsize=vec_cache_size)
+        def _vec(i: int) -> dict[float, float]:
+            return binned_vec(self._mzs[i], self._ints[i], nd)
+
+        self._vec = _vec            # per-instance cache: two indexes never share entries
         # representative SMILES + popularity per canonical key (deterministic: first after
         # the (precursor_mz, normalized_smiles) sort above).
         self.best_smiles = lib.groupby("canonical_key", sort=True)["normalized_smiles"].first().to_dict()
@@ -113,13 +131,9 @@ class LibraryIndex:
     def n_structures(self) -> int:
         return len(self.best_smiles)
 
-    def build_vectors(self, progress: Callable[[Iterable], Iterable] | None = None) -> None:
-        """Precompute the binned spectrum for every library row (one pass, reused across queries)."""
-        mzs = self.lib["ms2_mzs"].to_numpy()
-        ints = self.lib["ms2_normalized_intensities"].to_numpy()
-        idx = range(len(self.lib))
-        it = progress(idx) if progress is not None else idx
-        self._vecs = [binned_vec(mzs[i], ints[i], self.bin_decimals) for i in it]
+    def cache_info(self):
+        """LRU statistics for the binned-spectrum cache (hits, misses, currsize, maxsize)."""
+        return self._vec.cache_info()
 
     def _window(self, mz: float, mode: str, adduct: str | None, same_adduct: bool,
                 exclude_lib: str | None, widen: float) -> np.ndarray:
@@ -147,8 +161,6 @@ class LibraryIndex:
         exclude_lib: str | None = None,
     ) -> dict[str, float]:
         """One spectrum -> {canonical_key: best cosine} over the precursor window."""
-        if self._vecs is None:
-            raise RuntimeError("call build_vectors() before match()")
         sel = self._window(mz, mode, adduct, same_adduct, exclude_lib, 1.0)
         if self.cand_cap is not None and len(sel) > self.cand_cap:
             order = np.argsort(np.abs(self.mz[sel] - mz))[: self.cand_cap]
@@ -156,7 +168,7 @@ class LibraryIndex:
         q = binned_vec(mzs, ints, self.bin_decimals)
         out: dict[str, float] = {}
         for i in sel:
-            s = cosine(q, self._vecs[i])
+            s = cosine(q, self._vec(int(i)))
             k = self.key[i]
             if s > out.get(k, 0.0):
                 out[k] = s
