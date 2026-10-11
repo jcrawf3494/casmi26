@@ -30,4 +30,4 @@ so the real LB, can only come from a leaderboard score (idea_002).
 - Cell 11 hardcodes `_v2` in the printed notebook name; the run is v3.
 
 ## Next action
-If J chooses to submit: this is the idea_002 library-only LB probe. Predicted LB 0.45 (assumes a 50% Class-1 share); the gap to the real score estimates the hidden Class-1 share.
+If J chooses to submit: this is the idea_002 library-only LB probe. **Predicted LB 0.25 (range 0.10-0.40).** The cell 07 grid (0.45 at a 50% share) was revised down because the public LB top is 0.484 (2026-10-11) and every team runs library matching first, so the in-library share is likely well under 50%. LB / 0.9 ≈ hidden in-library share.
