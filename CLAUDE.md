@@ -11,6 +11,7 @@ Key ledgers: `ideas.md` (§3b), `scored_notebooks.md` (§7), `resources_index.md
 
 ## Hard constraints (never violate)
 - **NO MERGES by agents.** Claude and any other AI agent only push to a branch and open or update a pull request. Never merge a PR, push directly to `main`, or enable auto-merge, even when asked to "push to GitHub". J reviews and merges every PR (decided 2026-10-10).
+- **NO COMPETITOR WEIGHTS.** Never use weights, checkpoints, embeddings, precomputed predictions or candidate lists from other competitors' notebooks, Datasets or repos. Their code is read for ideas only; we reimplement and train our own (rules.md §0.7, §9.6; decided 2026-10-11).
 - RDKit pinned at **2026.03.3** everywhere (matches the competition metric).
 - Kaggle submission notebooks run with **internet DISABLED, <= 9h runtime**. All weights/DBs
   must come from attached Kaggle Datasets. Never add a download call to a submission path.

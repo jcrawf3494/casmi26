@@ -1,6 +1,6 @@
 # CASMI 2026 — PROJECT STATE
 > Single source of truth. Update at the end of every working session. Upload to the Claude Project knowledge (or paste at session start) so the assistant is always current.
-> Last updated: 2026-10-10 (session — built exp_010/011/012/013; added src/casmi/{census,encoder}.py and the layer_a sweep knobs; 75 tests pass)
+> Last updated: 2026-10-11 (session — competitor notebook review; metric stereo fix idea_040; no-competitor-weights rule; 77 tests pass)
 
 ---
 
@@ -54,16 +54,18 @@ Layered ensemble, fused per molecule, always fill 25 slots, dedupe by InChIKey14
 - 2026-10-08 (J): **Submission notebooks run ONLY on Kaggle** — no Colab branch, no Drive mount. Root cause of the exp_006 Kaggle crash: the Kaggle image ships the `google.colab` package, so the old "detect Colab by importing google.colab" logic fired on Kaggle and tried to mount Drive. Fixed in `src/casmi/paths.py` (detect Kaggle first, via `/kaggle/input` / `KAGGLE_KERNEL_RUN_TYPE`, before consulting `google.colab`) and in exp_006 (now `_v3`, Kaggle-only, loads `src/` from `casmi26-repo` via a path-candidate list). Rule codified in rules.md §0.4 / §1.3 and docs/ENV.md.
 - 2026-10-09 (J): **One platform per notebook (rules.md §1.3a, runtime contract).** The 10-08 "detect Kaggle first via `/kaggle/input`" fix broke exp_009 on Colab, because Colab mounts Kaggle datasets at `/kaggle/input`. That made two flips, each fixing one platform and breaking the other. Now every notebook declares `CONFIG['runs_on']` and checks it with the only two platform-unique markers: `/var/colab/hostname` (Colab) and `KAGGLE_KERNEL_RUN_TYPE` (Kaggle). It also asserts `paths.ENV == runs_on`. `paths.py`, the template, both notebook skills and the precheck (pass 5, now enforcing this) all agree. exp_009 → `_v2`. Older notebooks get fixed when next revised. 
 - 2026-10-10 (J): **Notebooks carry their own copy of the code (rules.md §1.3b).** Manual Drive syncs and `casmi26-repo` re-uploads kept going stale. Now `python -m casmi.stamp` writes `src/casmi/` into a generated cell 00 in each notebook, re-stamped in the same PR as any code change. The precheck fails a missing or stale cell 00. Drive `src/` and the `casmi26-repo` Dataset are retired. Kaggle needs only `casmi26-wheels` and the data. exp_002 → v3 and exp_009_v2 are stamped; older notebooks get stamped when next revised.
+- 2026-10-11 (J): **No weights or trained artifacts from other competitors.** Public Kaggle notebooks, Datasets and repos for this competition are read only for ideas on improving our own models; anything adopted is reimplemented and trained by us (rules.md §0.7, §9.6).
 
 ## 7. Licensing register (commercial use + redistribution REQUIRED; NIST BANNED — incl. weights trained on NIST)
 | Asset | Type | License | Verified? | Link/notes |
 |-------|------|---------|-----------|------------|
 | PubChem | DB | Public domain | ☐ | bulk download |
-| COCONUT | DB | Open | ☐ (deferred) | verification deferred — exp_005 on hold, competition-data-first (Decisions 2026-10-07); revisit terms if/when augmentation is needed |
+| COCONUT | DB | CC0 (download page, read 2026-10-11: "No attribution is required") | ☐ (deferred) | verification deferred — exp_005 on hold, competition-data-first (Decisions 2026-10-07); revisit terms if/when augmentation is needed |
 | matchms | Code | Apache-2.0 | ☐ | |
+| ms-pred (ICEBERG / GLACIER code) | Code | MIT (GitHub, read 2026-10-11) | ☐ | MassSpecGym-trained checkpoints are Dropbox links with NO stated licence; NIST-trained weights also exist (sent on request) and are BANNED. See idea_046 |
 | RDKit | Code | BSD | ☐ | pin 2026.03.3 |
-| MassSpecGym | Code/data | MIT (code) | ☐ | check data license |
-| DreaMS weights | Weights | ? | ☐ | check weights license + training data |
+| MassSpecGym | Code/data | MIT (code); HF dataset card says MIT (read 2026-10-11) | ☐ | confirm NIST-free composition from the paper |
+| DreaMS weights | Weights | Zenodo 10997887: CC BY 4.0; code MIT (read 2026-10-11) | ☐ | SSL model pretrained on GeMS/MassIVE; fine-tuning data of `embedding_model.ckpt` not stated |
 | DiffMS checkpoints | Weights | ? | ☐ | check |
 | MS2DeepScore weights | Weights | ? | ☐ | check |
 | SIRIUS / CSI:FingerID | Software | ⚠ commercial restrictions likely | ☐ | ideas only unless verified; needs internet anyway |
@@ -93,8 +95,10 @@ Layered ensemble, fused per molecule, always fill 25 slots, dedupe by InChIKey14
 6. Run exp_002 (Layer A baseline) using exp_001 defaults: top-64–128 curation, positive-mode [M+H]+ first, ±10 ppm candidate window.
 7. ~~Before idea_006 (candidate DB), confirm the test mass slice~~ **confirmed (exp_003 cell 08: 206–479 Da)**, but idea_006 / exp_005 is **ON HOLD** — competition-data-first (Decisions 2026-10-07). Revisit the candidate DB + COCONUT licence only if augmentation is needed.
 8. **Visible test = copies of `enveda-180` train spectra (exp_009).** Use it only as a smoke test with known answers. Never calibrate, score or estimate anything on it; the hidden test can only be judged via the LB.
+9. **First LB score: 0.127 (sub-1011-1, exp_002 Layer A only).** Implies only ~14–16% of hidden molecules are in the train library, so ~85% are C2/C3. Layer A tuning can add at most a few hundredths; the leaderboard gap (top 0.484) is in Layers B/C. Reprioritise toward candidate retrieval (idea_006 / exp_005, currently on hold).
 9. **Four notebooks are built and waiting on a run (2026-10-10).** Order matters: exp_012 (CPU, minutes) gates exp_013 (A100), and exp_010's winning config decides whether exp_011's matchms Dataset is on the submission path at all. Suggested order: exp_012 → exp_010 → exp_011 (only if exp_010 picks a matchms scorer) → exp_013.
 10. **No merges.** Claude sessions push branches and open or update PRs only; J merges. Recorded 2026-10-10 at J's instruction.
+11. **Competitor notebook review (2026-10-11):** see docs/competitor_review_2026-10-11.md. Found and fixed a metric bug (idea_040: stereo must be stripped before tautomer canonicalization) — **rebuild exp_004's canonical-key cache before reusing it.** New ideas idea_041–049. Two open questions for J: (a) a competitor states the competition data is CC BY-NC 4.0 — should §5 exempt competition data explicitly? (b) unpark COCONUT (now verified CC0) for the C2 candidate pool?
 
 ## 10. Reading list
 MassSpecGym (NeurIPS'24) · DreaMS (Nat Biotech'25) · MIST + MIST-CF (Goldman'23) · DiffMS (Bohde'25) · FlowMS'26 · MARLIN'26 · MS-BART'25 · MSAnchor (AAAI'26) · FRIGID'26 · ICEBERG/SCARF (forward simulation rerank) · spectral entropy (Li, Nat Methods'21) · survey: "De Novo Structure Prediction from Tandem MS" (2026) · Spec2Vec / MS2DeepScore
