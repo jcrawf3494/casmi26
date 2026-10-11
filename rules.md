@@ -270,6 +270,16 @@ commercial-use restrictions likely and needs internet; treat as ineligible unles
 explicitly re-verified. When in doubt: do not use it until verified. An ineligible asset
 anywhere in the pipeline makes the entire solution ineligible to win.
 
+**Competition data is exempt from 2–3** (decided 2026-10-11 by J). The competition's own files
+(`train.parquet`, `test.parquet`, `sample_submission.csv`) are used under the competition rules,
+whatever licence label they carry, so models trained on them are fine. §5 applies to everything
+**external**. The organizers' statement, verbatim: "Per the competition rules, the winning solution
+cannot include any licenses that would otherwise prohibit commercial use or redistribution. When
+you submit a winning solution, you grant us, the Competition Sponsor, a license to that solution
+and represent that you have the unrestricted right to grant it. Any external data, models, or
+tools you rely on must be compatible with that license." Competition data still may not be
+redistributed outside the competition, so never publish it in a public Kaggle Dataset.
+
 ## 6. Data-integrity requirements (also part of "valid")
 1. Raw competition files are **immutable** — never edited in place; all curation produces
    new, versioned files (`train_curated_v3.parquet`) with the producing exp_id recorded.
