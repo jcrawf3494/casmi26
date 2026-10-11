@@ -10,6 +10,7 @@ This workspace is the CASMI 2026 Kaggle project for molecule identification from
 
 ## Core constraints
 - **NO MERGES by agents.** Claude and any other AI agent only push to a branch and open or update a pull request. Never merge a PR, push directly to `main`, or enable auto-merge, even when asked to "push to GitHub". J reviews and merges every PR (decided 2026-10-10).
+- **NO COMPETITOR WEIGHTS.** Never use weights, checkpoints, embeddings, precomputed predictions or candidate lists from other competitors' notebooks, Datasets or repos. Their code is read for ideas only; we reimplement and train our own (rules.md §0.7, §9.6; decided 2026-10-11).
 - RDKit is pinned to 2026.03.3 everywhere.
 - Competition notebooks run with internet disabled and within the Kaggle runtime budget; submission assets must come from attached Kaggle datasets.
 - All predictions are per molecule, aggregated across that molecule's spectra, then deduped by InChIKey14 with 25 slots filled.

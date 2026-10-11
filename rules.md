@@ -20,6 +20,7 @@
    (see §1.3). Every notebook runs on exactly one platform and checks it with the §1.3a runtime guard.
 5. No secrets in the repo, ever (the Kaggle `KAGGLE_API_TOKEN` and any tokens → Colab Secrets only).
 6. **NO MERGES by agents.** Claude and any other AI agent only push to a branch and open or update a pull request. Never merge a PR, push directly to `main`, or enable auto-merge, even when asked to "push to GitHub". J reviews and merges every PR (decided 2026-10-10).
+7. **NO COMPETITOR WEIGHTS.** Never use model weights, checkpoints, embeddings, precomputed predictions, candidate lists or other trained artifacts from other competitors' Kaggle notebooks, Datasets, discussion posts or repos, even when their license would allow it. Competitors' code is read for ideas only: anything we adopt enters as an `ideas.md` entry (source cited) and is reimplemented and trained by us (§9.6). Applies to every thread and agent (decided 2026-10-11 by J).
 
 ---
 
@@ -321,3 +322,9 @@ anywhere in the pipeline makes the entire solution ineligible to win.
 5. Many strong papers benchmark or train on **NIST** (banned, §5.4). Their ideas remain
    usable; their pretrained weights are presumed ineligible unless provenance proves
    otherwise. The index flags these with ⚠ NIST.
+6. **Other competitors' notebooks and repos are idea fuel only (§0.7).** Read them to learn
+   how to improve our own models: candidate sources, features, ranking setups, runtime tricks.
+   Never attach, download or load their weights, checkpoints, embeddings, precomputed
+   predictions, candidate tables or other trained outputs, and never copy their notebook as
+   a submission. A useful idea becomes an `ideas.md` entry citing the notebook, then our own
+   implementation trained on eligible data (§5).
