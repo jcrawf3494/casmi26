@@ -93,6 +93,7 @@ Layered ensemble, fused per molecule, always fill 25 slots, dedupe by InChIKey14
 6. Run exp_002 (Layer A baseline) using exp_001 defaults: top-64–128 curation, positive-mode [M+H]+ first, ±10 ppm candidate window.
 7. ~~Before idea_006 (candidate DB), confirm the test mass slice~~ **confirmed (exp_003 cell 08: 206–479 Da)**, but idea_006 / exp_005 is **ON HOLD** — competition-data-first (Decisions 2026-10-07). Revisit the candidate DB + COCONUT licence only if augmentation is needed.
 8. **Visible test = copies of `enveda-180` train spectra (exp_009).** Use it only as a smoke test with known answers. Never calibrate, score or estimate anything on it; the hidden test can only be judged via the LB.
+9. **First LB score: 0.127 (sub-1011-1, exp_002 Layer A only).** Implies only ~14–16% of hidden molecules are in the train library, so ~85% are C2/C3. Layer A tuning can add at most a few hundredths; the leaderboard gap (top 0.484) is in Layers B/C. Reprioritise toward candidate retrieval (idea_006 / exp_005, currently on hold).
 9. **Four notebooks are built and waiting on a run (2026-10-10).** Order matters: exp_012 (CPU, minutes) gates exp_013 (A100), and exp_010's winning config decides whether exp_011's matchms Dataset is on the submission path at all. Suggested order: exp_012 → exp_010 → exp_011 (only if exp_010 picks a matchms scorer) → exp_013.
 10. **No merges.** Claude sessions push branches and open or update PRs only; J merges. Recorded 2026-10-10 at J's instruction.
 
