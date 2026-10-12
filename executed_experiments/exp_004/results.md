@@ -41,3 +41,10 @@ the C1 blind floor of 0.137.
 - So `canonical_keys.parquet` on Drive **still holds the pre-fix keys**. The 10-07 verdict above stands for the hypothesis, but the cache is not yet safe to reuse.
 - The notebook also has no stamped cell 00 (it imports `casmi` from Drive `src/`), so this run cannot prove which `metric.py` it used.
 - Next action: exp_004 v3 with a stamped cell 00 and a cache that is invalidated when the metric changes (or move the old parquet aside), then re-run tier=Best (~19 min on 8 cores).
+
+## v3 re-run 2026-10-12 (`exp_004_cv-harness_v3__20261012-0238.ipynb`) — SUPPORTED; cache now provably post-fix
+- The rebuild happened this time. Cell 04 found no fingerprint beside the old parquet, moved it aside and recomputed all **275,810** structures in 1003.6 s (274.8 struct/s, 0 unparseable), writing fingerprint `2979db353f27`. Cell 00's stamp `c9d79f1a5c3e` carries `Chem.RemoveStereochemistry` (PR #37), so the keys are post-fix. 21.3 min total, tier=Best, 8 workers, RDKit 2026.03.3.
+- **Every printed number is identical to the 10-07 pre-fix run**: 98.416% agreement, 4,370 disagreeing structures, 1,539 keys covering >1 raw key, 274,186 canonical keys, the same 8 examples, the same fold x novelty table, blind C1=0.1372 / C2=0.0256 / C3=0.0000, cell 07 5/5 PASS. So the stereo fix is a no-op on train: `normalized_smiles` carries no stereo for any structure the aggregates would reveal (every printed example is stereo-free).
+- Consequence: **exp_002, exp_008 and exp_012 do not need re-scoring** — their keys did not change. idea_040's "CV numbers may shift slightly" does not hold on train. The fix still matters for anything stereo-bearing: predicted SMILES, and any external candidate pool if one is ever added.
+- Not exercised: the resume path's `cache_spot_check` (this was a from-scratch rebuild).
+- Next action: re-upload `canonical_keys.parquet` **and** `canonical_keys.meta.json` to the `casmi26-exp004-keys` Kaggle Dataset, then run exp_014.

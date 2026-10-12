@@ -27,15 +27,27 @@ def neutral_mass(mz, adduct, shifts):
         v = float(mz)
         if not (np.isfinite(v) and v > 0):
             return np.nan
-        shift, charge = shifts.get(str(adduct), (0, 1))
+        if str(adduct) not in shifts:
+            return np.nan  # unknown adduct: a guessed shift would put the query ~1 Da off its window
+        shift, charge = shifts[str(adduct)]
         return v * charge - shift
     except (ValueError, TypeError):
         return np.nan
 
 
-def mass_array(df):
+def mass_array(df, shifts=None):
+    """Neutral mass per row: molecular formula, else the adduct-corrected precursor.
+
+    `shifts` is CONFIG['adduct_shifts']. Without it the fallback is the raw precursor m/z,
+    which is one adduct shift (~1 Da for [M+H]+) away from the neutral mass and so falls
+    outside its own +-10 ppm candidate window; always pass the shifts.
+    """
     f = np.fromiter((formula_mass(x) for x in df.molecular_formula), float, count=len(df))
-    p = pd.to_numeric(df.precursor_mz, errors='coerce').to_numpy(float)
+    if shifts is None:
+        p = pd.to_numeric(df.precursor_mz, errors='coerce').to_numpy(float)
+    else:
+        p = np.fromiter((neutral_mass(mz, ad, shifts)
+                         for mz, ad in zip(df.precursor_mz, df.adduct)), float, count=len(df))
     return np.where(np.isfinite(f), f, p), int(np.isfinite(f).sum())
 
 
