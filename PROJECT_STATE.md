@@ -47,6 +47,9 @@ Layered ensemble, fused per molecule, always fill 25 slots, dedupe by InChIKey14
 | exp_013 | built 2026-10-10 | idea_015: contrastive spectrum-structure encoder (peak transformer + fingerprint MLP, symmetric InfoNCE) | not run | — | BUILT, not run; **gated on exp_012** (refuses to train below 5,000 honest cross-instrument keys). Bars fixed up front: held-out retrieval@25 >= 0.30 and MRR@25 >= 0.10 vs a 0.025 random baseline. Reports a verdict of INVALID, not SUPPORTED, if the held-out pool comes out too small to compare against those bars. |
 | exp_001 | 2026-10-04 | Combined EDA (sanity, library heterogeneity, instrument gap) | n/a (EDA) | — | SUPPORTED: large per-library heterogeneity + instrument gap. Clean arrays; `ppm` field garbage in aggregator libs; CE missing 40–100% in several libs; same-compound cross-instrument cosine 0.127 (naive — re-measure w/ modified cosine, idea_021); candidates/±10ppm median 445; top-64 peaks=97.8% intensity; test 79% [M+H]+; test mass 246–439 Da. See executed_experiments/exp_001/results.md |
 
+| exp_014 | built 2026-10-11 | idea_041: train-only mass-shifted analog propagation (ideas 043/044) | not run | — | BUILT, NOT RUN; pre-registered C2 +0.020 MRR lift over mass-only, candidate recall gate; Colab. |
+| exp_015 | built 2026-10-11 | idea_042: two-view fp32 fingerprint ranker, 63 in-window decoys | not run | — | BUILT, NOT RUN; selection on fold 0, held-out evaluation on fold 1; C2 +0.020 bar; Colab A100. Replaces no-go exp_013. |
+
 ## 6. Decisions log
 - 2026-09-30: Layered ensemble architecture (A/B/C + fusion). Dedupe by InChIKey14; always 25 slots.
 - 2026-09-30: Dev on Colab (A100 for training; T4/L4 for EDA/inference), checkpoints to Drive, submission assets versioned as Kaggle Datasets as soon as built.
@@ -57,6 +60,8 @@ Layered ensemble, fused per molecule, always fill 25 slots, dedupe by InChIKey14
 - 2026-10-11 (J): **No weights or trained artifacts from other competitors.** Public Kaggle notebooks, Datasets and repos for this competition are read only for ideas on improving our own models; anything adopted is reimplemented and trained by us (rules.md §0.7, §9.6).
 - 2026-10-11 (J): **COCONUT stays on hold; build our own models on competition data first.** The competitor review (docs/competitor_review_2026-10-11.md) suggested unparking COCONUT (licence now verified CC0) for the C2 candidate pool; J declined. Focus is on building our own models as they stand; additional external training data can be added later if needed. The 2026-10-07 competition-data-first decision stands, so analog propagation (idea_041) and the fingerprint model (idea_042) start on the train-only pool.
 - 2026-10-11 (J): **Competition data is exempt from the commercial-use/redistribution check (rules.md §5).** The organizers said the commercial-licence requirement covers the winning solution's *external* data, models and tools. Competition data is used under the competition rules, and models trained on it are fine. Everything external still passes §5 in full.
+
+- 2026-10-11: exp_014 and exp_015 authored with competition-only candidates; no competitor artifacts and no external candidate database. Exp_014 prioritized, with exp_004 v3 metric-key cache a prerequisite. Outcomes await Colab execution; do not populate experiments.csv until review (rules.md §3.4).
 
 ## 7. Licensing register (commercial use + redistribution REQUIRED; NIST BANNED — incl. weights trained on NIST)
 | Asset | Type | License | Verified? | Link/notes |
@@ -102,6 +107,8 @@ Layered ensemble, fused per molecule, always fill 25 slots, dedupe by InChIKey14
 10. **No merges.** Claude sessions push branches and open or update PRs only; J merges. Recorded 2026-10-10 at J's instruction.
 11. **Competitor notebook review (2026-10-11):** see docs/competitor_review_2026-10-11.md. Found and fixed a metric bug (idea_040: stereo must be stripped before tautomer canonicalization) — **rebuild exp_004's canonical-key cache before reusing it.** The 10-11 exp_004 re-run did not do this: cell 04 resumed the existing parquet and recomputed 0 structures. Needs exp_004 v3 (stamped cell 00, cache invalidated on metric change). New ideas idea_041–049. Two open questions for J: (a) ~~exempt competition data in §5?~~ **J, 2026-10-11: yes, rules.md §5 now says so** (see Decisions). (b) unpark COCONUT (now verified CC0) for the C2 candidate pool?
 12. **exp_004 v3 (2026-10-11):** `notebooks/exp_004_cv-harness_v3.ipynb` rebuilds the canonical-key cache with the stereo fix. Stamped cell 00, and the cache now carries a key-function fingerprint (`canonical_keys.meta.json`) so it rebuilds itself whenever the metric's canonicalization or RDKit changes. **Next:** J runs it at tier=Best on Colab (~19 min, 8 CPUs), re-uploads `canonical_keys.parquet` + `.meta.json` to the `casmi26-exp004-keys` Kaggle Dataset, then re-scores exp_002/008/012 on the new keys.
+
+- **NEW (2026-10-11):** Run exp_014 first after confirming the exp_004 v3 canonical cache; then run exp_015. Both must report C1/C2/C3/all and candidate recall. C3 is unreachable under the train-only pool by construction; log the limitation. Use executed results before adding experiments.csv entries.
 
 ## 10. Reading list
 MassSpecGym (NeurIPS'24) · DreaMS (Nat Biotech'25) · MIST + MIST-CF (Goldman'23) · DiffMS (Bohde'25) · FlowMS'26 · MARLIN'26 · MS-BART'25 · MSAnchor (AAAI'26) · FRIGID'26 · ICEBERG/SCARF (forward simulation rerank) · spectral entropy (Li, Nat Methods'21) · survey: "De Novo Structure Prediction from Tandem MS" (2026) · Spec2Vec / MS2DeepScore

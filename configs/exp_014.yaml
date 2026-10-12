@@ -1,0 +1,10 @@
+exp_id: exp_014
+seed: 42
+runs_on: colab
+tier: Best
+idea: idea_041
+upstream: exp_004
+candidate_pool: train_only
+analogs_da: 200
+score: modified_cosine_cubed_times_morgan_tanimoto
+validation: novelty_C1_C2_C3
