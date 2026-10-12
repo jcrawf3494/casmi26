@@ -1,7 +1,7 @@
 exp_id: exp_014
 seed: 42
 runs_on: colab
-tier: Best
+tier: Best            # matches CONFIG["tier"] in the notebook
 idea: idea_041
 upstream: exp_004
 candidate_pool: train_only

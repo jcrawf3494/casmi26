@@ -9,6 +9,7 @@ def test_formula_mass():
     assert abs(an.formula_mass('C2H6O')-46.0418648)<0.0001
     assert np.isnan(an.formula_mass('??'))
     assert abs(an.neutral_mass(47.049141,'[M+H]+',{'[M+H]+':(1.007276,1)})-46.041865)<1e-4
+    assert np.isnan(an.neutral_mass(47.049141,'[M+X]+',{'[M+H]+':(1.007276,1)}))
 
 def test_representative_instrument_and_richness():
     d=pd.DataFrame({'ckey':['a','a','a','b'], 'instrument_type':['Orbitrap','timsTOF','timsTOF','QTOF'],
@@ -37,6 +38,15 @@ def test_fingerprint_cross_entropy_and_decoys():
     assert logits.shape==(2,2) and torch.allclose(logits.mean(1),torch.zeros(2))
     model=fp.torch_model(8,4,16,0.)
     assert model(torch.ones((2,8))).shape==(2,4)
+
+def test_mass_array_fallback_is_neutral():
+    shifts={'[M+H]+':(1.007276,1)}
+    d=pd.DataFrame({'molecular_formula':['C2H6O',None],'precursor_mz':[47.049141,47.049141],
+                    'adduct':['[M+H]+','[M+H]+']})
+    m,n_formula=an.mass_array(d,shifts)
+    assert n_formula==1 and abs(m[0]-m[1])<1e-4          # fallback lands in the same ppm window
+    raw,_=an.mass_array(d)
+    assert abs(raw[1]-m[1])>1.0                          # without shifts it is a proton off
 
 def test_c3_pool_exclusion():
     t=pd.DataFrame({'ckey':['c1','c2','c3'],'normalized_smiles':['CCO','CCN','CCC'],
