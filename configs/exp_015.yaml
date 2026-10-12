@@ -1,0 +1,14 @@
+exp_id: exp_015
+seed: 42
+runs_on: colab
+tier: Best
+idea: idea_042
+upstream: exp_004
+candidate_pool: train_only
+training: softmax_cross_entropy
+n_decoys: 63
+mass_ppm: 10
+checkpoint: validation_best
+validation_selection_fold: 0
+final_report_fold: 1
+precision: fp32
