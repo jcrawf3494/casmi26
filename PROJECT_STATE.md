@@ -48,7 +48,7 @@ Layered ensemble, fused per molecule, always fill 25 slots, dedupe by InChIKey14
 | exp_001 | 2026-10-04 | Combined EDA (sanity, library heterogeneity, instrument gap) | n/a (EDA) | — | SUPPORTED: large per-library heterogeneity + instrument gap. Clean arrays; `ppm` field garbage in aggregator libs; CE missing 40–100% in several libs; same-compound cross-instrument cosine 0.127 (naive — re-measure w/ modified cosine, idea_021); candidates/±10ppm median 445; top-64 peaks=97.8% intensity; test 79% [M+H]+; test mass 246–439 Da. See executed_experiments/exp_001/results.md |
 
 | exp_014 | ran 2026-10-12 | idea_041: train-only mass-shifted analog propagation, `score(c) = max_a sim(a)^3 × Tanimoto(c,a)` within ±200 Da (ideas 043/044) | C1 0.6942 (n=36) / **C2 0.5444** / C3 0.0000 / all 0.2893 | — | **SUPPORTED** (49.6 min, A100 80GB, tier=Best): C2 gain **+0.3018** over mass-only 0.2426 vs a +0.020 bar, C2 candidate recall **0.982** vs the 0.25 gate, on 495 C2 molecules. The mechanism is real — a C2 molecule with no spectrum of its own is reachable through a mass-shifted analog. **The absolute level is not transferable:** the train-only pool is 246,763 structures, ~4 per ±10 ppm window (the blind 0.2426 measures exactly that), where a PubChem/COCONUT pool puts thousands. **No LB prediction from this run.** C1 n=36 too small to quote; C3 0.0000 by construction (pool is C1∪C2 keys only), so `all` is dominated by 487 unreachable molecules. 2,505,977 spectra / 274,186 keys; same 33,631-spectra upstream loss as exp_010. matchms 0.33.1, stamp cc5610978193, key fp 2979db353f27. See executed_experiments/exp_014/results.md |
-| exp_015 | built 2026-10-11 | idea_042: two-view fp32 fingerprint ranker, 63 in-window decoys | not run | — | BUILT, NOT RUN; selection on fold 0, held-out evaluation on fold 1; C2 +0.020 bar; Colab A100. Replaces no-go exp_013. |
+| exp_015 | ran 2026-10-13 | idea_042: two-view spectrum → fingerprint ranker (single + merged views, centred raw logit dot, same-window decoys), train-only pool | C1 0.7932 (n=44, seen structures) / **C2 0.7387** / C3 0.0000 / all 0.4018 | — | **SUPPORTED** (41.6 min, A100 80GB, tier=Best): C2 gain **+0.4797** over mass-only 0.2590 vs a +0.020 bar, recall 0.9865 vs the 0.25 gate, 296 C2 molecules vs the 30 minimum. **Beats exp_014 on the same pool and metric — 0.7387 vs 0.5444 at matched blind baselines (0.2590 vs 0.2426) — so the learned ranker is provisionally the Layer B channel over analog propagation.** Fold hygiene is right: selected on fold 0, reported on disjoint fold 1, and the report number sits below both views' selection bests (0.7741/0.8264). **Two caveats that bound it:** the absolute level is a sparse-pool property (blind 0.2590 ⇒ ~3.9 candidates per ±10 ppm window over 246,763 structures, so no LB number follows), and **the pre-registered 63 decoys did not happen** — `make_decoys` resamples with replacement when the window is smaller than `n_decoys`, so the typical slate was ~3 distinct negatives repeated ~21 times, which means this is NOT evidence of surviving a dense pool (idea_050). C1 0.7932 is a seen-structure number; C3 0.0000 by construction. Header runtime estimate was ~4x pessimistic (2–5 h est vs 41.6 min actual). See executed_experiments/exp_015/results.md |
 
 ## 6. Decisions log
 - 2026-09-30: Layered ensemble architecture (A/B/C + fusion). Dedupe by InChIKey14; always 25 slots.
@@ -125,6 +125,16 @@ Layered ensemble, fused per molecule, always fill 25 slots, dedupe by InChIKey14
      the fingerprint sidecar, and exp_004 v3 proved the keys are numerically identical, so the
      attached version is already correct. The re-upload matters only for the notebooks that assert
      on `canonical_keys.meta.json` (exp_014/exp_015 do).
+  1b. **Layer B now has a leading channel: the learned ranker (exp_015), not analog propagation
+     (exp_014).** On the same train-only pool and the same metric, C2 0.7387 vs 0.5444 with matched
+     blind baselines (0.2590 vs 0.2426) — +0.1943 for learning over propagation. Provisional, because
+     the two ran on different molecule samples (296 vs 495) and neither has met a realistic candidate
+     pool. **The measurement that actually decides it** is idea_051: re-score both on one shared query
+     set and one shared pool, at the current size AND at a synthetically densified pool, since the
+     degradation slope is what predicts the LB and it needs no external data (so it is not blocked by
+     J's COCONUT hold). Before any pool-scaling claim, idea_050 must land: exp_015's decoy sampler
+     resamples with replacement when a ±10 ppm window holds fewer than 63 structures, so it trained at
+     ~3 distinct negatives, not 63 — the run says nothing about dense-pool robustness either way.
   2b. **Runtime risk on that submission, unmeasured.** In exp_010 entropy cost ~5.7x cosine greedy
      per pair (149 s vs 26 s over the same 240 molecules) and ppm 20 roughly doubles the candidate
      window, against a sub-1011-1 run of 13.3 min on 1,213 spectra. The arithmetic lands around
