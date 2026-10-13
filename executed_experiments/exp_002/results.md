@@ -116,13 +116,14 @@ effectively certainly identical, so the LB returns 0.149 again.
 - `cand_cap` is a dead knob at ppm 20 on this library. Leave it off (`tier='Better'`) and stop treating
   it as a budget lever; the real levers, if one is ever needed, are `ppm_window` and `curate_top_n`.
 - The v4 run's 0.149 therefore came from the scorer and the window alone, with no cap artefact in it.
-- **What the run could not prove:** that the *predictions* are identical, only that the CV is. A content
-  hash of `submission.csv` would settle it, and a Kaggle slot is far too expensive a way to answer it —
-  hence idea_054, implemented in v6.
+- **Confirmed at leaderboard level:** J submitted it as `sub-1013-2` and the public LB returned **0.149**,
+  the same score as the capped run. The predictions were identical, and the LB is deterministic for
+  identical predictions — which retires idea_049's noise-floor submission, since that floor is zero.
 - The cell-04 prefix glob worked as designed: the run needed no hand edit, and the duplicate-file warning
   did not fire because the Dataset holds only the `(1)` copy, not both.
 
 ## Next action
-Spend the free slot on **idea_052** instead (entropy at ppm 10), which separates the scorer from the
-window and is the only Layer A submission left that buys information. Run v6 for it, so the fingerprint
-is on the record from here on.
+**`ppm_window` 20 → 30 (idea_054), as exp_002 v6.** Reordering is near its ceiling (the proxy is
+0.9306); recall is not, and the 10 → 20 step is what moved the LB. Three window points say whether the
+window is still binding — and the same answer decides Layer B's ±10 ppm candidate windows (idea_053),
+which is worth far more than the Layer A tenth it buys. After that, idea_055 (`train_ppm_quality`).

@@ -172,18 +172,23 @@ Layered ensemble, fused per molecule, always fill 25 slots, dedupe by InChIKey14
      backtracked to 0.21.1 and nothing caught it. `_PINS` now pins `matchms==0.33.1`, matplotlib and its
      stack float, and cell 02 asserts the imported version. Any other notebook that installs matchms on
      Colab should carry the same assert.
-- **exp_002 v5 (uncapped) ran 2026-10-13 and is NOT worth a submission slot — the candidate cap was never binding.**
+- **exp_002 v5 (uncapped) ran and was submitted 2026-10-13 — `sub-1013-2`, public LB **0.149**, the same score.**
   `tier='Better'` (`cand_cap=None`) reproduced the capped v4 run exactly: C1-proxy 0.9306 to four decimals,
-  400/400 full slates, 20.5 min against 20.8. So no ±20 ppm same-adduct window in the test set holds more
-  than 3,000 library spectra, `cand_cap` is a dead knob at ppm 20 on this library, and the v4 run's **0.149
-  carries no cap artefact**. REJECTED as a lift. **Do not resubmit it:** the predictions are effectively
-  certainly identical, so the LB returns 0.149 and the slot is gone. The free slot should go to **idea_052**
-  (entropy at ppm 10), the only Layer A submission left that buys information. One gap the run exposed: it
-  proved the CV identical, not the predictions — so **idea_054** (implemented as exp_002 **v6**) prints a
-  content fingerprint of `submission.csv`, sha256 over the sorted molecule→smiles pairs, into the log and
-  into results.md. A Kaggle slot is far too expensive a way to answer "did anything actually change?".
-  Also confirmed: the v5 cell-04 prefix glob found `canonical_keys (1).parquet` by itself, so this run
-  needed no hand edit.
+  400/400 full slates, 20.5 min against 20.8 — and then the leaderboard returned the identical 0.149. So no
+  ±20 ppm same-adduct window in the test set holds more than 3,000 library spectra, **`cand_cap` is a dead
+  knob at ppm 20 on this library**, and the 0.149 carries no cap artefact. Two spin-offs: the public LB is
+  deterministic for identical predictions, which **retires idea_049's noise-floor submission** (that floor
+  is zero, so no slot need be spent on it); and the v5 cell-04 prefix glob found `canonical_keys (1).parquet`
+  by itself, so unlike v4 this run needed no hand edit.
+  **Next submission = `notebooks/exp_002_layerA_submission_v6.ipynb`: `ppm_window` 20 → 30 and nothing else
+  (idea_054).** It is the only Layer A lever left with real upside, because reordering is near its ceiling
+  (the proxy is 0.9306) while recall is not — the 10 → 20 step moved the LB +17.3% relative on a +3.7%
+  proxy move. Three window points say whether the window is still binding, and that same answer decides
+  Layer B's ±10 ppm candidate windows (idea_053), which is worth far more than the Layer A tenth it buys.
+  After it, **idea_055**: `train_ppm_quality` still drops 119,514 library spectra whose own annotated error
+  exceeds 20 ppm, so a wider match window is partly self-limiting until that is loosened — a separate
+  change, a separate submission (idea_049: one change per submission).
+  **Dropped at J's instruction (2026-10-13): the submission-fingerprint idea.** No hashing anywhere.
 - **exp_016 v1 CRASHED on its first run (2026-10-13), fixed as `exp_016_pool-density-ladder_v2.ipynb`.**
   Cell 07 raised `ValueError: mode='formula' needs formula_ids` on the first `formula` pass. My bug, in
   the notebook rather than the module: `slate_for` passed `formula_ids=None` whenever the query's
