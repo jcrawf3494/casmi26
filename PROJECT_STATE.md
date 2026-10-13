@@ -49,6 +49,7 @@ Layered ensemble, fused per molecule, always fill 25 slots, dedupe by InChIKey14
 
 | exp_014 | ran 2026-10-12 | idea_041: train-only mass-shifted analog propagation, `score(c) = max_a sim(a)^3 × Tanimoto(c,a)` within ±200 Da (ideas 043/044) | C1 0.6942 (n=36) / **C2 0.5444** / C3 0.0000 / all 0.2893 | — | **SUPPORTED** (49.6 min, A100 80GB, tier=Best): C2 gain **+0.3018** over mass-only 0.2426 vs a +0.020 bar, C2 candidate recall **0.982** vs the 0.25 gate, on 495 C2 molecules. The mechanism is real — a C2 molecule with no spectrum of its own is reachable through a mass-shifted analog. **The absolute level is not transferable:** the train-only pool is 246,763 structures, ~4 per ±10 ppm window (the blind 0.2426 measures exactly that), where a PubChem/COCONUT pool puts thousands. **No LB prediction from this run.** C1 n=36 too small to quote; C3 0.0000 by construction (pool is C1∪C2 keys only), so `all` is dominated by 487 unreachable molecules. 2,505,977 spectra / 274,186 keys; same 33,631-spectra upstream loss as exp_010. matchms 0.33.1, stamp cc5610978193, key fp 2979db353f27. See executed_experiments/exp_014/results.md |
 | exp_015 | ran 2026-10-13 | idea_042: two-view spectrum → fingerprint ranker (single + merged views, centred raw logit dot, same-window decoys), train-only pool | C1 0.7932 (n=44, seen structures) / **C2 0.7387** / C3 0.0000 / all 0.4018 | — | **SUPPORTED** (41.6 min, A100 80GB, tier=Best): C2 gain **+0.4797** over mass-only 0.2590 vs a +0.020 bar, recall 0.9865 vs the 0.25 gate, 296 C2 molecules vs the 30 minimum. **Beats exp_014 on the same pool and metric — 0.7387 vs 0.5444 at matched blind baselines (0.2590 vs 0.2426) — so the learned ranker is provisionally the Layer B channel over analog propagation.** Fold hygiene is right: selected on fold 0, reported on disjoint fold 1, and the report number sits below both views' selection bests (0.7741/0.8264). **Two caveats that bound it:** the absolute level is a sparse-pool property (blind 0.2590 ⇒ ~3.9 candidates per ±10 ppm window over 246,763 structures, so no LB number follows), and **the pre-registered 63 decoys did not happen** — `make_decoys` resamples with replacement when the window is smaller than `n_decoys`, so the typical slate was ~3 distinct negatives repeated ~21 times, which means this is NOT evidence of surviving a dense pool (idea_050). C1 0.7932 is a seen-structure number; C3 0.0000 by construction. Header runtime estimate was ~4x pessimistic (2–5 h est vs 41.6 min actual). See executed_experiments/exp_015/results.md |
+| exp_016 | ran 2026-10-13 | idea_051: pool-density ladder — exp_014 analog propagation vs exp_015 learned ranker vs spectrum-blind mass, on ONE shared fold-1 query set and ONE shared slate per (mode,K), grown from the natural ±10 ppm window to 1,024 structures, no fallback filler for anyone | **SUPPORTED — the ranker is the Layer B channel.** C2 ranker−analog: +0.0967 at mass K=1024, +0.1271 at formula K=64 (largest usable rungs), tie band ±0.010, 292 C2 queries. 45.0 min on an A100. |
 
 ## 6. Decisions log
 - 2026-09-30: Layered ensemble architecture (A/B/C + fusion). Dedupe by InChIKey14; always 25 slots.
@@ -63,6 +64,7 @@ Layered ensemble, fused per molecule, always fill 25 slots, dedupe by InChIKey14
 
 - 2026-10-11: exp_014 and exp_015 authored with competition-only candidates; no competitor artifacts and no external candidate database. Exp_014 prioritized, with exp_004 v3 metric-key cache a prerequisite. Outcomes await Colab execution; do not populate experiments.csv until review (rules.md §3.4).
 - **2026-10-13 — the Author field is always `J`.** Never `Claude`, `OpenAI`, or `<model> (for J review)`, in a notebook header, a byline, or a results.md author line: the notebooks are J's work and an agent that writes one is a tool J used, not the author. Agent authorship stays in the commit trailer and the PR. Written into rules.md §1.1, CLAUDE.md, the `notebook-authoring` skill and `exp_template.ipynb`. Old notebooks are left alone at J's instruction; `exp_016` was corrected because it has not run yet.
+- **2026-10-13 — Layer B is the learned ranker (exp_015's architecture), decided by exp_016.** It beats analog propagation on C2 at every slate size in both fill modes, by +0.0967 (mass K=1024) and +0.1271 (formula K=64) at the largest usable rungs against a pre-registered ±0.010 tie band, and degrades more slowly at matched range. Analog propagation is not dead: it overtakes the ranker on C1 from mass K=16 up, because an in-library structure gives it a near-identical reference spectrum — that is a fusion routing signal (idea_056), not a channel choice.
 
 ## 7. Licensing register (commercial use + redistribution REQUIRED; NIST BANNED — incl. weights trained on NIST)
 | Asset | Type | License | Verified? | Link/notes |
@@ -172,6 +174,37 @@ Layered ensemble, fused per molecule, always fill 25 slots, dedupe by InChIKey14
      backtracked to 0.21.1 and nothing caught it. `_PINS` now pins `matchms==0.33.1`, matplotlib and its
      stack float, and cell 02 asserts the imported version. Any other notebook that installs matchms on
      Colab should carry the same assert.
+- **REVIEWED 2026-10-13 — exp_016 ran (A100, 45.0 min) and SUPPORTED the ranker. Layer B's channel is decided.**
+  One shared fold-1 query set (292 C2, recall 0.9555 at ±10 ppm) and one shared slate per (mode, K); no method
+  got fallback filler. C2 MRR@25, ranker / analog / blind — mass: K4 0.9278/0.8856/0.7440, K64
+  0.6984/0.5761/0.2738, K1024 **0.3780/0.2813/0.2476**; formula: K4 0.9346/0.8921/0.7489, K64
+  **0.7635/0.6365/0.2836**. The ranker wins at every rung in both modes (+0.0967 mass K1024, +0.1271 formula
+  K64, tie band ±0.010) and its matched-range slope is gentler (−0.0574 vs −0.0774 per doubling mass, −0.0428
+  vs −0.0639 formula). What changed in the plan:
+  1. **Build Layer B on the ranker.** Stop weighing exp_014 as the primary channel.
+  2. **But the slope says ranking alone cannot carry a dense pool (idea_057).** The ranker loses ~0.069 C2 per
+     doubling in mass mode; a PubChem ±10 ppm window is 1–2 orders of magnitude past K=1024, which puts C2
+     near 0.1 whatever the ranker is. Every halving of the slate is worth ~0.07 C2 — the same order as the
+     ranker's entire advantage over analog. **Candidate-set reduction (formula inference from the spectrum,
+     retrieval filters, adduct/RDBE constraints) is now the highest-leverage Layer B direction.**
+  3. **Analog propagation becomes a routing input, not a dead end (idea_056):** it overtakes the ranker on C1
+     from mass K=16 up (0.4346 vs 0.2229 at K=1024), because an in-library structure hands it a near-identical
+     reference spectrum (median best analog similarity 0.946). C1 n=44, so this is a hypothesis for fusion.
+  4. **CORRECTION, and it propagated through this file:** the ±10 ppm train-pool window holds **~43 structures
+     for a C2 query (median)**, not the ~4 repeatedly cited. The "~4" was 1/0.2590 read off exp_015's blind
+     baseline — a mean reciprocal rank, not a candidate count. So **idea_050 was overstated**: exp_015's
+     63-draw decoy slate held ~35 distinct negatives, not ~3. The sampling-with-replacement defect is real,
+     the severity was not.
+  5. **The train pool cannot support a dense-isomer experiment:** max 423 isomers per formula, median 1, none
+     with ≥1024. Formula-mode slates plateau at ~44, which is why formula's usable K is 64. Real density can
+     only come from an external DB — **idea_006 is the only way to get the absolute level**, and this run does
+     not substitute for it.
+  6. Internal-validity notes for reading the table: `blind` plateaus at ~0.25 by construction (its top-25 is
+     the 25 nearest-mass candidates, which stop changing once the slate contains them), and mass mode turned
+     out *harder* than formula mode at every matched rung — the opposite of the bracketing the notebook header
+     claimed, because formula fill runs out while mass fill keeps packing a narrow mass neighbourhood.
+  7. Cost facts for future planning: 1.63 s/query of shared evidence (my estimate was ~10 s), 45 min total
+     against a 1.5–3 h estimate, and exp_014's `screen.npz` was reused rather than rebuilt.
 - **exp_002 v5 (uncapped) ran and was submitted 2026-10-13 — `sub-1013-2`, public LB **0.149**, the same score.**
   `tier='Better'` (`cand_cap=None`) reproduced the capped v4 run exactly: C1-proxy 0.9306 to four decimals,
   400/400 full slates, 20.5 min against 20.8 — and then the leaderboard returned the identical 0.149. So no
