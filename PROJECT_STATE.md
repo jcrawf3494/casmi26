@@ -115,8 +115,25 @@ Layered ensemble, fused per molecule, always fill 25 slots, dedupe by InChIKey14
      not required for the next submission. Do not spend an A100 hour or a Dataset slot on it.
   2. **Next submission = exp_002 carrying exp_010's winning config**, one change only (idea_049):
      `{similarity: entropy, top_n: 128, floor: 0.0, sqrt_transform: False, fusion: max, same_adduct: True, ppm_window: 20}`.
-     Blocked on re-uploading `canonical_keys.parquet` + `canonical_keys.meta.json` to the
-     `casmi26-exp004-keys` Kaggle Dataset (item 12 above).
+     **BUILT 2026-10-13 (PR pending), not yet run.** `layer_a.LibraryIndex` was hard-wired to the
+     binned cosine, so this needed a shared-code change, not a CONFIG edit: the index now takes
+     `similarity` ('cosine' | 'entropy'), curation and a fragment tolerance, with the cosine path
+     unchanged by default and its own curated-peak LRU for the entropy path. exp_002's CONFIG moved
+     to the winner; `fusion: max` and `same_adduct: True` were already what sub-1011-1 ran, so only
+     the scorer and the window changed. **Correction to an earlier note: exp_002 does NOT need the
+     re-uploaded key Dataset.** Its cell 04 finds `canonical_keys.parquet` by glob and never checks
+     the fingerprint sidecar, and exp_004 v3 proved the keys are numerically identical, so the
+     attached version is already correct. The re-upload matters only for the notebooks that assert
+     on `canonical_keys.meta.json` (exp_014/exp_015 do).
+  2b. **Runtime risk on that submission, unmeasured.** In exp_010 entropy cost ~5.7x cosine greedy
+     per pair (149 s vs 26 s over the same 240 molecules) and ppm 20 roughly doubles the candidate
+     window, against a sub-1011-1 run of 13.3 min on 1,213 spectra. The arithmetic lands around
+     2-3 h projected on the full ~1,500, inside the 9 h limit but with less margin than before, and
+     nobody has measured it on Kaggle. exp_002 cell 06 now carries an **early budget probe**: it
+     times the first 50 spectra, projects to the full hidden test, and raises with the cheapest
+     levers (cand_cap, ppm back to 10, top_n 64, similarity='cosine') rather than letting the run
+     be killed at the 9 h wall with no `submission.csv` written. The cell-10 extrapolation only
+     spoke after the loop, which is no use when the loop is what overruns.
   3. **exp_015 is next on the A100** (two-view fingerprint ranker; selection fold 0, report fold 1 on
      300 molecules per class). exp_014 freed that GPU.
   4. **exp_014 predicts no LB number and must not be used to.** Its C2 0.5444 rides on a 246k train-only
