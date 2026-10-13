@@ -1,0 +1,23 @@
+exp_id: exp_016
+seed: 42
+runs_on: colab
+tier: Best
+idea: idea_051
+upstream: [exp_004, exp_014, exp_015]
+report_fold: 1
+selection_fold: 0
+queries_per_class: {C1: 300, C2: 300, C3: 50}
+spectra_per_query: 4
+candidate_pool: train_only
+ladder_ks: [4, 16, 64, 256, 1024]
+ladder_modes: [mass, formula]
+ladder_methods: [blind, analog, ranker]
+fallback_filler: none
+decision_class: C2
+tie_band: 0.010
+min_c2_queries: 100
+min_fill: 0.8
+min_full_queries: 50
+analog: {n_analogs: 200, sim_power: 3.0, screen_k: 500, mz_tolerance: 0.02, analog_da: 200.0}
+ranker: {checkpoints: [exp_015/single_best.ckpt, exp_015/merged_best.ckpt], n_bins: 2400, bin_da: 0.5}
+mass_ppm: 10

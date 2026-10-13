@@ -171,6 +171,24 @@ Layered ensemble, fused per molecule, always fill 25 slots, dedupe by InChIKey14
      backtracked to 0.21.1 and nothing caught it. `_PINS` now pins `matchms==0.33.1`, matplotlib and its
      stack float, and cell 02 asserts the imported version. Any other notebook that installs matchms on
      Colab should carry the same assert.
+- **BUILT 2026-10-13 (PR pending, not yet run) — `notebooks/exp_016_pool-density-ladder.ipynb` executes idea_051.**
+  The head-to-head exp_014 (analog propagation, C2 0.5444) vs exp_015 (learned ranker, 0.7387) was run on
+  different molecule samples and different blind baselines, so it is indicative, not controlled. exp_016
+  scores both — plus a spectrum-blind mass baseline — on ONE fold-1 query set and ONE candidate slate per
+  (mode, K), grown from the natural ±10 ppm window (~4 structures) to 1,024 in two modes: `mass` (nearest
+  neutral mass, optimistic, decoys stay mass-separable) and `formula` (true isomers only, pessimistic).
+  **The measured quantity is the slope, not the score** — no number from it is an LB prediction, since every
+  candidate still comes from the train-only pool and C3 recall is 0 by construction.
+  Pre-registered: ranker wins both modes at the largest usable K by more than ±0.010 ⇒ SUPPORTED (build the
+  ranker); analog wins both ⇒ REJECTED; both inside the band ⇒ TIE, resolved to the ranker on inference cost;
+  modes disagreeing ⇒ INCONCLUSIVE. Fairness: identical slate per rung, **no fallback filler for anyone**
+  (exp_014 and exp_015 both padded to 25 in their own runs), identical tie-breaks, and the report fold is
+  disjoint from exp_015's fold-0 checkpoint selection. Slates are never padded or sampled with replacement —
+  that defect is exactly idea_050 — so rungs the pool cannot fill are reported at their real size and
+  excluded from the decision. Costs one pass of exact modified cosine (~2.5 s/spectrum) and one pass of
+  ranker forwards, reused by all 10 rungs, so it is ~2–4h on an L4/A100 **High-RAM** (two fingerprint
+  representations of 246k structures). New shared code: `src/casmi/ladder.py` (+9 tests). Requires
+  `ckpts/exp_015/{single,merged}_best.ckpt` on Drive and reuses `ckpts/exp_014/screen.npz` read-only.
 - **NEW (2026-10-11):** Run exp_014 first after confirming the exp_004 v3 canonical cache; then run exp_015. Both must report C1/C2/C3/all and candidate recall. C3 is unreachable under the train-only pool by construction; log the limitation. Use executed results before adding experiments.csv entries.
 
 ## 10. Reading list
