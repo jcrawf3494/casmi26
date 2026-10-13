@@ -172,6 +172,19 @@ Layered ensemble, fused per molecule, always fill 25 slots, dedupe by InChIKey14
      backtracked to 0.21.1 and nothing caught it. `_PINS` now pins `matchms==0.33.1`, matplotlib and its
      stack float, and cell 02 asserts the imported version. Any other notebook that installs matchms on
      Colab should carry the same assert.
+- **exp_016 v1 CRASHED on its first run (2026-10-13), fixed as `exp_016_pool-density-ladder_v2.ipynb`.**
+  Cell 07 raised `ValueError: mode='formula' needs formula_ids` on the first `formula` pass. My bug, in
+  the notebook rather than the module: `slate_for` passed `formula_ids=None` whenever the query's
+  formula was missing from the pool's isomer index, and `ladder.densify` rejects `None` as a forgotten
+  argument. But a formula the pool knows no isomers for is a real property of the pool — every C3
+  query is absent from the pool entirely, and a train row can carry a missing or differently spelled
+  formula — so v2 passes an empty array for those queries and `formula` mode gives them a window-only
+  slate, whose real size is recorded and whose rung the cell-08 usable-K gate drops from the decision.
+  `src/casmi/ladder.py` is deliberately untouched: its `None` guard still catches a real caller error
+  (there is now a test pinning that an EXPLICIT empty array is legal), and not changing the stamp means
+  cell 06's shared evidence on Drive still resumes, so the re-run skips the expensive modified-cosine
+  pass. Reminder from this: the mass pass runs first, so a `formula`-only defect survives any smoke test
+  that stops after one mode.
 - **SCORED 2026-10-13 — sub-1013-1: public LB 0.149 (exp_002 v4, Layer A with exp_010's winner), up from 0.127.**
   Reviewed SUPPORTED. C1-proxy CV 0.9306 (150 np-examples molecules), 20.8 min on Kaggle CPU of a 9 h budget,
   400/400 rows with all 25 slots, internet off. **The interesting part is the mismatch:** the LB rose +17.3%
