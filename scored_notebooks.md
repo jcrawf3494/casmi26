@@ -9,10 +9,18 @@
 |---------|------|-------|--------|-------------------|--------------------------|-----------------|--------------|-----------|------------|-------------|-------|
 | sub-0000-0 | — | (template row) | exp_000 | exp_000_slug__YYYYMMDD-HHMM.ipynb | casmi26-weights-v1; casmi26-candidates-v1 | –/–/–/– | 0.00 | | | | |
 | sub-1011-1 | 10-11 | Layer A library match (binned cosine) | exp_002 | exp_002_layerA_submission_v3__20261011-0358.ipynb | casmi26-wheels; casmi26-exp004-keys (versions not recorded) | 0.898/0/0/– | 0.25 (0.10–0.40) | 0.127 | | | idea_002 probe: implies ~14–16% of hidden molecules are in-library |
+| sub-1013-1 | 10-13 | Layer A library match (entropy, ppm 20) | exp_002 | exp_002_layerA_submission_v4__20261013-0207.ipynb | casmi26-wheels; casmi26-exp004-keys (versions not recorded) | 0.9306/0/0/– | — (not written before submitting) | 0.149 | | | exp_010's winner adopted; tier=Good so candidates were capped at 3,000/spectrum |
 
 ## Calibration log (update after each score returns)
 Track the CV↔LB relationship so final picks can be made on CV with confidence:
 - sub-1011-1 (exp_002, library match only): predicted 0.25, got 0.127. The C1-proxy CV (0.898) is not the problem; the hidden test is only ~14–16% in-library, so ~85% of the score must come from C2/C3.
+- sub-1013-1 (exp_002 v4, entropy similarity at ppm 20): **0.149**, up +0.022 from sub-1011-1's 0.127.
+  No predicted LB was written before submitting — a rules §7 miss on my side, and the one number that would
+  have told us whether the C1 proxy is trustworthy at this scale. What we can still say: the C1 proxy rose
+  +3.7% relative (0.8976 → 0.9306) while the LB rose +17.3%, so the proxy UNDER-predicts a change that adds
+  retrieval (the ppm 10 → 20 widening) and would have been roughly right about the reordering part alone.
+  Implied hidden in-library share 16.0% (0.149/0.9306), consistent with the 14–16% from sub-1011-1.
+  Noise floor still unmeasured (idea_049): a repeated identical submission is the only way to size it.
 - (more after ~5 scored submissions) — note the average gap and direction
   (e.g., "LB runs ~0.03 below CV-all, stable" or "gap grows when C1 share is high").
 

@@ -36,3 +36,48 @@ If J chooses to submit: this is the idea_002 library-only LB probe. **Predicted 
 Submitted as `sub-1011-1`: **public LB 0.127** (predicted 0.25, range 0.10–0.40). With C1 recovery 0.78–0.90 and C2/C3 ≈ 0,
 this implies only **~14–16% of hidden molecules are in the library**. Layer A is close to its LB ceiling; the gap to the
 leaderboard top (0.484) has to come from C2/C3 (Layers B and C).
+
+
+---
+
+# v4 run (2026-10-13) — entropy similarity at ppm 20 · **public LB 0.149**
+
+- notebook: `exp_002_layerA_submission_v4__20261013-0207.ipynb` (archived verbatim) · casmi stamp `f905d04c2640`
+- date/time: 2026-10-13 02:07 · elapsed: 20.8 min · Kaggle CPU, internet off · tier=`Good` (cand_cap 3000)
+- source: `notebooks/exp_002_layerA_submission_v4.ipynb` with **one hand edit by J** — cell 04's glob changed to
+  `canonical_keys (1).parquet` to match the duplicate file in the `casmi26-exp004-keys` Dataset. No other diff.
+- eligibility: competition data only (OK). rdkit 2026.03.3 from `casmi26-wheels`; no matchms (entropy needs none).
+
+## Hypothesis
+Adopting exp_010's winner (`similarity=entropy, top_n=128, ppm_window=20`) raises the Layer A leaderboard
+score above sub-1011-1's 0.127. The decision it drives: whether Layer A tuning is worth more submissions.
+
+## Key numbers (as printed)
+- cell 03: pypi.org unreachable · metric self-test OK
+- cell 04: library 2,420,094 spectra after |ppm|≤20 · key cache 275,810 · 1,693 structures canonicalized on the fly
+- cell 06: 0.61 s/spectrum (budget probe) · 400/400 molecules with ≥1 library hit · 787.6 s
+- cell 07: **C1-proxy MRR@25 = 0.9306** (150 np-examples molecules, own library held out) · C2 = C3 = 0 by construction
+- cell 09: `validate()` passed · 400/400 rows with all 25 slots
+- cell 10: 20.8 min on 1,213 spectra → projected 0.43 h on ~1,500 (target 6 h, limit 9 h)
+- **Kaggle public LB: 0.149** (sub-1013-1), vs 0.127 for v3's cosine at ppm 10
+
+## Verdict — SUPPORTED
++0.022 LB on one change set, and the first LB movement since the baseline. The config stands.
+
+## What the numbers say beyond the verdict (one line each)
+- The LB moved **+17.3% relative** while the C1 proxy moved only **+3.7%** (0.8976 → 0.9306). A reordering gain cannot
+  do that: the extra lift has to be **retrieval**, i.e. ppm 10 → 20 pulling in hidden molecules whose precursor error
+  exceeds 10 ppm. exp_010 measured retrieval@25 = 0.9792 for all 14 configs, so its dev molecules could not see this.
+- Implied hidden in-library share: 0.149/0.9306 = **16.0%** (v3: 0.127/0.8976 = 14.1%). Still ~85% C2/C3.
+- The two knobs changed together (scorer **and** window), so the split between them is unmeasured — see idea_052.
+- **Every Layer B window in the repo is ±10 ppm** (exp_014, exp_015, exp_016 `candidate_ppm=10`). If the hidden test
+  needs 20 ppm, those windows are dropping true answers before any ranker sees them — see idea_053.
+- Entropy cost 0.61 s/spectrum against v3's cosine 0.66 s/spectrum: the "entropy is ~5.7x cosine greedy per pair"
+  worry from exp_010 does not show up here, so the cell-06 budget probe never fired. Good to know for tier planning.
+- tier=`Good` capped candidates at 3,000 nearest-precursor spectra per test spectrum and the run used 20.8 min of a
+  9 h budget, so the cap bought headroom we did not need. v5 defaults to `Better` (no cap).
+
+## Next action
+Submit `notebooks/exp_002_layerA_submission_v5.ipynb` (uncapped, same scorer) as the cheapest remaining Layer A probe,
+then idea_052's one-knob ablation if a slot is free. Layer A is near its ceiling either way: ~84% of the hidden test is
+not in the library, so the leaderboard gap stays a Layer B/C problem.

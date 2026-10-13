@@ -171,6 +171,23 @@ Layered ensemble, fused per molecule, always fill 25 slots, dedupe by InChIKey14
      backtracked to 0.21.1 and nothing caught it. `_PINS` now pins `matchms==0.33.1`, matplotlib and its
      stack float, and cell 02 asserts the imported version. Any other notebook that installs matchms on
      Colab should carry the same assert.
+- **SCORED 2026-10-13 — sub-1013-1: public LB 0.149 (exp_002 v4, Layer A with exp_010's winner), up from 0.127.**
+  Reviewed SUPPORTED. C1-proxy CV 0.9306 (150 np-examples molecules), 20.8 min on Kaggle CPU of a 9 h budget,
+  400/400 rows with all 25 slots, internet off. **The interesting part is the mismatch:** the LB rose +17.3%
+  relative while the C1 proxy rose only +3.7% (0.8976 → 0.9306). Reordering cannot do that, so most of the lift
+  is **retrieval** — the ppm 10 → 20 widening pulling in hidden molecules whose precursor error exceeds 10 ppm,
+  which exp_010's dev set could not see (its retrieval@25 was 0.9792 for all 14 configs). Two consequences:
+  **idea_052** (one submission with entropy at ppm 10 separates the scorer from the window — the two moved
+  together, so neither is attributed) and **idea_053** (`exp_014`, `exp_015` and `exp_016` all hard-code
+  `candidate_ppm=10`; if the hidden test needs 20 ppm, every Layer B channel is discarding true answers before
+  any ranker sees them, and ranking cannot recover a candidate that was never retrieved). Implied hidden
+  in-library share **16.0%**, consistent with the earlier 14–16%, so ~84% of the leaderboard remains Layer B/C.
+  Also: entropy cost 0.61 s/spectrum against v3's cosine 0.66 s — the exp_010 "entropy is ~5.7x per pair" worry
+  does not materialise here, and the cell-06 budget probe never fired. One process miss on my side: **no
+  predicted LB was written before submitting** (rules §7), which is the one number that calibrates the proxy.
+  `notebooks/exp_002_layerA_submission_v5.ipynb` is the follow-up (tier `Better`, so the 3,000-candidate cap
+  comes off; cell 04 now finds the key cache by prefix, since the Dataset holds a duplicate
+  `canonical_keys (1).parquet` that forced J to hand-edit the cell mid-run; cell 11's stale `_v3` name fixed).
 - **BUILT 2026-10-13 (PR pending, not yet run) — `notebooks/exp_016_pool-density-ladder.ipynb` executes idea_051.**
   The head-to-head exp_014 (analog propagation, C2 0.5444) vs exp_015 (learned ranker, 0.7387) was run on
   different molecule samples and different blind baselines, so it is indicative, not controlled. exp_016
