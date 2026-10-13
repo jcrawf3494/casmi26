@@ -62,6 +62,7 @@ Layered ensemble, fused per molecule, always fill 25 slots, dedupe by InChIKey14
 - 2026-10-11 (J): **Competition data is exempt from the commercial-use/redistribution check (rules.md §5).** The organizers said the commercial-licence requirement covers the winning solution's *external* data, models and tools. Competition data is used under the competition rules, and models trained on it are fine. Everything external still passes §5 in full.
 
 - 2026-10-11: exp_014 and exp_015 authored with competition-only candidates; no competitor artifacts and no external candidate database. Exp_014 prioritized, with exp_004 v3 metric-key cache a prerequisite. Outcomes await Colab execution; do not populate experiments.csv until review (rules.md §3.4).
+- **2026-10-13 — the Author field is always `J`.** Never `Claude`, `OpenAI`, or `<model> (for J review)`, in a notebook header, a byline, or a results.md author line: the notebooks are J's work and an agent that writes one is a tool J used, not the author. Agent authorship stays in the commit trailer and the PR. Written into rules.md §1.1, CLAUDE.md, the `notebook-authoring` skill and `exp_template.ipynb`. Old notebooks are left alone at J's instruction; `exp_016` was corrected because it has not run yet.
 
 ## 7. Licensing register (commercial use + redistribution REQUIRED; NIST BANNED — incl. weights trained on NIST)
 | Asset | Type | License | Verified? | Link/notes |

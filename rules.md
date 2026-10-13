@@ -27,6 +27,11 @@
 ## 1. Notebook structure (every .ipynb, no exceptions)
 1. **Cell 1 — Hypothesis header (markdown), MUST be first.** It states:
    - `exp_id`, date, author
+   - **Author is always `J`.** Every notebook in this repo is J's work; an agent that writes
+     or edits one is a tool J used, not the author. Never put `Claude`, `OpenAI`,
+     `Claude (for J review)` or any model or agent name in the Author field, in a header
+     byline, or in a `results.md` author line (decided 2026-10-13 at J's instruction).
+     Agent authorship is recorded where it belongs: the commit trailer and the PR.
    - **Hypothesis: why are we running this notebook** — one or two sentences stating what
      we expect to happen and what decision the result will drive. A notebook without a
      hypothesis does not get written.

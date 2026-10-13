@@ -28,6 +28,13 @@ than a typo), do BOTH of these in the same edit:
    `- v2 (2026-10-07): fixed the C3 scaffold leak in cell 06; default tier → Best`.
    The header is where a reader learns what changed without diffing.
 
+## Authorship (never get this wrong)
+The **Author** field is always `J`, in the header, in any byline, and in the `results.md`
+author line. Never write `Claude`, `OpenAI`, or `<model> (for J review)` there: these
+notebooks are J's work, and an agent that writes or edits one is a tool J used, not the
+author (J, 2026-10-13). Agent authorship belongs in the commit trailer and the pull
+request, nowhere inside the notebook. Existing notebooks are not retrofitted.
+
 ## Mandatory cell structure (in this order)
 - **Cell 00 (between the header and Config) — stamped casmi code (generated).** Never write or edit it by hand. After creating
    the notebook, and after any change to `src/casmi/`, run `python -m casmi.stamp <notebook>`
