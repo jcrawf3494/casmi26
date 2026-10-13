@@ -41,7 +41,7 @@ Layered ensemble, fused per molecule, always fill 25 slots, dedupe by InChIKey14
 | ID | Date | Approach | CV (C1/C2/C3/all) | LB | Verdict / notes |
 |----|------|----------|-------------------|----|-----------------|
 | exp_000 | — | (template) | — | — | — |
-| exp_010 | ran 2026-10-12 | Layer A tuning sweep v3 (coordinate descent over similarity / curation / fusion / adduct / ppm), 240 cross-instrument dev molecules | C1 0.8840 → **0.9202** / C2 n/a / C3 n/a / all n/a | — | **SUPPORTED** (49.3 min, Colab CPU High-RAM, tier=Best): lift **+0.0362** vs the +0.0200 bar. Winner `{similarity: entropy, top_n: 128, floor: 0.0, sqrt_transform: False, fusion: max, same_adduct: True, ppm_window: 20}`. **One knob carries it: entropy +0.0281**; the other three adoptions (+0.0028/+0.0014/+0.0039) are inside noise at 240 molecules (~0.002 MRR/molecule). `cosine_greedy` tied `modified_cosine` exactly at 0.8840, confirming idea_033. **retrieval@25 was 0.9792 for all 14 configs**, so every gain is reordering, not recall. **matchms not needed offline → exp_011 is OFF the critical path.** WARNING: the run installed matchms **0.21.1** (the v3 constraints file blocked matplotlib and pip backtracked), so the two matchms baselines are stale — fixed in v3.1 (pin + post-import assert); the matchms-free winner is unaffected. Also found: 33,631 library spectra (~1.3%) dropped for want of a cached canonical key. See executed_experiments/exp_010/results.md |
+| exp_010 | ran 2026-10-12 | Layer A tuning sweep v3 (coordinate descent over similarity / curation / fusion / adduct / ppm), 240 cross-instrument dev molecules | C1 0.8840 → **0.9202** / C2 n/a / C3 n/a / all n/a | — | **SUPPORTED** (49.3 min, Colab CPU High-RAM, tier=Best): lift **+0.0362** vs the +0.0200 bar. Winner `{similarity: entropy, top_n: 128, floor: 0.0, sqrt_transform: False, fusion: max, same_adduct: True, ppm_window: 20}`. **One knob carries it: entropy +0.0281**; the other three adoptions (+0.0028/+0.0014/+0.0039) are inside noise at 240 molecules (~0.002 MRR/molecule). `cosine_greedy` tied `modified_cosine` exactly at 0.8840, confirming idea_033. **retrieval@25 was 0.9792 for all 14 configs**, so every gain is reordering, not recall. **matchms not needed offline → exp_011 is OFF the critical path.** WARNING: the run installed matchms **0.21.1** (the v3 constraints file blocked matplotlib and pip backtracked), so the two matchms baselines are stale — fixed in v4 (pin + post-import assert); the matchms-free winner is unaffected. Also found: 33,631 library spectra (~1.3%) dropped for want of a cached canonical key. See executed_experiments/exp_010/results.md |
 | exp_011 | built 2026-10-10 | matchms + full dep closure as an offline Kaggle Dataset | n/a (infra) | — | BUILT, not run. A live wheel build during authoring caught two real defects: pip's `--platform` needs manylinux_2_17 AND _2_28 (matplotlib ships 2_17, so a single tag fails the whole closure), and the probe's two spectra need the SAME precursor m/z or ModifiedCosine's shift scores a disjoint pair 1.0. Licensing is a computed gate over each wheel's METADATA, not an assumption; ~191 MB over 40 wheels after dropping RDKit (exp_007 supplies the pin, which still satisfies matchms' `rdkit>=2024.3.5`). |
 | exp_012 | built 2026-10-10 | idea_039: recount the idea_037 positive-pair census on `instrument_type`, not library membership | not run | — | BUILT, not run. Runs the SAME census under both flags so the inflation in exp_008's 8,909 is measured. Asserts the two flags actually disagree before publishing a recount. Gates exp_013. |
 | exp_013 | built 2026-10-10 | idea_015: contrastive spectrum-structure encoder (peak transformer + fingerprint MLP, symmetric InfoNCE) | not run | — | BUILT, not run; **gated on exp_012** (refuses to train below 5,000 honest cross-instrument keys). Bars fixed up front: held-out retrieval@25 >= 0.30 and MRR@25 >= 0.10 vs a 0.025 random baseline. Reports a verdict of INVALID, not SUPPORTED, if the held-out pool comes out too small to compare against those bars. |
@@ -113,7 +113,7 @@ Layered ensemble, fused per molecule, always fill 25 slots, dedupe by InChIKey14
   1. **exp_011 is OFF the critical path.** exp_010's winner is `entropy`, which is
      `casmi.layer_a.entropy_similarity` and needs no matchms, so the offline matchms wheels Dataset is
      not required for the next submission. Do not spend an A100 hour or a Dataset slot on it.
-  2. **Next submission = exp_002 carrying exp_010's winning config**, one change only (idea_049):
+  2. **Next submission = `notebooks/exp_002_layerA_submission_v4.ipynb`, carrying exp_010's winning config**, one change only (idea_049):
      `{similarity: entropy, top_n: 128, floor: 0.0, sqrt_transform: False, fusion: max, same_adduct: True, ppm_window: 20}`.
      **BUILT 2026-10-13 (PR pending), not yet run.** `layer_a.LibraryIndex` was hard-wired to the
      binned cosine, so this needed a shared-code change, not a CONFIG edit: the index now takes
@@ -145,7 +145,18 @@ Layered ensemble, fused per molecule, always fill 25 slots, dedupe by InChIKey14
      exp_010 (`33,631 rows had no cached canonical key, dropped`) and exp_014 (274,186 of 275,810 keys).
      Not leakage, but free library thrown away — key the cache on `normalized_smiles` in the next
      exp_004 revision.
-  6. **matchms pinning defect fixed (exp_010 v3.1).** The v3 constraints file pinned every already-imported
+  5b. **Versioning debt, caught by J 2026-10-13 (rules §1.8).** A change beyond a typo bumps the
+     notebook's `_vN`, and two notebooks were edited in place instead: exp_002 (the exp_010 config,
+     a behaviour change) and exp_010 (the matchms pin, logged as a "v3.1" changelog entry, which is
+     not a thing the rule allows). Both are now `_v4` with proper entries. **Still outstanding:**
+     exp_014 and exp_015 were edited on 2026-10-12 (the `mass_array` adduct-shift fix, exp_014's
+     tier, exp_015's report sample size) without a bump; exp_014 has since run under the
+     unversioned name, so its executed copy is correct and renaming it now would falsify the
+     record. exp_015 should become `_v2` the next time it is touched — not now, since a run of it
+     may be in flight and renaming the file mid-run would leave the executed copy naming a file
+     that no longer exists. Fixing `exp_010`'s cell 08 also removed a pre-existing bug: it wrote
+     `_v2__` into the results header, which is why the 10-12 v3 run's own results.md says v2.
+  6. **matchms pinning defect fixed (exp_010 v4).** The v3 constraints file pinned every already-imported
      package, so matchms 0.33.1 (which wants a newer matplotlib than Colab's startup import) silently
      backtracked to 0.21.1 and nothing caught it. `_PINS` now pins `matchms==0.33.1`, matplotlib and its
      stack float, and cell 02 asserts the imported version. Any other notebook that installs matchms on
