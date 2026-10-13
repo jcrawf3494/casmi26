@@ -172,6 +172,18 @@ Layered ensemble, fused per molecule, always fill 25 slots, dedupe by InChIKey14
      backtracked to 0.21.1 and nothing caught it. `_PINS` now pins `matchms==0.33.1`, matplotlib and its
      stack float, and cell 02 asserts the imported version. Any other notebook that installs matchms on
      Colab should carry the same assert.
+- **exp_002 v5 (uncapped) ran 2026-10-13 and is NOT worth a submission slot — the candidate cap was never binding.**
+  `tier='Better'` (`cand_cap=None`) reproduced the capped v4 run exactly: C1-proxy 0.9306 to four decimals,
+  400/400 full slates, 20.5 min against 20.8. So no ±20 ppm same-adduct window in the test set holds more
+  than 3,000 library spectra, `cand_cap` is a dead knob at ppm 20 on this library, and the v4 run's **0.149
+  carries no cap artefact**. REJECTED as a lift. **Do not resubmit it:** the predictions are effectively
+  certainly identical, so the LB returns 0.149 and the slot is gone. The free slot should go to **idea_052**
+  (entropy at ppm 10), the only Layer A submission left that buys information. One gap the run exposed: it
+  proved the CV identical, not the predictions — so **idea_054** (implemented as exp_002 **v6**) prints a
+  content fingerprint of `submission.csv`, sha256 over the sorted molecule→smiles pairs, into the log and
+  into results.md. A Kaggle slot is far too expensive a way to answer "did anything actually change?".
+  Also confirmed: the v5 cell-04 prefix glob found `canonical_keys (1).parquet` by itself, so this run
+  needed no hand edit.
 - **exp_016 v1 CRASHED on its first run (2026-10-13), fixed as `exp_016_pool-density-ladder_v2.ipynb`.**
   Cell 07 raised `ValueError: mode='formula' needs formula_ids` on the first `formula` pass. My bug, in
   the notebook rather than the module: `slate_for` passed `formula_ids=None` whenever the query's
