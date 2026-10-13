@@ -66,6 +66,15 @@ Layered ensemble, fused per molecule, always fill 25 slots, dedupe by InChIKey14
 - **2026-10-13 — the Author field is always `J`.** Never `Claude`, `OpenAI`, or `<model> (for J review)`, in a notebook header, a byline, or a results.md author line: the notebooks are J's work and an agent that writes one is a tool J used, not the author. Agent authorship stays in the commit trailer and the PR. Written into rules.md §1.1, CLAUDE.md, the `notebook-authoring` skill and `exp_template.ipynb`. Old notebooks are left alone at J's instruction; `exp_016` was corrected because it has not run yet.
 - **2026-10-13 — Layer B is the learned ranker (exp_015's architecture), decided by exp_016.** It beats analog propagation on C2 at every slate size in both fill modes, by +0.0967 (mass K=1024) and +0.1271 (formula K=64) at the largest usable rungs against a pre-registered ±0.010 tie band, and degrades more slowly at matched range. Analog propagation is not dead: it overtakes the ranker on C1 from mass K=16 up, because an in-library structure gives it a near-identical reference spectrum — that is a fusion routing signal (idea_056), not a channel choice.
 
+- 2026-10-13: **Layer A is done at `similarity='entropy'`, `curate_top_n=128`, `ppm_window=20`.** The
+  window curve flattened between 20 and 30 (sub-1013-3/4 both 0.149 against ppm 20's 0.149) and the
+  reordering proxy is 0.9306, so neither lever has room left. One probe remains before Layer A is closed
+  outright — `train_ppm_quality` (idea_055, exp_002 v7) — and after it, submission slots belong to Layer B.
+- 2026-10-13: **A runtime-plan tier that sets no knob is a defect, not documentation.** exp_002 v6 shipped
+  `Better` and `Best` with identical effects and a submission slot was spent twice on the same file. Every
+  notebook's tiers must differ in at least one CONFIG value, and cell 01 asserts the tier is one of the
+  declared set.
+
 ## 7. Licensing register (commercial use + redistribution REQUIRED; NIST BANNED — incl. weights trained on NIST)
 | Asset | Type | License | Verified? | Link/notes |
 |-------|------|---------|-----------|------------|
@@ -222,6 +231,36 @@ Layered ensemble, fused per molecule, always fill 25 slots, dedupe by InChIKey14
   exceeds 20 ppm, so a wider match window is partly self-limiting until that is loosened — a separate
   change, a separate submission (idea_049: one change per submission).
   **Dropped at J's instruction (2026-10-13): the submission-fingerprint idea.** No hashing anywhere.
+- **exp_002 v6 ran TWICE and was submitted twice (2026-10-13) — `sub-1013-3` and `sub-1013-4`, both
+  public LB 0.149. The Layer A ppm window is settled at 20; idea_054 is CLOSED.**
+  At `ppm_window=30` the C1 proxy came back unchanged to four decimals (0.9306) and the leaderboard
+  returned 0.149, the same as ppm 20. The widening was real, not a config that failed to apply: cell 06
+  took 1065 s and 1201 s against 780 s at ppm 20, so more candidates were scored and none of them
+  converted into a better answer. Against the +0.022 the ppm 10 → 20 step bought, **the window curve has
+  flattened — do not probe 40.** Layer A reordering was already near its ceiling; now its retrieval is
+  too, at this library.
+  **A slot was wasted and it was my notebook's fault.** J ran the file at `tier='Better'` and at
+  `tier='Best'` and submitted both. `tier` only ever set `cand_cap`, and both of those tiers set it to
+  `None`, so the two runs were byte-identical configurations and produced the same submission — and the LB
+  is deterministic for identical predictions (established by sub-1013-2), so the two identical scores say
+  nothing whatsoever about ppm 30. **v7 collapses the tiers to `Good` (capped, exploratory) and `Full`
+  (uncapped, the submission tier) and asserts it in cell 01**, so a tier that changes nothing cannot
+  absorb a slot again. The lesson generalises: a runtime-plan tier that does not change a knob is a trap,
+  not documentation.
+  **Next submission = `notebooks/exp_002_layerA_submission_v7.ipynb`: `train_ppm_quality` 20 → None at
+  `ppm_window=20`, and nothing else (idea_055).** cell 04 names the constraint — `lib 2,420,094 (dropped
+  119,514 by |ppm|>20)` — so 4.7% of the library, the rows whose own precursor annotation is sloppiest,
+  never reach the matcher. That is a data-quality filter rather than the match tolerance, and it removes
+  exactly the population a wide window was meant to catch: a wider window cannot retrieve a spectrum that
+  was never loaded. Three outcomes, all informative — the LB rises and Layer A recall was capped at load
+  time all along; it does not move and Layer A is finished, so every remaining slot belongs to Layer B;
+  or it falls, which means those annotations are wrong often enough to pollute a ±20 ppm window and the
+  filter is load-bearing rather than merely cautious.
+  Also confirmed, correcting an earlier note of mine: the keys Dataset needed no action for these runs.
+  It holds only `canonical_keys (1).parquet`, the v6 prefix glob found it, and 275,810 of 276,005
+  structures came from that cache with 1,693 canonicalized on the fly. The Drive-side rename to the exact
+  name still matters for the Colab notebooks (exp_014/015/016 open the literal path), not for Kaggle.
+
 - **exp_016 v1 CRASHED on its first run (2026-10-13), fixed as `exp_016_pool-density-ladder_v2.ipynb`.**
   Cell 07 raised `ValueError: mode='formula' needs formula_ids` on the first `formula` pass. My bug, in
   the notebook rather than the module: `slate_for` passed `formula_ids=None` whenever the query's
