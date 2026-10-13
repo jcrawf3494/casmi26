@@ -7,10 +7,13 @@ module computes. Everything is keyed on the **canonical** InChIKey14 (exp_004's
 collisions exp_004 found cannot silently hide the correct structure behind a different
 one that shares a 14-char prefix (see exp_004 results.md).
 
-Similarity is a self-contained binned cosine with zero third-party dependency, so it runs
-on the Kaggle offline image with only rdkit attached. exp_003 established that matchms
-modified cosine ranks better (same-compound median 0.1296 vs this binned control's 0.0337);
-swapping it in is a follow-up that needs the matchms wheels bundled into a Dataset (exp_011).
+Two similarities, both self-contained with zero third-party dependency, so they run on the
+Kaggle offline image with only rdkit attached: a binned cosine, and the spectral entropy
+similarity of Li et al. (2021). exp_010's sweep settled which to use — entropy took
+cross-instrument C1 MRR@25 from 0.8840 to 0.9121, the only knob in that sweep to clear noise,
+and it needs no matchms, which is why exp_011 (matchms offline wheels) was dropped. The same
+sweep found matchms' modified cosine scoring 0.8840, identical to plain cosine greedy, on a
+precursor-matched same-adduct dev set: the mass-shift term buys nothing there (idea_033).
 
 Memory: the library's binned spectra are built on demand behind an LRU, never all at once.
 Precomputing all ~2.5M of them held 11-22 GB of Python dicts and restarted the Kaggle kernel;
@@ -92,7 +95,14 @@ class LibraryIndex:
         bin_decimals: int = 2,
         cand_cap: int | None = 3000,
         vec_cache_size: int | None = 300_000,
+        similarity: str = "cosine",
+        curate_top_n: int | None = None,
+        curate_floor: float = 0.0,
+        curate_sqrt: bool = False,
+        frag_tol_da: float = 0.02,
     ) -> None:
+        if similarity not in ("cosine", "entropy"):
+            raise ValueError(f"similarity must be 'cosine' or 'entropy', got {similarity!r}")
         lib = lib.dropna(subset=["precursor_mz", "normalized_smiles"]).copy()
         lib["canonical_key"] = lib["normalized_smiles"].map(key_map)
         lib = lib.dropna(subset=["canonical_key"])
@@ -109,6 +119,11 @@ class LibraryIndex:
         self.ppm_window = ppm_window
         self.bin_decimals = bin_decimals
         self.cand_cap = cand_cap
+        self.similarity = similarity
+        self.frag_tol_da = frag_tol_da
+        # Curation is a no-op under the default (top_n=None, floor=0, no transform), so the
+        # cosine path is bit-for-bit what it was before `similarity` existed.
+        self._cur = dict(top_n=curate_top_n, floor=curate_floor, sqrt_transform=curate_sqrt)
         # Binned spectra are computed ON DEMAND behind an LRU, never all at once. Precomputing
         # all ~2.5M of them needs 11-22 GB (a dict of ~50-100 boxed floats is 4-9 KB), which OOMs
         # a Kaggle notebook -- and it is wasted work besides: only rows inside a query's precursor
@@ -122,6 +137,17 @@ class LibraryIndex:
             return binned_vec(self._mzs[i], self._ints[i], nd)
 
         self._vec = _vec            # per-instance cache: two indexes never share entries
+
+        # Entropy similarity scores raw peak lists, not binned dicts, so it needs its own
+        # on-demand cache of curated (m/z, intensity) arrays — same LRU discipline and the same
+        # reason: precomputing all ~2.5M would OOM the kernel and most would never be read.
+        _cur = self._cur
+
+        @functools.lru_cache(maxsize=vec_cache_size)
+        def _peaks(i: int) -> tuple[np.ndarray, np.ndarray]:
+            return curate(self._mzs[i], self._ints[i], **_cur)
+
+        self._peaks = _peaks
         # representative SMILES + popularity per canonical key (deterministic: first after
         # the (precursor_mz, normalized_smiles) sort above).
         self.best_smiles = lib.groupby("canonical_key", sort=True)["normalized_smiles"].first().to_dict()
@@ -132,8 +158,9 @@ class LibraryIndex:
         return len(self.best_smiles)
 
     def cache_info(self):
-        """LRU statistics for the binned-spectrum cache (hits, misses, currsize, maxsize)."""
-        return self._vec.cache_info()
+        """LRU statistics for the spectrum cache this index's similarity actually uses
+        (hits, misses, currsize, maxsize)."""
+        return self._peaks.cache_info() if self.similarity == "entropy" else self._vec.cache_info()
 
     def _window(self, mz: float, mode: str, adduct: str | None, same_adduct: bool,
                 exclude_lib: str | None, widen: float) -> np.ndarray:
@@ -160,13 +187,27 @@ class LibraryIndex:
         same_adduct: bool = True,
         exclude_lib: str | None = None,
     ) -> dict[str, float]:
-        """One spectrum -> {canonical_key: best cosine} over the precursor window."""
+        """One spectrum -> {canonical_key: best similarity} over the precursor window.
+
+        The scorer is whichever this index was built with: the binned cosine, or the
+        entropy similarity exp_010's sweep picked (idea_003).
+        """
         sel = self._window(mz, mode, adduct, same_adduct, exclude_lib, 1.0)
         if self.cand_cap is not None and len(sel) > self.cand_cap:
             order = np.argsort(np.abs(self.mz[sel] - mz))[: self.cand_cap]
             sel = sel[order]
-        q = binned_vec(mzs, ints, self.bin_decimals)
         out: dict[str, float] = {}
+        if self.similarity == "entropy":
+            qm, qx = curate(mzs, ints, **self._cur)
+            if len(qm) == 0:
+                return out
+            for i in sel:
+                s = entropy_similarity(qm, qx, *self._peaks(int(i)), tol=self.frag_tol_da)
+                k = self.key[i]
+                if s > out.get(k, 0.0):
+                    out[k] = s
+            return out
+        q = binned_vec(mzs, ints, self.bin_decimals)
         for i in sel:
             s = cosine(q, self._vec(int(i)))
             k = self.key[i]

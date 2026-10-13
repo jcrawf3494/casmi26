@@ -129,3 +129,78 @@ def test_two_indexes_do_not_share_cached_vectors():
     a.match([47.05, 29.0], [1.0, 0.4], "positive", "[M+H]+", 47.05, same_adduct=True)
     # b's rows are a different subset; a warm cache on `a` must not answer for `b`
     assert b.cache_info().currsize == 0
+
+
+# ---- entropy similarity inside LibraryIndex (exp_010's winning config) --------------------
+
+def test_library_index_entropy_matches_the_standalone_scorer():
+    """The index's entropy path must be the same function exp_010 swept, not a re-derivation."""
+    lib, eth, ace = _lib()
+    # acetic acid shares no peak with ethanol within the 0.02 Da tolerance, so it would score a
+    # flat 0 and never enter the dict. Give it one shared peak, so the assertion compares a
+    # real number against the standalone scorer rather than an absence.
+    lib.loc[lib.normalized_smiles == ace, "ms2_mzs"] = pd.Series(
+        [[47.05, 43.0]], index=lib.index[lib.normalized_smiles == ace])
+    key_map = {s: smiles_to_inchikey14(s) for s in (eth, ace)}
+    idx = layer_a.LibraryIndex(lib, key_map, ppm_window=50.0, cand_cap=None,
+                               similarity="entropy", curate_top_n=128)
+    qm, qx = [47.05, 29.0], [1.0, 0.4]
+    hits = idx.match(qm, qx, "positive", "[M+H]+", 47.05, same_adduct=True)
+    eth_key, ace_key = smiles_to_inchikey14(eth), smiles_to_inchikey14(ace)
+    assert hits[eth_key] == pytest.approx(1.0)                  # identical spectrum
+    direct = layer_a.entropy_similarity(
+        *layer_a.curate(qm, qx, top_n=128),
+        *layer_a.curate([47.05, 43.0], [1.0, 0.8], top_n=128), tol=0.02)
+    assert 0.0 < hits[ace_key] == pytest.approx(direct)         # no second implementation
+    assert hits[ace_key] < hits[eth_key]
+
+
+def test_entropy_records_no_key_for_a_zero_score():
+    """A candidate sharing no peak scores 0 and must not occupy a slot (both scorers agree)."""
+    lib, eth, ace = _lib()
+    key_map = {s: smiles_to_inchikey14(s) for s in (eth, ace)}
+    ace_key = smiles_to_inchikey14(ace)
+    for sim in ("cosine", "entropy"):
+        idx = layer_a.LibraryIndex(lib, key_map, ppm_window=50.0, cand_cap=None,
+                                   similarity=sim, curate_top_n=128)
+        hits = idx.match([47.05, 29.0], [1.0, 0.4], "positive", "[M+H]+", 47.05)
+        assert ace_key not in hits, sim
+
+
+def test_cosine_path_is_unchanged_by_the_similarity_option():
+    """Default construction must stay bit-for-bit the pre-entropy behaviour (exp_002 submitted)."""
+    lib, eth, ace = _lib()
+    key_map = {s: smiles_to_inchikey14(s) for s in (eth, ace)}
+    a = layer_a.LibraryIndex(lib, key_map, ppm_window=50.0, cand_cap=None)
+    b = layer_a.LibraryIndex(lib, key_map, ppm_window=50.0, cand_cap=None, similarity="cosine")
+    args = ([47.05, 29.0], [1.0, 0.4], "positive", "[M+H]+", 47.05)
+    assert a.match(*args) == b.match(*args)
+    assert a.similarity == "cosine"          # the default, so nothing already scored moves
+
+
+def test_unknown_similarity_is_rejected_at_construction():
+    """A typo must fail where it is cheap, not silently score every spectrum with a cosine."""
+    lib, eth, ace = _lib()
+    key_map = {s: smiles_to_inchikey14(s) for s in (eth, ace)}
+    with pytest.raises(ValueError, match="similarity"):
+        layer_a.LibraryIndex(lib, key_map, similarity="entropy_similarity")
+
+
+def test_entropy_index_curates_and_caches_its_own_peaks():
+    lib, eth, ace = _lib()
+    key_map = {s: smiles_to_inchikey14(s) for s in (eth, ace)}
+    idx = layer_a.LibraryIndex(lib, key_map, ppm_window=50.0, cand_cap=None,
+                               similarity="entropy", curate_top_n=1)
+    idx.match([47.05, 29.0], [1.0, 0.4], "positive", "[M+H]+", 47.05)
+    # cache_info must report the cache the scorer actually used, not the unused binned one
+    assert idx.cache_info().currsize == len(idx.lib)
+    m, x = idx._peaks(0)
+    assert len(m) == 1 and x[0] == pytest.approx(1.0)      # top_n=1 kept the base peak only
+
+
+def test_entropy_empty_query_returns_no_hits():
+    lib, eth, ace = _lib()
+    key_map = {s: smiles_to_inchikey14(s) for s in (eth, ace)}
+    idx = layer_a.LibraryIndex(lib, key_map, ppm_window=50.0, cand_cap=None,
+                               similarity="entropy")
+    assert idx.match([], [], "positive", "[M+H]+", 47.05) == {}
