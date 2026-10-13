@@ -31,6 +31,10 @@ Key ledgers: `ideas.md` (§3b), `scored_notebooks.md` (§7), `resources_index.md
 ## Repo conventions
 - Logic lives in `src/casmi/`; notebooks are thin orchestrators.
 - Notebooks: ALWAYS follow the `notebook-authoring` skill. No exceptions.
+- **Author is always `J`** — in a notebook header, a byline, or a results.md author line.
+  Never `Claude`, `OpenAI`, or `<model> (for J review)`: the notebooks are J's work and an
+  agent that writes one is a tool, not the author (decided 2026-10-13). Agent authorship goes
+  in the commit trailer and the PR, nowhere else. Old notebooks are left as they are.
 - Submissions: ALWAYS follow the `kaggle-submission` skill before any submit.
 - Experiments: one ID per experiment (`exp_NNN`), a row in `experiments/experiments.csv`,
   a config in `configs/`, outputs under the Drive root `casmi26/ckpts/exp_NNN/`.

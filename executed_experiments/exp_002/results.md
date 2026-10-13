@@ -81,3 +81,49 @@ score above sub-1011-1's 0.127. The decision it drives: whether Layer A tuning i
 Submit `notebooks/exp_002_layerA_submission_v5.ipynb` (uncapped, same scorer) as the cheapest remaining Layer A probe,
 then idea_052's one-knob ablation if a slot is free. Layer A is near its ceiling either way: ~84% of the hidden test is
 not in the library, so the leaderboard gap stays a Layer B/C problem.
+
+
+---
+
+# v5 run (2026-10-13) — uncapped, same scorer · **not submitted**
+
+- notebook: `exp_002_layerA_submission_v5__20261013-0304.ipynb` (archived verbatim) · casmi stamp `9aacb98cdaaa`
+- date/time: 2026-10-13 03:04 · elapsed: 20.5 min · Kaggle CPU, internet off · tier=`Better` (`cand_cap=None`)
+- source: identical to `notebooks/exp_002_layerA_submission_v5.ipynb` — **no hand edits**, unlike the v4 run.
+  The v5 prefix glob found `canonical_keys (1).parquet` on its own (cell 04), which is what it was for.
+- eligibility: competition data only (OK). rdkit 2026.03.3 from `casmi26-wheels`; no matchms.
+
+## Hypothesis
+Removing the 3,000-nearest-precursor candidate cap (the v4 run's `tier='Good'`) changes the result, and
+plausibly improves it, since the capped run used only 20.8 min of a 9 h budget. The decision it drives:
+whether to spend a submission slot on the uncapped config.
+
+## Key numbers (as printed)
+- cell 01: `tier=Better · cand_cap=None` (the cap is off)
+- cell 04: library 2,420,094 spectra after |ppm|≤20 · cache 275,810 · 1,693 canonicalized on the fly
+- cell 06: 0.61 s/spectrum · 400/400 molecules with ≥1 library hit · 780.1 s
+- cell 07: **C1-proxy MRR@25 = 0.9306** — identical to the capped run, to four decimals
+- cell 09: `validate()` passed · 400/400 rows with all 25 slots · identical slot stats
+- cell 10: 20.5 min vs the capped run's 20.8 min
+
+## Verdict — REJECTED as a lift, and that is the useful answer
+**The cap was never binding.** No ±20 ppm same-adduct window in this test set holds more than 3,000
+library spectra, so capping at 3,000 removed nothing: same CV to four decimals, same hit counts, same
+slot stats, same runtime inside noise. **Do not spend a submission slot on it** — the predictions are
+effectively certainly identical, so the LB returns 0.149 again.
+
+## What this changes (one line each)
+- `cand_cap` is a dead knob at ppm 20 on this library. Leave it off (`tier='Better'`) and stop treating
+  it as a budget lever; the real levers, if one is ever needed, are `ppm_window` and `curate_top_n`.
+- The v4 run's 0.149 therefore came from the scorer and the window alone, with no cap artefact in it.
+- **Confirmed at leaderboard level:** J submitted it as `sub-1013-2` and the public LB returned **0.149**,
+  the same score as the capped run. The predictions were identical, and the LB is deterministic for
+  identical predictions — which retires idea_049's noise-floor submission, since that floor is zero.
+- The cell-04 prefix glob worked as designed: the run needed no hand edit, and the duplicate-file warning
+  did not fire because the Dataset holds only the `(1)` copy, not both.
+
+## Next action
+**`ppm_window` 20 → 30 (idea_054), as exp_002 v6.** Reordering is near its ceiling (the proxy is
+0.9306); recall is not, and the 10 → 20 step is what moved the LB. Three window points say whether the
+window is still binding — and the same answer decides Layer B's ±10 ppm candidate windows (idea_053),
+which is worth far more than the Layer A tenth it buys. After that, idea_055 (`train_ppm_quality`).

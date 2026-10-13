@@ -98,3 +98,20 @@ def test_ladder_plan_is_sorted_and_complete():
     assert len(plan) == 3 * 2 * 3
     assert [p['k'] for p in plan[:3]] == [4, 4, 4]           # K ascending inside a mode
     assert plan[0]['mode'] == 'mass' and plan[-1]['mode'] == 'formula'
+
+
+def test_formula_mode_accepts_an_empty_isomer_set():
+    """A formula the pool knows no isomers for is a pool property, not a caller error.
+
+    exp_016 v1 crashed here: the notebook passed None for such a query and densify (rightly)
+    rejects None as a forgotten argument. An EXPLICIT empty array must instead mean "no fill
+    available", leaving the slate at its window size so the real number is what gets reported.
+    """
+    window = np.array([5, 7, 9], dtype=np.int64)
+    slate = ladder.densify(5, window, 64, mode='formula',
+                           formula_ids=np.empty(0, dtype=np.int64),
+                           rng=np.random.default_rng(0))
+    assert slate.tolist() == [5, 7, 9]          # window only, never padded to 64
+    bare = ladder.densify(5, np.array([], dtype=np.int64), 64, mode='formula',
+                          formula_ids=np.empty(0, dtype=np.int64))
+    assert bare.tolist() == [5]                 # the answer alone, honestly reported as size 1

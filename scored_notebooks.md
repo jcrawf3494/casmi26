@@ -10,6 +10,7 @@
 | sub-0000-0 | — | (template row) | exp_000 | exp_000_slug__YYYYMMDD-HHMM.ipynb | casmi26-weights-v1; casmi26-candidates-v1 | –/–/–/– | 0.00 | | | | |
 | sub-1011-1 | 10-11 | Layer A library match (binned cosine) | exp_002 | exp_002_layerA_submission_v3__20261011-0358.ipynb | casmi26-wheels; casmi26-exp004-keys (versions not recorded) | 0.898/0/0/– | 0.25 (0.10–0.40) | 0.127 | | | idea_002 probe: implies ~14–16% of hidden molecules are in-library |
 | sub-1013-1 | 10-13 | Layer A library match (entropy, ppm 20) | exp_002 | exp_002_layerA_submission_v4__20261013-0207.ipynb | casmi26-wheels; casmi26-exp004-keys (versions not recorded) | 0.9306/0/0/– | — (not written before submitting) | 0.149 | | | exp_010's winner adopted; tier=Good so candidates were capped at 3,000/spectrum |
+| sub-1013-2 | 10-13 | Layer A library match (entropy, ppm 20) — uncapped rerun | exp_002 | exp_002_layerA_submission_v5__20261013-0304.ipynb | casmi26-wheels; casmi26-exp004-keys (versions not recorded) | 0.9306/0/0/– | 0.149 (identical predictions expected) | 0.149 | | | `cand_cap` off. Same score as sub-1013-1, confirming the 3,000-candidate cap never bound |
 
 ## Calibration log (update after each score returns)
 Track the CV↔LB relationship so final picks can be made on CV with confidence:
@@ -21,6 +22,8 @@ Track the CV↔LB relationship so final picks can be made on CV with confidence:
   retrieval (the ppm 10 → 20 widening) and would have been roughly right about the reordering part alone.
   Implied hidden in-library share 16.0% (0.149/0.9306), consistent with the 14–16% from sub-1011-1.
   Noise floor still unmeasured (idea_049): a repeated identical submission is the only way to size it.
+- sub-1013-2 (exp_002 v5, the same config with the candidate cap removed): **0.149**, exactly sub-1013-1's score. Two things follow. The cap was never binding — no ±20 ppm same-adduct window holds more than 3,000 library spectra — so `cand_cap` is a dead knob at this window and the 0.149
+  carries no cap artefact. And **the public LB is deterministic for identical predictions**, which retires idea_049's noise-floor submission: we do not need to spend a slot measuring a noise floor that is zero, and any LB delta we see from here is signal, not scoring variance.
 - (more after ~5 scored submissions) — note the average gap and direction
   (e.g., "LB runs ~0.03 below CV-all, stable" or "gap grows when C1 share is high").
 
