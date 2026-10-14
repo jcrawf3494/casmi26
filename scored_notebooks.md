@@ -11,6 +11,8 @@
 | sub-1011-1 | 10-11 | Layer A library match (binned cosine) | exp_002 | exp_002_layerA_submission_v3__20261011-0358.ipynb | casmi26-wheels; casmi26-exp004-keys (versions not recorded) | 0.898/0/0/– | 0.25 (0.10–0.40) | 0.127 | | | idea_002 probe: implies ~14–16% of hidden molecules are in-library |
 | sub-1013-1 | 10-13 | Layer A library match (entropy, ppm 20) | exp_002 | exp_002_layerA_submission_v4__20261013-0207.ipynb | casmi26-wheels; casmi26-exp004-keys (versions not recorded) | 0.9306/0/0/– | — (not written before submitting) | 0.149 | | | exp_010's winner adopted; tier=Good so candidates were capped at 3,000/spectrum |
 | sub-1013-2 | 10-13 | Layer A library match (entropy, ppm 20) — uncapped rerun | exp_002 | exp_002_layerA_submission_v5__20261013-0304.ipynb | casmi26-wheels; casmi26-exp004-keys (versions not recorded) | 0.9306/0/0/– | 0.149 (identical predictions expected) | 0.149 | | | `cand_cap` off. Same score as sub-1013-1, confirming the 3,000-candidate cap never bound |
+| sub-1013-3 | 10-13 | Layer A library match (entropy, **ppm 30**) | exp_002 | exp_002_layerA_submission_v6__20261013-0420.ipynb | casmi26-wheels; casmi26-exp004-keys (versions not recorded) | 0.9306/0/0/– | 0.149 (C1 proxy unchanged, so no lift expected) | 0.149 | | | idea_054 probe. Window widened for real (cell 06 1065s vs 780s at ppm 20) and converted nothing. tier=`Better` |
+| sub-1013-4 | 10-13 | Same file as sub-1013-3 (tier=`Best`) | exp_002 | exp_002_layerA_submission_v6__20261013-0423.ipynb | casmi26-wheels; casmi26-exp004-keys (versions not recorded) | 0.9306/0/0/– | 0.149 (identical predictions) | 0.149 | | | **Slot wasted.** `tier` only sets `cand_cap` and both Better and Best set it to None, so this was byte-identical to sub-1013-3. tier collapsed in v7 |
 
 ## Calibration log (update after each score returns)
 Track the CV↔LB relationship so final picks can be made on CV with confidence:
@@ -24,6 +26,17 @@ Track the CV↔LB relationship so final picks can be made on CV with confidence:
   Noise floor still unmeasured (idea_049): a repeated identical submission is the only way to size it.
 - sub-1013-2 (exp_002 v5, the same config with the candidate cap removed): **0.149**, exactly sub-1013-1's score. Two things follow. The cap was never binding — no ±20 ppm same-adduct window holds more than 3,000 library spectra — so `cand_cap` is a dead knob at this window and the 0.149
   carries no cap artefact. And **the public LB is deterministic for identical predictions**, which retires idea_049's noise-floor submission: we do not need to spend a slot measuring a noise floor that is zero, and any LB delta we see from here is signal, not scoring variance.
+- sub-1013-3 / sub-1013-4 (exp_002 v6, entropy at **ppm 30**, submitted twice): **0.149** and **0.149**.
+  Against ppm 20's 0.149, widening the window bought nothing, and the C1 proxy is unchanged to four
+  decimals (0.9306). The widening itself was real — cell 06 took 1065 s and 1201 s against 780 s at ppm 20,
+  so more candidates were scored — so this is a genuine negative, not a config that failed to apply.
+  **The Layer A window curve has flattened: settle at 20, do not probe 40** (closes idea_054). The two
+  runs agreeing tells us nothing about ppm 30: `tier` only sets `cand_cap`, both `Better` and `Best` set it
+  to `None`, so the two runs were byte-identical and one of the five daily slots was spent twice on the same
+  file. `tier` is collapsed in v7 so that cannot recur. What the flattening promotes is idea_055: cell 04
+  drops 119,514 library spectra (4.7%) by `train_ppm_quality=20`, the ones with the sloppiest precursor
+  annotations — exactly the population a wider match window was meant to reach. A wider window cannot
+  retrieve a spectrum that was never loaded, so the library filter, not the window, is the live constraint.
 - (more after ~5 scored submissions) — note the average gap and direction
   (e.g., "LB runs ~0.03 below CV-all, stable" or "gap grows when C1 share is high").
 

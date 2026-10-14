@@ -127,3 +127,58 @@ effectively certainly identical, so the LB returns 0.149 again.
 0.9306); recall is not, and the 10 → 20 step is what moved the LB. Three window points say whether the
 window is still binding — and the same answer decides Layer B's ±10 ppm candidate windows (idea_053),
 which is worth far more than the Layer A tenth it buys. After that, idea_055 (`train_ppm_quality`).
+
+---
+
+# exp_002 — v6 run (2026-10-13, entropy at ppm 30, run TWICE as `Better` and `Best`)
+
+- notebooks: `exp_002_layerA_submission_v6__20261013-0420.ipynb` (tier `Better`) and
+  `exp_002_layerA_submission_v6__20261013-0423.ipynb` (tier `Best`), both archived verbatim ·
+  casmi stamp `9aacb98cdaaa`
+- date/time: 2026-10-13 04:20 and 04:23 · elapsed 26.0 min and 29.2 min · Kaggle CPU, internet off
+- source: identical to `notebooks/exp_002_layerA_submission_v6.ipynb` — no hand edits in either run.
+- eligibility: competition data only (OK). rdkit 2026.03.3 from `casmi26-wheels`; no matchms.
+
+## Hypothesis
+`ppm_window` 20 → 30 lifts the LB, because the 10 → 20 step was worth +0.022 while the C1 proxy moved
+only +3.7% — i.e. the gain is retrieval and the window may still be binding (idea_054). The decision it
+drives: whether to keep widening (40 next) or declare the window settled at 20.
+
+## Key numbers (as printed)
+- cell 01: `tier=Better · ppm=30 · cand_cap=None` and `tier=Best · ppm=30 · cand_cap=None` — **the two
+  runs are the same configuration**; the tier only sets `cand_cap`, and both tiers set it to `None`.
+- cell 04 (both): library 2,420,094 spectra after |ppm|≤20, **dropped 119,514 by |ppm|>20** ·
+  keys cache `canonical_keys (1).parquet` (275,810) · 1,693 canonicalized on the fly
+- cell 06: 1065.0 s and 1201.4 s, against 780.1 s at ppm 20 — the window did widen and did add candidates
+- cell 07 (both): **C1-proxy MRR@25 = 0.9306** — identical to ppm 20 to four decimals
+- cell 09 (both): 400/400 rows with all 25 slots
+- public LB: **0.149** for both (`sub-1013-3`, `sub-1013-4`), the same as ppm 20's 0.149
+
+## Verdict — REJECTED, and it is a real negative rather than a no-op
+ppm 30 retrieved more candidates (cell 06 is 36–54% slower) and converted none of them into a better
+answer: the C1 proxy is unchanged to four decimals and the LB is unchanged. Against the +0.022 the
+10 → 20 step bought, **the window curve has flattened. Settle at 20 and do not probe 40.** idea_054 is
+closed by this run.
+
+The two scores being identical is not evidence about ppm 30 at all — the two runs were byte-identical
+configurations, so they produced the same submission, and the LB is deterministic for identical
+predictions (established by sub-1013-2). The comparison that carries the verdict is v6 (ppm 30) against
+v5/v4 (ppm 20), not Better against Best.
+
+## What this changes (one line each)
+- **The Layer A window is settled at 20.** Reordering was already near its ceiling; now retrieval is too,
+  at this library. Further Layer A tenths are not where the score is.
+- **`tier` is a dead parameter in this notebook above `Good`** and should be collapsed, since it misled a
+  submission slot into being spent twice on the same file.
+- **idea_055 is promoted to the next submission probe.** cell 04 names the suspect: `train_ppm_quality=20`
+  drops 119,514 library spectra — the 4.7% whose own precursor annotation is sloppiest, which is exactly
+  the population a wider match window was meant to reach. A wider window cannot retrieve a spectrum that
+  was never loaded, so the library filter, not the window, is the live constraint on Layer A recall.
+- The keys Dataset is fine: the Dataset holds only `canonical_keys (1).parquet`, the v6 prefix glob found
+  it, and 275,810 of 276,005 structures came from cache. No upload action was needed for these runs.
+
+## Next action
+**exp_002 v7: `ppm_window=20` with `train_ppm_quality` loosened (60, or `None`), tier collapsed.** One
+CONFIG line, ~25 min, one submission slot. If the 119,514 restored spectra move the LB, Layer A recall
+was being capped by a data-quality filter all along; if they do not, Layer A is done and every remaining
+slot belongs to Layer B.
