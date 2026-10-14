@@ -1,6 +1,6 @@
 # CASMI 2026 — PROJECT STATE
 > Single source of truth. Update at the end of every working session. Upload to the Claude Project knowledge (or paste at session start) so the assistant is always current.
-> Last updated: 2026-10-11 (session — competitor notebook review; metric stereo fix idea_040; no-competitor-weights rule; 77 tests pass)
+> Last updated: 2026-10-13 (own-weights research and interpretation corrections in §11; proposed experiments, not executed)
 
 ---
 
@@ -348,3 +348,24 @@ Layered ensemble, fused per molecule, always fill 25 slots, dedupe by InChIKey14
 
 ## 10. Reading list
 MassSpecGym (NeurIPS'24) · DreaMS (Nat Biotech'25) · MIST + MIST-CF (Goldman'23) · DiffMS (Bohde'25) · FlowMS'26 · MARLIN'26 · MS-BART'25 · MSAnchor (AAAI'26) · FRIGID'26 · ICEBERG/SCARF (forward simulation rerank) · spectral entropy (Li, Nat Methods'21) · survey: "De Novo Structure Prediction from Tandem MS" (2026) · Spec2Vec / MS2DeepScore
+
+## 11. Latest research session — 2026-10-13 (America/New_York)
+- Reviewed GitHub main at `11648183513694d2bec703a654f149202c1b5cb1`, including recent PRs 50–54, binding rules, ledgers, research notes and exp_015/016 sources. This research update is based on that same current main; earlier ledger entries remain historical evidence, subject to the interpretation corrections below.
+- Confirmed recorded public LB **0.149** after entropy/20-ppm baseline; later cap/window/filter probes did not improve it. v7's executed outputs remain missing. Own exp_015 ranker recorded C2-proxy **0.7387**, and controlled exp_016 supports ranking over analog propagation (mass K1024: **0.3780 vs 0.2813**).
+- Interpretation corrections: LB/C1-proxy division does not identify hidden class proportions or prove a 0.1601 ceiling. exp_016's answer-inserted synthetic slates and true-formula diagnostic are not a deployable coverage estimate; its density slope must not be extrapolated into an external-pool score. The previously quoted ~4 candidates was corrected remotely to median ~43.
+- User intent reaffirmed: train our own weights; competitor notebooks only supply ideas. Latest remote database hold remains in force. No external data, weights, candidate tables or code adopted/downloaded.
+- Recommendation: calibrated precise-peak multi-spectrum encoder → competition-only error-aware fingerprint-to-structure decoder → multi-hypothesis formula conditioning → own forward-spectrum reranker. First run oracle-versus-predicted-input diagnostics on a newly reserved report fold. Training-only masked pretraining and distinct hard negatives are conditional improvements.
+- Added unexecuted ideas **059–065**, continuing the reviewed GitHub numbering. IDs were reconciled against current main before publication. No experiment ID reserved; no notebook changes included.
+- Full evidence, primary research, license checks, proposed gates and estimated compute: [TRAINING_RESEARCH_2026-10-13.md](docs/TRAINING_RESEARCH_2026-10-13.md). **0.5 is a stretch target; no verified path to it is claimed.** No training, tests or submissions launched; documentation-only session.
+
+### §7 supplement — external code sources inspected, not adopted (2026-10-13)
+| Asset | Type | Source license read | Status / provenance |
+|-------|------|---------------------|---------------------|
+| MIST | Code | [MIT](https://raw.githubusercontent.com/samgoldman97/mist/main_v2/LICENSE.md) | Source license permits commercial use and redistribution with notices; no code/weights imported; dependency and asset-version audit required before use |
+| MIST-CF | Code | [MIT](https://raw.githubusercontent.com/samgoldman97/mist-cf/main/LICENSE) | Source license checked only; published enumeration uses SIRIUS, which is not approved; pretrained data/weights not adopted |
+| ms-pred | Code | [MIT](https://raw.githubusercontent.com/coleygroup/ms-pred/main/LICENSE) | Source license checked only; no checkpoints imported; NIST-trained variants excluded; proposed training uses competition folds only |
+| DiffMS | Code | [MIT](https://raw.githubusercontent.com/coleygroup/DiffMS/master/LICENSE) | Source license checked only; external pretraining corpora/checkpoints not approved or downloaded |
+| MolForge | Code/work | [CC BY-SA 4.0](https://github.com/knu-lcbc/MolForge/blob/main/LICENSE.md) | Not an NC license; share-alike compatibility/dependencies need review before code adoption; independent decoder proposed |
+| FRIGID / CoRe-Gen | Method references | FRIGID README states Apache-2.0; CoRe-Gen artifact license unverified | Research only; no implementation approval, weights or data adopted |
+
+Competition data remains eligible for our own training under the remote rules §5 exception. No new external training asset is marked eligible by this research review.
