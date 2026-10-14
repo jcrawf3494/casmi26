@@ -93,3 +93,7 @@ These IDs continue GitHub main at 1164818 (maximum idea_058). Detailed designs, 
 | idea_065 | Diagnose generator coverage with oracle fingerprints/formulas, predicted fingerprints, then fully predicted inputs; freeze a new report fold | 2026-10-13 | not-executed | unknown | Separates decoder, encoder, formula and ranking bottlenecks; exp_016 has already informed model selection on fold 1. Ground-truth inputs are diagnostics only, never headline deployable scores | First generator feasibility notebook; report exact proposal recall and incremental fused MRR |
 
 Review correction: remote claims of a proven 0.149 ceiling, identified 16% hidden C1 share, fixed PubChem density scaling and impossibility of 0.5 under competition-only training are not established by the cited experiments. The external database hold remains in force; no external assets adopted.
+
+
+### Notebook implementation status — 2026-10-14
+Ideas 059 and 063 are implemented as unexecuted exp_017; idea 061 as unexecuted exp_018; and ideas 060 and 065 as unexecuted exp_019. Their ledger status remains `not-executed`, with validity unknown. No experiment result or leaderboard claim is recorded until the notebooks run and are reviewed.
