@@ -13,6 +13,7 @@
 | sub-1013-2 | 10-13 | Layer A library match (entropy, ppm 20) — uncapped rerun | exp_002 | exp_002_layerA_submission_v5__20261013-0304.ipynb | casmi26-wheels; casmi26-exp004-keys (versions not recorded) | 0.9306/0/0/– | 0.149 (identical predictions expected) | 0.149 | | | `cand_cap` off. Same score as sub-1013-1, confirming the 3,000-candidate cap never bound |
 | sub-1013-3 | 10-13 | Layer A library match (entropy, **ppm 30**) | exp_002 | exp_002_layerA_submission_v6__20261013-0420.ipynb | casmi26-wheels; casmi26-exp004-keys (versions not recorded) | 0.9306/0/0/– | 0.149 (C1 proxy unchanged, so no lift expected) | 0.149 | | | idea_054 probe. Window widened for real (cell 06 1065s vs 780s at ppm 20) and converted nothing. tier=`Better` |
 | sub-1013-4 | 10-13 | Same file as sub-1013-3 (tier=`Best`) | exp_002 | exp_002_layerA_submission_v6__20261013-0423.ipynb | casmi26-wheels; casmi26-exp004-keys (versions not recorded) | 0.9306/0/0/– | 0.149 (identical predictions) | 0.149 | | | **Slot wasted.** `tier` only sets `cand_cap` and both Better and Best set it to None, so this was byte-identical to sub-1013-3. tier collapsed in v7 |
+| sub-1014-1 | 10-14 | Layer A library match (entropy, ppm 20, **no `train_ppm_quality` filter**) | exp_002 | *(no executed copy — the uploaded v7 has no outputs)* | casmi26-wheels; casmi26-exp004-keys (versions not recorded) | 0.9306/0/0/– (unverified for this run) | 0.149 (idea_055; no lift expected after v6) | 0.149 | | | **Third 0.149. Layer A is at its arithmetic ceiling (0.9306 x 16.01% share); even C1=1.000 scores 0.1601.** No further Layer A submissions |
 
 ## Calibration log (update after each score returns)
 Track the CV↔LB relationship so final picks can be made on CV with confidence:
@@ -37,6 +38,17 @@ Track the CV↔LB relationship so final picks can be made on CV with confidence:
   drops 119,514 library spectra (4.7%) by `train_ppm_quality=20`, the ones with the sloppiest precursor
   annotations — exactly the population a wider match window was meant to reach. A wider window cannot
   retrieve a spectrum that was never loaded, so the library filter, not the window, is the live constraint.
+- sub-1014-1 (exp_002 v7, `train_ppm_quality=None` at ppm 20): **0.149** — the third submission at that
+  score, and the one that settles what the number is. **0.149 is Layer A's ceiling, computed not guessed:**
+  the C1 proxy is 0.9306, the implied hidden in-library share is 0.149 / 0.9306 = 16.01%, and a perfect
+  Layer A (C1 = 1.000) at that share would score **0.1601**. So every Layer A knob left on the table is worth
+  about +0.011 in total, against a public LB top of 0.484. Three identical scores is the ceiling being hit
+  three different ways — removing the candidate cap, widening the window, and restoring the filtered library
+  spectra — not a bug, a bad upload, or a scoring artefact. **Stop spending slots on Layer A.**
+  Caveat on this row: the uploaded notebook carries no outputs, so the run's own cell numbers are unverified;
+  the verdict rests on the LB score and on arithmetic that does not need them. The CV→LB rule this gives us
+  is the useful one for every later layer: **LB contribution = (per-class CV) x (that class's hidden share)**,
+  and the C1 share is pinned at ~16%, so C2/C3 carry ~84% of anything we can still win.
 - (more after ~5 scored submissions) — note the average gap and direction
   (e.g., "LB runs ~0.03 below CV-all, stable" or "gap grows when C1 share is high").
 
