@@ -75,6 +75,15 @@ Layered ensemble, fused per molecule, always fill 25 slots, dedupe by InChIKey14
   notebook's tiers must differ in at least one CONFIG value, and cell 01 asserts the tier is one of the
   declared set.
 
+- 2026-10-14: **Layer A is CLOSED at 0.149, which is its ceiling.** Three submissions at the same score
+  (cap off, ppm 30, library filter lifted) plus the arithmetic — C1 proxy 0.9306 x 16.01% implied in-library
+  share, and a perfect Layer A scoring only 0.1601 — mean no Layer A change can be worth a submission slot.
+  Every remaining slot belongs to Layer B/C.
+- 2026-10-14: **Recorded for J's decision, not decided:** the external candidate database (exp_005, COCONUT
+  + PubChem) is now the only path past 0.149, because a Class-2 structure is by definition absent from
+  `train.parquet` and the exp_015 ranker therefore has nothing to rank on the hidden test. The 2026-10-07 /
+  2026-10-11 hold stands until J says otherwise; what has changed is that its cost is now measured.
+
 ## 7. Licensing register (commercial use + redistribution REQUIRED; NIST BANNED — incl. weights trained on NIST)
 | Asset | Type | License | Verified? | Link/notes |
 |-------|------|---------|-----------|------------|
@@ -231,6 +240,32 @@ Layered ensemble, fused per molecule, always fill 25 slots, dedupe by InChIKey14
   exceeds 20 ppm, so a wider match window is partly self-limiting until that is loosened — a separate
   change, a separate submission (idea_049: one change per submission).
   **Dropped at J's instruction (2026-10-13): the submission-fingerprint idea.** No hashing anywhere.
+- **exp_002 v7 ran and scored 0.149 for the third time (2026-10-14, `sub-1014-1`). LAYER A IS CLOSED,
+  and the number is a ceiling rather than a coincidence.**
+  `train_ppm_quality=None` at `ppm_window=20` restored the 119,514 filtered library spectra and the
+  leaderboard did not move. idea_055 is REJECTED and closed. The decisive fact is the arithmetic, not the
+  probe: the C1 proxy is **0.9306**, the implied hidden in-library share is 0.149 / 0.9306 = **16.01%**,
+  and **even a perfect Layer A (C1 = 1.000) at that share scores 0.1601**. All remaining Layer A upside is
+  ~**+0.011** against a public LB top of 0.484. The three identical scores are that ceiling being reached
+  three different ways — cap removed, window widened, library filter lifted. **No further Layer A
+  submissions.** Config settled: `similarity='entropy'`, `curate_top_n=128`, `ppm_window=20`, and leave
+  `train_ppm_quality` at 20, the verified value.
+  **Review caveat:** the notebook J uploaded is byte-identical in source to the repo's v7 but carries no
+  outputs and no execution counts, so no executed copy was archived (rules §3.3 unmet) and this run's own
+  cell-level numbers are unverified. The verdict rests on the LB score and on arithmetic that needs neither.
+- **The project's binding constraint is now the external candidate database, and it is parked (idea_058).**
+  ~84% of the leaderboard is molecules whose structure is not in `train.parquet` at all. By the competition's
+  own class definition (§1), a Class-2 molecule is one whose structure is in PubChem/COCONUT **with no public
+  spectra** — so a train-only candidate pool cannot contain it. exp_015 and exp_016 settled which Layer B
+  channel to use (the learned ranker, C2 0.7387, beating analog propagation at every rung) and those numbers
+  stand as measured: they rank a pool that holds the answer by construction of the C2 *proxy*. But on the
+  hidden test **the ranker has nothing to rank** — its candidates come from 246,763 train-only structures.
+  The ranker is necessary and currently inert. Licensing is not the blocker (COCONUT CC0, verified
+  2026-10-11; PubChem public domain); the blocker is the competition-data-first decision of 2026-10-07,
+  reaffirmed 2026-10-11, both taken **before** Layer A's ceiling was known. **This is J's call and it gates
+  every remaining point.** If unparked: exp_005 pool → idea_057 (shrink the slate before ranking) → re-run
+  the exp_015 ranker against it.
+
 - **exp_002 v6 ran TWICE and was submitted twice (2026-10-13) — `sub-1013-3` and `sub-1013-4`, both
   public LB 0.149. The Layer A ppm window is settled at 20; idea_054 is CLOSED.**
   At `ppm_window=30` the C1 proxy came back unchanged to four decimals (0.9306) and the leaderboard

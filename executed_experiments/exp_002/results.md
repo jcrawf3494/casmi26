@@ -182,3 +182,56 @@ v5/v4 (ppm 20), not Better against Best.
 CONFIG line, ~25 min, one submission slot. If the 119,514 restored spectra move the LB, Layer A recall
 was being capped by a data-quality filter all along; if they do not, Layer A is done and every remaining
 slot belongs to Layer B.
+
+---
+
+# exp_002 — v7 run (2026-10-14, `train_ppm_quality=None` at ppm 20) — **the third 0.149. Layer A is CLOSED.**
+
+- notebook: `exp_002_layerA_submission_v7.ipynb`. **No executed copy was archived**: the file J uploaded is
+  byte-identical in source to the repo's v7 but carries **no outputs and no execution counts** (0 of 12
+  code cells run), so it is the un-run source rather than the Kaggle output. Rules §3.3 archive is
+  therefore unmet for this run, and every cell-level number below is **unverified**.
+- public LB: **0.149** (`sub-1014-1`), reported by J.
+- eligibility: competition data only (OK).
+
+## Hypothesis
+`train_ppm_quality` 20 → None restores the 119,514 library spectra (4.7%) whose own annotated precursor
+error exceeds 20 ppm, and those are the ones a ±20 ppm match window was meant to reach (idea_055). The
+decision it drives: whether Layer A recall was capped by a load-time filter.
+
+## Verdict — REJECTED, and it closes Layer A outright
+The LB did not move. More important than this one probe: **0.149 is Layer A's arithmetic ceiling, not a
+coincidence.** The C1 proxy is 0.9306 and the implied in-library share of the hidden test is
+0.149 / 0.9306 = **16.01%** — so library matching alone can score at most about 0.149, and
+**even a perfect Layer A (C1 = 1.000) at that share scores 0.1601.** The entire remaining upside in
+Layer A is ~+0.011, against a public LB top of 0.484. Three submissions at the same score is that
+ceiling being hit three different ways, not a bug and not a bad upload.
+
+**No further Layer A submissions.** The config is settled at `similarity='entropy'`,
+`curate_top_n=128`, `ppm_window=20`. Whether `train_ppm_quality` is 20 or None is now moot for scoring;
+leave it at 20 (the verified config) unless a later Layer B use wants the extra rows.
+
+## The constraint this exposes, which is the whole project's constraint
+~84% of the leaderboard is molecules whose structure is not in the train data at all. By the
+competition's own class definition (PROJECT_STATE §1), a Class-2 molecule is one whose structure is in
+PubChem/COCONUT with no public spectra — so it is **not** in `train.parquet`, and a train-only candidate
+pool cannot contain it.
+
+exp_015 and exp_016 settled which Layer B channel to use (the learned ranker, C2 0.7387, beating analog
+propagation at every rung). That work stands and its numbers are valid as measured — they rank a pool
+that contains the answer by construction of the C2 *proxy*. But on the hidden test **the ranker has
+nothing to rank**: its candidates come from a 246,763-structure train-only pool, and a real Class-2
+answer is not in it. The ranker is necessary and currently inert.
+
+So the binding constraint on the entire remaining score is the **external candidate database**
+(COCONUT CC0, PubChem public domain), which has been on hold since 2026-10-07 and again 2026-10-11 by
+J's decision. That hold is no longer deferring a nicety; it is deferring the only path past 0.149.
+
+## Next action
+**J's decision: unpark the external candidate database (exp_005) or not.** Nothing else in Layer A or
+Layer B can move the leaderboard until it is answered. If it is unparked, the order is exp_005
+(COCONUT + a mass-indexed PubChem slice) → idea_057 (shrink the slate before ranking, since exp_016
+measured −0.069 C2 MRR per slate doubling and a PubChem window is 1–2 orders of magnitude past K=1024)
+→ re-run the exp_015 ranker against that pool. If it stays parked, the remaining competition-data-only
+work is measurement (idea_053's window curve) and Layer C, neither of which can supply a Class-2
+candidate either.
