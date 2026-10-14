@@ -1,0 +1,17 @@
+exp_id: exp_023
+slug: same-molecule-consistency
+title: Same-molecule spectral consistency
+runs_on: colab
+seed: 42
+tier: Better
+report_fold: 2
+calibration_fold: 4
+train_folds: [0, 1, 3]
+max_train_keys: 20000
+max_pairs: 20000
+warmup_epochs: 2
+warmup_steps: 500
+finetune_epochs: 4
+status: built_not_run
+upstream: [exp_004]
+dataset_eligibility: competition train only; own random-init weights

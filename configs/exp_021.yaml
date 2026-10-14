@@ -1,0 +1,17 @@
+exp_id: exp_021
+slug: pool-excluded-bit-labels
+title: Pool-excluded fingerprint supervision
+runs_on: colab
+seed: 42
+tier: Better
+report_fold: 2
+calibration_fold: 4
+train_folds: [0, 1, 3]
+max_train_keys: 20000
+max_report_per_class: 100
+epochs: 4
+candidate_ppm: 10.0
+decoys: 63
+status: built_not_run
+upstream: [exp_004]
+dataset_eligibility: competition train only; own random-init weights
