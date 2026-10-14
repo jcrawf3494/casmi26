@@ -92,6 +92,7 @@ Layered ensemble, fused per molecule, always fill 25 slots, dedupe by InChIKey14
 | matchms | Code | Apache-2.0 | ☐ | |
 | ms-pred (ICEBERG / GLACIER code) | Code | MIT (GitHub, read 2026-10-11) | ☐ | MassSpecGym-trained checkpoints are Dropbox links with NO stated licence; NIST-trained weights also exist (sent on request) and are BANNED. See idea_046 |
 | RDKit | Code | BSD | ☐ | pin 2026.03.3 |
+| PyTorch | Framework | BSD-3-Clause | ✔ | [source license](https://github.com/pytorch/pytorch/blob/main/LICENSE), verified 2026-10-14; all weights initialized and trained by us on competition data |
 | MassSpecGym | Code/data | MIT (code); HF dataset card says MIT (read 2026-10-11) | ☐ | confirm NIST-free composition from the paper |
 | DreaMS weights | Weights | Zenodo 10997887: CC BY 4.0; code MIT (read 2026-10-11) | ☐ | SSL model pretrained on GeMS/MassIVE; fine-tuning data of `embedding_model.ckpt` not stated |
 | DiffMS checkpoints | Weights | ? | ☐ | check |
@@ -369,3 +370,12 @@ MassSpecGym (NeurIPS'24) · DreaMS (Nat Biotech'25) · MIST + MIST-CF (Goldman'2
 | FRIGID / CoRe-Gen | Method references | FRIGID README states Apache-2.0; CoRe-Gen artifact license unverified | Research only; no implementation approval, weights or data adopted |
 
 Competition data remains eligible for our own training under the remote rules §5 exception. No new external training asset is marked eligible by this research review.
+
+
+## 12. Own-weights experiment notebooks — 2026-10-14 (authored, not run)
+- **exp_017** implements a molecule-level multi-spectrum fingerprint encoder, calibrated bit head, rank-only controls, precise-peak/metadata ablations, distinct mass-window negatives, and a fold-2 report with fold-4 calibration. It uses exp_004 v3 keys/folds; train folds are 0/1/3.
+- **exp_018** implements bounded competition-only formula enumeration/scoring and retains up to five hypotheses. It reports enumeration retention and formula recall separately; it is not a structure metric by itself.
+- **exp_019** implements a random-init fingerprint/formula-conditioned SMILES decoder, training-fold OOF bit-error corruption, separate oracle diagnostics and a deployable predicted-input arm, then compares against frozen Layer A. Run exp_017 → exp_018 → exp_019.
+- Review fixes: fold conflicts are checked before deduplication; molecule precursor mass is aggregated over available adduct observations; fragment neutral losses account for precursor charge; formula priors are normalized before combining with length-normalized decoder scores; formula feature caches include source identity.
+- All three remain **built, not executed**. No CV metrics, leaderboard result, or 0.500 forecast are claimed. Do not add experiments.csv rows until an executed notebook is reviewed. External candidate databases remain on hold; no competitor/NIST data, weights, or artifacts were used.
+- PyTorch source code is licensed BSD-3-Clause ([license](https://github.com/pytorch/pytorch/blob/main/LICENSE), checked 2026-10-14); all experiment weights are newly initialized and trained on competition data. Full GPU tests remain pending the Colab runtime.

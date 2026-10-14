@@ -1,0 +1,138 @@
+"""No competition parquet/GPU needed; guards against leakage and API drift."""
+import numpy as np
+import pandas as pd
+import pytest
+from casmi import ownweights as ow,formula_model as fm,structure_decoder as sd
+
+
+def test_frozen_folds_disjoint_and_canonical():
+    fold=pd.DataFrame({'canonical_key':['a','b','c','d','e'],
+                       'fold':[0,1,2,3,4],'novelty':['C1','C2','C3','C2','C1']})
+    train=pd.DataFrame({'canonical_key':['a','a','b','c','d','e']})
+    d,f=ow.select_split(fold,train)
+    assert set(d[d.role=='report'].canonical_key)=={'c'}
+    assert set(d[d.role=='train'].canonical_key)=={'a','b','d'}
+    assert set(d[d.role=='calibration'].canonical_key)=={'e'}
+    with pytest.raises(ValueError):ow.select_split(fold,train,report_fold=1)
+
+
+def test_collision_energy_is_list_and_missing_explicit():
+    x=ow.ce_features([20.,40.,60.])
+    assert x.shape==(6,) and x[0]==1 and x[2]==pytest.approx(.4)
+    assert np.all(ow.ce_features(None)==0)
+    assert np.all(ow.ce_features([])==0)
+    row={'adduct':'[M+H]+','instrument_type':'timsTOF','ionization_mode':'positive','collision_energy_ev':[25,35]}
+    assert len(ow.metadata_features(row))==23
+
+
+def test_precise_peak_view_and_empty_guard():
+    m,v=ow.peak_features([20.001,20.002],[1.,.5],500.,4)
+    assert m.shape==(4,17) and int(v.sum())==2
+    assert not np.array_equal(m[0],m[1])
+    x,mask=ow.peak_features([],[],500.,4)
+    assert not mask.any() and np.all(x==0)
+
+
+def test_negative_counts_no_repeats_or_positive_in_negative():
+    rng=np.random.default_rng(42)
+    ids,n=ow.distinct_decoys(10,[10,3,3,8,3],63,rng)
+    assert n==2 and len(ids)==64
+    assert set(ids[:3])=={10,3,8} and np.all(ids[3:]==-1)
+
+
+def test_logits_mask_variable_length_and_bit_calibration():
+    import torch
+    log=ow.candidate_logits(torch.tensor([[.2,-.1]]),torch.eye(2),torch.tensor([[0,1,-1]]))
+    assert log.shape==(1,3) and log[0,-1]<-1e8
+    cal=ow.calibrate_temperature(np.array([[2.,-1.]]),np.array([[1.,0.]]))
+    assert cal['temperature']>0 and np.isfinite(cal['ece'])
+
+
+def test_torch_mlp_and_peak_encoder_forward_backprop():
+    import torch
+    cfg=dict(n_bins=8,hidden=16,dropout=0.,fp_bits=16,heads=4,layers=1)
+    Hist,Peak=ow.torch_models(cfg)
+    b={'hist':torch.rand(2,2,16),'peaks':torch.rand(2,2,8,17),
+       'peak_mask':torch.ones(2,2,8,dtype=torch.bool),
+       'spec_mask':torch.ones(2,2,dtype=torch.bool),
+       'meta':torch.rand(2,2,23)}
+    for model in (Hist(),Peak(False,False),Peak(True,True)):
+        z,r=model(b)
+        assert z.shape==r.shape==(2,16)
+        (z.square().mean()+r.square().mean()).backward()
+
+
+def test_formula_enumerator_never_inserts_answer():
+    x,meta=fm.enumerate_formulas(46.041865,20.,{'C':5,'H':14,'N':0,'O':3,'S':0,'P':0,'F':0,'Cl':0,'Br':0},
+                                 max_nodes=100000,max_candidates=1000)
+    assert any(np.array_equal(comp,np.array([2,6,0,1,0,0,0,0,0])) for _,comp,_ in x)
+    z,meta=fm.enumerate_formulas(46.041865,20.,{'C':0},10,10)
+    assert not z
+    assert fm.parse_formula('Xe2') is None
+
+
+def test_formula_softmax_and_selection():
+    import torch
+    m=fm.scorer_model(8)
+    z=m(torch.randn(4,17)).squeeze(-1)
+    loss=fm.batch_formula_loss(z,1)
+    loss.backward()
+    assert float(loss.item())>=0
+    items=[('CH4',np.ones(9),16),('C2H6',np.ones(9),30)]
+    assert fm.pick_candidates(items,[.1,.2],1)[0]['formula']=='C2H6'
+
+
+def test_decoder_tokenizer_and_noise_is_one_molecule_not_augmented_identity():
+    import torch
+    cfg=dict(fp_bits=16,embed=8,hidden=16,layers=1)
+    m=sd.torch_decoder(cfg)
+    tokens=sd.encode_smiles('CCO',10)
+    logits=m(torch.tensor(tokens[None,:-1]),torch.rand(1,16),torch.rand(1,9))
+    assert logits.shape==(1,9,len(sd.TOKENS))
+    d=sd.decode_tokens(tokens)
+    assert d=='CCO'
+    fp=np.zeros(16,dtype=np.float32)
+    assert sd.realistic_corruption(fp,np.ones(16),np.zeros(16),np.random.default_rng(42)).sum()==16
+
+
+def test_train_only_oof_error_rates():
+    a=np.array([[0.,1.],[1.,0.],[0.,1.]])
+    b=np.array([[.2,.8],[.4,.7],[.8,.1]])
+    fp,fn=sd.error_profile(a,b)
+    assert fp.shape==fn.shape==(2,) and np.all((fp>=0)&(fn>=0))
+
+
+def test_official_metric_identity():
+    from casmi.metric import mrr_at_25
+    z=mrr_at_25({'x':['CCO']},{'x':'CCO'},{'x':'C3'})
+    assert z['C3']==z['all']==1.
+
+
+def test_conflicting_fold_rows_are_rejected_before_deduplication():
+    folds=pd.DataFrame({'canonical_key':['a','a'],'fold':[0,2],'novelty':['C1','C1']})
+    train=pd.DataFrame({'canonical_key':['a']})
+    with pytest.raises(ValueError,match='crosses folds'):
+        ow.select_split(folds,train)
+
+
+def test_neutral_mass_uses_multiple_adduct_observations():
+    g=pd.DataFrame({'precursor_mz':[101.007276,122.989218],
+                    'adduct':['[M+H]+','[M+Na]+']})
+    assert ow.group_neutral_mass(g)==pytest.approx(100.0,abs=1e-6)
+    assert ow.adduct_charge('[M+2H]2+')==2
+
+
+def test_formula_hypotheses_have_normalized_log_priors():
+    candidates=[('CH4',np.ones(9),16.),('C2H6',np.ones(9),30.)]
+    chosen=fm.pick_candidates(candidates,[1.,0.],2)
+    assert chosen[0]['formula']=='CH4'
+    assert chosen[0]['score']>chosen[1]['score']
+    assert np.exp([x['score'] for x in chosen]).sum()==pytest.approx(1.)
+
+
+def test_formula_fragment_loss_scales_with_precursor_charge():
+    spectra=pd.DataFrame({'ms2_mzs':[[500.-18.010565/2]],
+                          'ms2_normalized_intensities':[[1.]],
+                          'precursor_mz':[500.], 'adduct':['[M+2H]2+']})
+    evidence=fm.fragment_evidence(spectra,np.zeros(9))
+    assert evidence[0]==pytest.approx(1.)
