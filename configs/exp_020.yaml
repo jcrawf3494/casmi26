@@ -1,0 +1,17 @@
+exp_id: exp_020
+slug: analog-graph-edits
+title: Analog graph edits
+runs_on: colab
+seed: 42
+tier: Best
+report_fold: 2
+calibration_fold: 4
+train_folds: [0, 1, 3]
+max_train_keys: null
+max_report_per_class: 100
+max_analogs: 16
+proposal_limit: 256
+proposal_ppm: 20.0
+status: built_not_run
+upstream: [exp_004]
+dataset_eligibility: competition train only; no external structures or weights

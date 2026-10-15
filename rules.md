@@ -269,8 +269,10 @@ A dataset, pretrained model, or tool is **valid for this project only if ALL of 
    license, source URL, what it was trained on (for weights), verification date. The
    register entry MUST exist before the asset is used in any notebook — and every
    notebook re-states its assets' status in its header (§1.1) and its results.md (§3.1).
-Known-good defaults: PubChem (public domain), COCONUT, GNPS (CC0), MassBank (CC BY),
-matchms (Apache-2.0), RDKit (BSD). Known-bad: NIST (banned); SIRIUS/CSI:FingerID —
+Known-good code defaults: matchms (Apache-2.0), RDKit (BSD). PubChem and COCONUT are
+NOT blanket-approved datasets: contributor/source licenses vary, so any future candidate
+slice needs record-level provenance and commercial-use/redistribution verification before use
+(see PROJECT_STATE.md §7). Known-bad: NIST (banned); SIRIUS/CSI:FingerID —
 commercial-use restrictions likely and needs internet; treat as ineligible unless
 explicitly re-verified. When in doubt: do not use it until verified. An ineligible asset
 anywhere in the pipeline makes the entire solution ineligible to win.

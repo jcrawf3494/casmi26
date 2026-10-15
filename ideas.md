@@ -97,3 +97,14 @@ Review correction: remote claims of a proven 0.149 ceiling, identified 16% hidde
 
 ### Notebook implementation status — 2026-10-14
 Ideas 059 and 063 are implemented as unexecuted exp_017; idea 061 as unexecuted exp_018; and ideas 060 and 065 as unexecuted exp_019. Their ledger status remains `not-executed`, with validity unknown. No experiment result or leaderboard claim is recorded until the notebooks run and are reviewed.
+
+### Parallel competition-only avenues — 2026-10-14
+The following notebooks are built but unexecuted. Results, gates, and runtime estimates in their headers are hypotheses until an executed notebook is reviewed. They use only competition data and newly initialized weights where training occurs.
+
+| ID | Idea | Notebook | Status | Decision target |
+|----|------|----------|--------|-----------------|
+| idea_066 | Give the fingerprint head auxiliary labels from training molecules excluded from the ranker's candidate pool, with matched optimizer steps | exp_021 | built, not run | C3 bit calibration gain without C2 ranking loss |
+| idea_067 | Generate mass-constrained one-edit structures from spectrum-retrieved training analogs | exp_020 | built, not run | Held-out C2/C3 proposal coverage and candidate count |
+| idea_068 | Warm up on two spectra from one training molecule versus nearby-mass molecules, then finetune identically to a supervised control | exp_023 | built, not run | Incremental C2 ranking and C3 calibration |
+
+Exp_022 implements the competition-only fragment explanation score from idea_045 on a fixed, answer-present train-derived proxy slate. It is a reranking diagnostic, not a hidden-test score. The older idea_058 row is historical and **superseded**: an external database is not a proven sole path to 0.5; neither a full COCONUT nor a full PubChem download is pre-approved. [COCONUT's README](https://github.com/Steinbeck-Lab/coconut/blob/main/README.md) says source licenses vary, its [maintainer advises filtering restricted-source records](https://github.com/Steinbeck-Lab/coconut/issues/767), and [PubChem documents contributor-specific reuse limits](https://pubchem.ncbi.nlm.nih.gov/docs/downloads). Audit provenance and commercial-use/redistribution rights for each candidate slice before adoption. The external-data hold remains in force.
