@@ -6,6 +6,8 @@ access_token         # modern KGAT token, if ever written to disk
 
 __pycache__/
 *.pyc
+.test_deps/
+.pytest_tmp_review_*/
 
 # bulk data & heavy artifacts stay out of git (live on Drive)
 data/

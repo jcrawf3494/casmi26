@@ -6,6 +6,8 @@ from __future__ import annotations
 import re
 import os
 from pathlib import Path
+from functools import lru_cache
+from itertools import product
 import numpy as np
 
 ELEMENTS=('C','H','N','O','S','P','F','Cl','Br')
@@ -36,37 +38,58 @@ def dbe_ok(counts):
     return c>=1 and h>=0 and dbe>=-0.01 and (dbe*2).is_integer()
 
 
-def enumerate_formulas(mass,ppm,bounds,max_nodes,max_candidates):
-    """Bounded deterministic DFS; H solved analytically, no true-answer insertion.
+@lru_cache(maxsize=2)
+def _formula_tables(limits):
+    """Reusable mass-sorted CHNO table joined to the small SP/F/Cl/Br table.
 
-    The cap is transparent and may truncate recall; caller reports the truncated flag.
+    Includes every in-bound combination compatible with nonnegative DBE; no
+    data labels or molecule database enter this index. Build once per runtime.
     """
-    if not np.isfinite(mass) or mass<=0:return [],{'nodes':0,'truncated':False}
+    cmax,hmax,nmax,omax,smax,pmax,fmax,clmax,brmax=limits
+    rows=[]
+    h,n,o=np.meshgrid(np.arange(hmax+1),np.arange(nmax+1),np.arange(omax+1),indexing='ij')
+    h,n,o=h.ravel(),n.ravel(),o.ravel()
+    for c in range(1,cmax+1):
+        keep=h<=2*c+2+n+pmax  # other-half P can add DBE; halogens only subtract it
+        rows.append(np.column_stack((np.full(keep.sum(),c),h[keep],n[keep],o[keep])).astype(np.int16))
+    left=np.concatenate(rows) if rows else np.empty((0,4),dtype=np.int16)
+    masses=left@MASS[:4];order=np.argsort(masses,kind='stable')
+    right=np.array(list(product(range(smax+1),range(pmax+1),range(fmax+1),
+                                range(clmax+1),range(brmax+1))),dtype=np.int16)
+    return left[order],masses[order],right,right@MASS[4:]
+
+
+def enumerate_formulas(mass,ppm,bounds,max_nodes,max_candidates):
+    """Mass-index join covers all carbon counts before any candidate cap.
+
+    max_nodes now limits *right-hand combinations*, not a carbon-first DFS.
+    With the default bounds only 1,440 combinations exist. Candidate overflow
+    is counted separately and capped only after full search, by mass error.
+    """
+    empty=dict(nodes=0,truncated=False,search_truncated=False,candidate_truncated=False,total_candidates=0)
+    if not np.isfinite(mass) or mass<=0:return [],empty
+    if ppm<0 or max_nodes<1 or max_candidates<1:raise ValueError('invalid enumeration budget')
+    limits=tuple(int(bounds.get(e,150 if e=='H' else 0)) for e in ELEMENTS)
+    if min(limits)<0:raise ValueError('negative elemental bound')
+    left,lmass,right,rmass=_formula_tables(limits)
     low=mass*(1-ppm*1e-6);high=mass*(1+ppm*1e-6)
-    vars_idx=[0,2,3,4,5,6,7,8];current=np.zeros(len(ELEMENTS),dtype=np.int16)
-    out=[];nodes=0;stopped=False
-    # Visit chemically common low counts first; carbon must be nonzero.
-    def visit(depth,subtotal):
-        nonlocal nodes,stopped
-        if stopped:return
-        nodes+=1
-        if nodes>max_nodes or len(out)>=max_candidates:
-            stopped=True;return
-        if depth==len(vars_idx):
-            h=int(round((mass-subtotal)/MASS[1]))
-            if 0<=h<=bounds.get('H',150):
-                current[1]=h;real=float(np.dot(current,MASS))
-                if low<=real<=high and dbe_ok(current):out.append((to_formula(current),current.copy(),real))
-            return
-        j=vars_idx[depth];e=ELEMENTS[j]
-        left=int(min(bounds.get(e,0),np.floor((high-subtotal)/MASS[j])))
-        for n in range(1 if e=='C' else 0,max(left+1,0)):
-            current[j]=n;visit(depth+1,subtotal+n*MASS[j])
-            if stopped:break
-        current[j]=0
-    visit(0,0.)
+    ids=np.flatnonzero(rmass<=high)
+    search_truncated=len(ids)>max_nodes;ids=ids[:max_nodes]
+    starts=np.searchsorted(lmass,low-rmass[ids],side='left')
+    ends=np.searchsorted(lmass,high-rmass[ids],side='right')
+    comps=[];real=[]
+    for j,a,b in zip(ids,starts,ends):
+        if a==b:continue
+        counts=np.column_stack((left[a:b],np.broadcast_to(right[j],(b-a,5))))
+        dbe2=2*counts[:,0]+2+counts[:,2]+counts[:,5]-counts[:,1]-counts[:,6:9].sum(1)
+        keep=dbe2>=0
+        comps.extend(counts[keep]);real.extend((lmass[a:b]+rmass[j])[keep])
+    # Full enumeration precedes top-k; no truth insertion and no low-carbon bias.
+    out=[(to_formula(c),c,float(m)) for c,m in zip(comps,real)]
     out.sort(key=lambda x:(abs(x[2]-mass),x[0]))
-    return out,{'nodes':nodes,'truncated':stopped}
+    overflow=len(out)>max_candidates
+    return out[:max_candidates],dict(nodes=len(ids),truncated=bool(search_truncated or overflow),
+        search_truncated=bool(search_truncated),candidate_truncated=overflow,total_candidates=len(out))
 
 
 def fragment_evidence(spectra,formula_counts):
@@ -88,10 +111,11 @@ def fragment_evidence(spectra,formula_counts):
 def formula_features(spectra,candidates,query_mass):
     """Each row [elemental composition, ppm error, fragment-loss statistics]."""
     out=[]
+    evidence=fragment_evidence(spectra,None)
     for _,comp,m in candidates:
         err=abs(m-query_mass)/max(query_mass,1)*1e6
         v=np.r_[np.asarray(comp,np.float32)/np.array([60,130,15,40,8,6,10,8,4]),
-                 min(err,100)/100.,fragment_evidence(spectra,comp)]
+                 min(err,100)/100.,evidence]
         out.append(v.astype('float32'))
     return np.stack(out) if out else np.zeros((0,17),dtype='float32')
 
