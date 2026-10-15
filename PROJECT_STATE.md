@@ -393,3 +393,7 @@ Competition data remains eligible for our own training under the remote rules §
 - CPU-only PyTorch 2.14.1 installed solely into ignored local `.test_deps` for tests (existing PyTorch code eligibility; no pretrained weights). Notebook training remains Colab, RDKit 2026.03.3. No external datasets/models adopted.
 - Original runtimes were 27.2 / 9.2 / 21.3 minutes on A100 80GB, much shorter than old header estimates. Revised work changes search and generation; new estimates remain provisional until benchmarks/reruns.
 - Local changes only; no GitHub push, PR, merge, Kaggle upload or submission.
+
+## PR publication — 2026-10-14
+- At J's request, pushed `codex/repair-exp017-019` and opened [PR #58](https://github.com/jcrawf3494/casmi26/pull/58) against main. The PR contains the exp_017–019 v2 repairs and reviewed v1 results.
+- Validation is unchanged: 33 focused passes, metric self-test and notebook prechecks passed; broader local-suite limitations are disclosed in the PR. Competition reruns remain pending. No merge or auto-merge was performed.
