@@ -9,6 +9,11 @@ calibration_fold: 4
 train_folds: [0, 1, 3]
 max_train_keys: 20000
 max_pairs: 20000
+max_report_per_class: 300
+report_seed: 4202
+min_report_per_class: 30
+best_max_train_keys: all training-role keys
+best_max_pairs: all available training pairs
 warmup_epochs: 2
 warmup_steps: 500
 finetune_epochs: 4
