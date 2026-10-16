@@ -410,3 +410,6 @@ Competition data remains eligible for our own training under the remote rules §
 ## PR publication — 2026-10-14
 - At J's request, pushed `codex/repair-exp017-019` and opened [PR #58](https://github.com/jcrawf3494/casmi26/pull/58) against main. The PR contains the exp_017–019 v2 repairs and reviewed v1 results.
 - Validation is unchanged: 33 focused passes, metric self-test and notebook prechecks passed; broader local-suite limitations are disclosed in the PR. Competition reruns remain pending. No merge or auto-merge was performed.
+
+## PR publication — 2026-10-16
+- At J's request, pushed `codex/repair-experiment-design` and opened [PR #60](https://github.com/jcrawf3494/casmi26/pull/60) against main for exp_017 v3, exp_020 v2 and exp_021 v3. Validation and remaining competition reruns are documented above and in the PR. No merge or auto-merge was performed.
