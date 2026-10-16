@@ -1,31 +1,49 @@
-exp_id: exp_019
-slug: error-aware-decoder
-title: Error-aware SMILES generation
-runs_on: colab
+exp_id: "exp_019"
+slug: "error-aware-decoder"
+title: "Error-aware SMILES generation"
+runs_on: "colab"
+revision: "v2"
 seed: 42
-tier: Better
+tier: "Better"
 report_fold: 2
 calibration_fold: 4
-train_folds:
-- 0
-- 1
-- 3
+train_folds: [0, 1, 3]
 fp_bits: 1024
 radius: 2
-n_bins: 2048
-bin_da: 0.5
 max_peaks: 96
 max_spectra: 4
+n_bins: 2048
+bin_da: 0.5
+embed: 128
+hidden: 256
+layers: 2
+max_len: 256
+beam: 64
+temperature: 1.0
+proposal_cap: 256
+n_formulas: 5
+epochs: 8
+batch_size: 64
+lr: 0.0003
+weight_decay: 0.0001
+dropout: 0.0
+clean_fraction: 0.5
+clip_grad: 1.0
+checkpoint_seconds: 1200
 max_train_keys: 30000
 max_report_per_class: 100
-epochs: 8
-checkpoint_seconds: 1200
-n_formulas: 5
-proposal_cap: 256
-status: built_not_run
-upstream:
-- exp_004
-- exp_017
-- exp_018
-dataset_eligibility: competition train only; own train-fold weights; no NIST/competitor
-  assets
+max_cal_keys: 300
+min_calibration_keys: 30
+oracle_gate_n: 30
+min_oracle_recall: 0.01
+min_formula_top5: 0.65
+soft_quantiles: 33
+bench_steps: 30
+layer_a_topk: 25
+layer_a_lock: 0.9
+fusion_generated_slots: 18
+tqdm_miniters: 10
+hypothesis: "With learned fingerprint and formula inputs, the decoder proposes >=0.01 exact C3 structures and fused MRR improves >=0.020 over frozen Layer A without >0.010 C1 loss."
+status: "revised_not_run"
+notebook: "exp_019_error-aware-decoder_v2.ipynb"
+upstream: ["exp_004", "exp_017_v2", "exp_018_v2"]
