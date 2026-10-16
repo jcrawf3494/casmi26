@@ -63,23 +63,29 @@ def _sanitized_smiles(edit):
         return None
 
 
-def one_edit_smiles(smiles, atom_choices=ATOM_CHOICES, max_raw=2000):
+def one_edit_smiles(smiles, atom_choices=ATOM_CHOICES, max_raw=None, diagnostics=None):
     """Deterministic local graph edits; explicit mass filtering happens afterward.
 
     Operations: pendant-atom addition/removal, atom substitution, and single/double
     bond-order exchange. These are intentionally conservative: no target is inserted.
     """
+    if max_raw is not None:
+        raise ValueError('Raw edit caps can starve edit types; cap after mass filtering instead')
+    counts = dict(substitution=0, addition=0, removal=0, bond_order=0)
+    if diagnostics is not None:
+        diagnostics.update(counts)
     mol = Chem.MolFromSmiles(smiles)
     if mol is None:
         return []
     seen = {Chem.MolToSmiles(mol, isomericSmiles=False, canonical=True)}
     output = []
 
-    def keep(edit):
+    def keep(edit, operation):
         candidate = _sanitized_smiles(edit)
         if candidate and candidate not in seen:
             seen.add(candidate)
             output.append(candidate)
+            counts[operation] += 1
 
     for atom in mol.GetAtoms():
         i = atom.GetIdx()
@@ -89,18 +95,16 @@ def one_edit_smiles(smiles, atom_choices=ATOM_CHOICES, max_raw=2000):
                     continue
                 edit = Chem.RWMol(mol)
                 edit.GetAtomWithIdx(i).SetAtomicNum(element)
-                keep(edit)
+                keep(edit, 'substitution')
         for element in atom_choices:
             edit = Chem.RWMol(mol)
             j = edit.AddAtom(Chem.Atom(element))
             edit.AddBond(i, j, Chem.BondType.SINGLE)
-            keep(edit)
+            keep(edit, 'addition')
         if atom.GetDegree() == 1 and mol.GetNumAtoms() > 1:
             edit = Chem.RWMol(mol)
             edit.RemoveAtom(i)
-            keep(edit)
-        if len(output) >= max_raw:
-            return output
+            keep(edit, 'removal')
 
     for bond in mol.GetBonds():
         if bond.GetIsAromatic():
@@ -111,36 +115,57 @@ def one_edit_smiles(smiles, atom_choices=ATOM_CHOICES, max_raw=2000):
         b = edit.GetBondBetweenAtoms(bond.GetBeginAtomIdx(), bond.GetEndAtomIdx())
         b.SetBondType(Chem.BondType.DOUBLE if bond.GetBondType() == Chem.BondType.SINGLE
                       else Chem.BondType.SINGLE)
-        keep(edit)
-        if len(output) >= max_raw:
-            break
+        keep(edit, 'bond_order')
+    if diagnostics is not None:
+        diagnostics.update(counts)
     return output
 
 
 def mass_filtered_edits(analogs, target_mass, ppm, limit, target_formula=None,
-                        atom_choices=ATOM_CHOICES, max_raw_per_analog=2000):
-    """Return unique (canonical key, SMILES) proposals in analog/edit order."""
+                        atom_choices=ATOM_CHOICES, max_raw_per_analog=None,
+                        return_diagnostics=False):
+    """Enumerate every local edit, mass-filter, dedupe, then cap globally.
+
+    No report answer is accepted. Stable ordering uses mass error, analog rank,
+    then identity; pre-cap keys allow a separate coverage diagnosis afterward.
+    """
+    if max_raw_per_analog is not None:
+        raise ValueError('Use complete edits and a post-mass-filter proposal limit')
+    diag = dict(raw_edits=0, mass_survivors=0, unique_before_cap=0,
+                operations=dict(substitution=0, addition=0, removal=0, bond_order=0),
+                reachable_keys=[], proposal_truncated=False, invalid_mass=False)
     if not np.isfinite(target_mass) or target_mass <= 0:
-        return []
+        diag['invalid_mass'] = True
+        return ([], diag) if return_diagnostics else []
     tolerance = target_mass * ppm * 1e-6
-    seen = set()
-    result = []
-    for analog_smiles in analogs:
-        for smiles in one_edit_smiles(analog_smiles, atom_choices, max_raw_per_analog):
+    candidates = {}
+    for analog_rank, analog_smiles in enumerate(analogs):
+        operations = {}
+        edits = one_edit_smiles(analog_smiles, atom_choices, diagnostics=operations)
+        diag['raw_edits'] += len(edits)
+        for operation, count in operations.items():
+            diag['operations'][operation] += count
+        for smiles in edits:
             mol = Chem.MolFromSmiles(smiles)
             if mol is None:
                 continue
-            if abs(rdMolDescriptors.CalcExactMolWt(mol) - target_mass) > tolerance:
+            error = abs(rdMolDescriptors.CalcExactMolWt(mol) - target_mass)
+            if error > tolerance:
                 continue
             if target_formula and rdMolDescriptors.CalcMolFormula(mol) != target_formula:
                 continue
             key = smiles_to_inchikey14(smiles)
-            if key and key not in seen:
-                seen.add(key)
-                result.append((key, smiles))
-            if len(result) >= limit:
-                return result
-    return result
+            if key:
+                diag['mass_survivors'] += 1
+                score = (error, analog_rank, key, smiles)
+                if key not in candidates or score < candidates[key]:
+                    candidates[key] = score
+    ordered = sorted(candidates.values())
+    diag['reachable_keys'] = [row[2] for row in ordered]
+    diag['unique_before_cap'] = len(ordered)
+    diag['proposal_truncated'] = len(ordered) > limit
+    result = [(row[2], row[3]) for row in ordered[:limit]]
+    return (result, diag) if return_diagnostics else result
 
 
 def fragment_masses(smiles, max_cuts=1, max_bonds=64, max_components=4096,

@@ -294,7 +294,7 @@ def fingerprint_model(name, cfg):
     if name=='peak_no_meta':return Peak(metadata=False,pool=False)
     if name=='peak_meta_singlepool':return Peak(metadata=True,pool=False)
     if name=='peak_meta_multipool':return Peak(metadata=True,pool=True)
-    if name in ('control_single','control_merged','calibrated_mlp') or name.startswith('oof_mlp_'):
+    if name in ('control_single','control_merged','calibrated_mlp','bit_only_mlp') or name.startswith('oof_mlp_'):
         return Hist()
     raise ValueError(f'unknown fingerprint arm: {name}')
 

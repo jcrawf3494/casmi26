@@ -24,7 +24,7 @@ def _eligible(records):
 
 def run_aux_epoch(model, optimizer, eligible, auxiliary, pool_fps, sorted_mass,
                   order, cfg, rng, device, progress=lambda x: x,
-                  save_callback=None, limit_steps=None):
+                  save_callback=None, limit_steps=None, auxiliary_rng=None):
     """Same ranking batches in both arms; only the auxiliary bit-label source differs."""
     import torch
     from .fp_ranker import mass_window_sorted
@@ -32,6 +32,9 @@ def run_aux_epoch(model, optimizer, eligible, auxiliary, pool_fps, sorted_mass,
     if not eligible or not auxiliary:
         raise ValueError("Both eligible and auxiliary training sets must be nonempty")
     model.train()
+    # Auxiliary population size must not change the primary batch/negative RNG.
+    if auxiliary_rng is None:
+        auxiliary_rng = np.random.default_rng(cfg['seed'] + 100003)
     order_rows = rng.permutation(len(eligible))
     losses = []
     distinct = []
@@ -39,7 +42,7 @@ def run_aux_epoch(model, optimizer, eligible, auxiliary, pool_fps, sorted_mass,
     steps = 0
     for off in progress(range(0, len(eligible), cfg["batch_size"])):
         main = [eligible[i] for i in order_rows[off:off + cfg["batch_size"]]]
-        aux_ids = rng.choice(len(auxiliary), size=len(main), replace=len(auxiliary) < len(main))
+        aux_ids = auxiliary_rng.choice(len(auxiliary), size=len(main), replace=len(auxiliary) < len(main))
         extra = [auxiliary[int(i)] for i in aux_ids]
         main_batch = tr.make_batch(main, torch, device)
         extra_batch = tr.make_batch(extra, torch, device)
@@ -106,7 +109,8 @@ def fit_aux_arm(name, records, pool, calibration, cfg, out, device,
         start_epoch = old["epoch"] + 1
         best_bce = old["best_bce"]
     fps, sorted_mass, order = _pool_arrays(pool, torch, device)
-    logs = []
+    log_path = out / f'{name}_epochs.csv'
+    logs = pd.read_csv(log_path).to_dict('records') if log_path.exists() else []
 
     def save(epoch, detail):
         ow.atomic_torch(dict(model=model.state_dict(), optimizer=optimizer.state_dict(),
@@ -116,13 +120,14 @@ def fit_aux_arm(name, records, pool, calibration, cfg, out, device,
     for epoch in range(start_epoch, cfg["epochs"]):
         result = run_aux_epoch(
             model, optimizer, eligible, auxiliary, fps, sorted_mass, order, cfg,
-            rng, device, progress)
+            rng, device, progress,
+            auxiliary_rng=np.random.default_rng(cfg['seed'] + 100003 + epoch))
         logits, _ = tr.forward_model(model, calibration, cfg, device, "multi",
                                      cfg["eval_batch"])
         target = np.stack([r["fp"] for r in calibration])
         bce = float(torch.nn.functional.binary_cross_entropy_with_logits(
             torch.from_numpy(logits), torch.from_numpy(target)).item())
-        if bce < best_bce:
+        if cfg.get('selection_policy') == 'fixed_epochs' or bce < best_bce:
             best_bce = bce
             ow.atomic_torch(dict(model=model.state_dict(), config=cfg, epoch=epoch,
                                  name=name, selection_bce=bce), best)
@@ -130,7 +135,7 @@ def fit_aux_arm(name, records, pool, calibration, cfg, out, device,
         logs.append(dict(epoch=epoch + 1, arm=name, calib_bce=bce,
                          best_bce=best_bce, **result))
         pd.DataFrame(logs).to_csv(out / f"{name}_epochs.csv", index=False)
-        os.sync()
+        getattr(os, 'sync', lambda: None)()
         print(f"  {name} epoch {epoch + 1}/{cfg['epochs']} "
               f"loss={result['loss']:.4f} calib_BCE={bce:.4f} "
               f"negatives={result['distinct_negatives']:.1f}")

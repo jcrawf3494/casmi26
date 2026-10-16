@@ -22,3 +22,7 @@ One line per executed experiment, newest last. Full write-ups live in
 | exp_017 v1 | calibrated-fingerprint | C1 0.4470261238761239; C2 0.38749067218471245; C3 0.0; all 0.2781722653536121 | LB not run | PROVISIONAL: calibration reported on selection fold; no-metadata train/eval mismatch. Original recorded SUPPORTED. v2 repaired, unrun. |
 | exp_018 v1 | formula-hypotheses | C1 ; C2 ; C3 ; all  | LB not run | REJECTED: enumeration retention 5/300; top5 4/300; truncation 295/300. Formula-only MRR not applicable. v2 repaired, unrun. |
 | exp_019 v1 | error-aware-decoder | C1 0.06; C2 0.0; C3 0.0; all 0.02 | LB not run | REJECTED: deployable generation empty for 300/300; fused result equals Layer A, zero incremental MRR. v2 repaired, unrun. |
+
+| exp_017 v2 | exp_017_calibrated-fingerprint_v2__20261016-0411.ipynb | C1/C2/C3/all 0.327177/0.261226/0/0.196134 | n/a | REJECTED primary MLP guardrail (C2 -0.032415); peak arm exploratory positive; broad approach inconclusive |
+| exp_020 resume | exp_020_analog-graph-edits__20261016-0409.ipynb | C1/C2/C3/all 0.023269/0.010000/0.052500/0.028590 | n/a | REJECTED target: 9/200 versus 10 proposal hits; 8/100 C3; cached repeat, broad viability inconclusive |
+| exp_021 v2 | exp_021_pool-excluded-bit-labels_v2__20261016-0411.ipynb | C1/C2/C3/all 0.391907/0.434583/0/0.275497 | n/a | No observed auxiliary-label gain; formal REJECTED with infeasible ECE threshold; measured candidate masses limit retrieval interpretation |

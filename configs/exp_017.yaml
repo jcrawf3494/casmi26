@@ -1,46 +1,78 @@
-exp_id: "exp_017"
-slug: "calibrated-fingerprint"
-title: "Calibrated fingerprint encoder"
-runs_on: "colab"
-revision: "v2"
-seed: 42
-tier: "Better"
-report_fold: 2
-calibration_fold: 4
-train_folds: [0, 1, 3]
-fp_bits: 1024
-radius: 2
-n_bins: 2048
-bin_da: 0.5
-max_peaks: 96
-max_spectra: 4
-hidden: 128
-heads: 4
-layers: 2
-dropout: 0.1
-batch_size: 16
-eval_batch: 64
-epochs: 4
-lr: 0.0003
-weight_decay: 0.0001
-rank_weight: 1.0
-bit_weight: 0.5
-candidate_ppm: 10.0
-decoys: 63
-clip_grad: 1.0
-checkpoint_seconds: 1200
-oof_epochs: 4
-oof_train_limit: 20000
-oof_calib_limit: 500
-oof_report_limit: 1000
-max_train_keys: 20000
-max_cal_keys: 600
-max_report_per_class: 100
-bench_steps: 30
-bootstrap_draws: 2000
-fp_eval_chunk: 128
-tqdm_miniters: 10
-hypothesis: "Calibrated bit BCE improves calibration ECE by >=0.02 against two-view rank-only control, while C2 MRR loss is <=0.02."
-status: "revised_not_run"
-notebook: "exp_017_calibrated-fingerprint_v2.ipynb"
-upstream: ["exp_004"]
+{
+  "runs_on": "colab",
+  "seed": 42,
+  "data_seed": 42,
+  "tier": "Best",
+  "fold_ids": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "report_fold": 3,
+  "calibration_fold": 4,
+  "report_seed": 4316,
+  "report_per_class": 1000,
+  "smoke_train_keys": 2000,
+  "smoke_report_per_class": 30,
+  "min_report_per_class": 30,
+  "decision_min_per_class": 100,
+  "max_missing_mass_fraction": 0.01,
+  "tqdm_miniters": 10,
+  "training_seeds": [
+    42,
+    142,
+    242
+  ],
+  "min_training_seeds": 3,
+  "fp_bits": 1024,
+  "radius": 2,
+  "n_bins": 2048,
+  "bin_da": 0.5,
+  "max_peaks": 96,
+  "max_spectra": 4,
+  "hidden": 128,
+  "heads": 4,
+  "layers": 2,
+  "dropout": 0.1,
+  "batch_size": 16,
+  "eval_batch": 64,
+  "epochs": 8,
+  "smoke_epochs": 2,
+  "lr": 0.0003,
+  "weight_decay": 0.0001,
+  "rank_weight": 1.0,
+  "bit_weight": 0.5,
+  "extra_bit_weight": 1.0,
+  "candidate_ppm": 10.0,
+  "decoys": 63,
+  "clip_grad": 1.0,
+  "checkpoint_seconds": 1200,
+  "max_cal_keys": 3000,
+  "bench_steps": 30,
+  "selection_policy": "fixed_epochs",
+  "prior_smoothing": 1.0,
+  "bit_top_k": 32,
+  "bootstrap_seed": 7731,
+  "bootstrap_draws": 2000,
+  "min_relative_loss_gain": 0.02,
+  "max_c2_loss": 0.02,
+  "exp_id": "exp_017",
+  "revision": "v3",
+  "slug": "calibrated-fingerprint",
+  "title": "Paired calibrated fingerprint comparison",
+  "arms": [
+    "control_single",
+    "control_merged",
+    "calibrated_mlp",
+    "bit_only_mlp",
+    "peak_no_meta",
+    "peak_meta_singlepool",
+    "peak_meta_multipool"
+  ],
+  "export_oof": true,
+  "oof_calib_limit": 1000,
+  "oof_report_limit": 3000,
+  "hypothesis": "On a frozen report fold, calibrated_mlp reduces BCE and Brier by at least 2% relative to a training-only per-bit prevalence baseline, while losing no more than 0.020 C2 MRR against the matched rank-only control; use paired seed/molecule 95% intervals. Other arms are exploratory."
+}

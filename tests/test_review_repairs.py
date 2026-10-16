@@ -120,10 +120,15 @@ def test_revision_notebooks_are_syntactically_valid_and_isolate_outputs():
     import ast
     root=Path(__file__).resolve().parents[1]
     for number in (17,18,19):
-        path=next((root/'notebooks').glob(f'exp_0{number}_*_v2.ipynb'))
+        version=3 if number==17 else 2
+        path=next((root/'notebooks').glob(f'exp_0{number}_*_v{version}.ipynb'))
         nb=json.loads(path.read_text(encoding='utf-8'))
         for i,cell in enumerate(nb['cells']):
             if cell['cell_type']=='code':ast.parse(''.join(cell['source']),filename=f'{path.name}:{i}')
         config=''.join(nb['cells'][2]['source']);setup=''.join(nb['cells'][3]['source'])
-        assert "revision='v2'" in config
-        assert "/CONFIG['revision']" in setup
+        if number==17:
+            assert "'revision': 'v3'" in config
+            assert 'ev.prepare_run(CONFIG,CASMI_STAMP,paths,UP)' in setup
+        else:
+            assert "revision='v2'" in config
+            assert "/CONFIG['revision']" in setup
