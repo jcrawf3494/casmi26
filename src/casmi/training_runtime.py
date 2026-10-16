@@ -38,7 +38,7 @@ def cached_examples(groups,cfg,cache,view,progress=lambda x:x):
     import pickle
     tmp=path.with_name(path.name+'.tmp')
     with open(tmp,'wb') as f:pickle.dump({'config':sig,'rows':d},f,protocol=4)
-    os.replace(tmp,path);os.sync();return d
+    os.replace(tmp,path);getattr(os,"sync",lambda:None)();return d
 
 
 def _feature_signature(cfg,view):
@@ -118,10 +118,7 @@ def forward_model(model,records,cfg,device,view,batch_size,progress=lambda x:x):
 def fit_arm(name,records,pool,calibration,cfg,out,device,progress=lambda x:x):
     """Per-arm durable checkpoints contain model/optimizer/epoch/RNG/early-stop stats."""
     import torch
-    model_classes=ow.torch_models(cfg)
-    typ='peak' if name.startswith('peak') else 'hist'
-    model=(model_classes[0]() if typ=='hist' else model_classes[1](metadata='meta' in name,
-            pool='multi' in name)).to(device)
+    model=ow.fingerprint_model(name,cfg).to(device)
     view=('single' if name.endswith('single') else 'multi')
     opt=torch.optim.AdamW(model.parameters(),lr=cfg['lr'],weight_decay=cfg['weight_decay'])
     out=Path(out);out.mkdir(parents=True,exist_ok=True)
@@ -173,7 +170,7 @@ def fit_arm(name,records,pool,calibration,cfg,out,device,progress=lambda x:x):
         log.append(dict(arm=name,epoch=epoch,calib_bce=bce,selection_loss=selection,best_loss=best_loss,**train))
         checkpoint(epoch,{'calib_bce':bce,'selection_loss':selection})
         pd.DataFrame(log).to_csv(out/f'{name}_epoch_log.csv',index=False)
-        os.sync()
+        getattr(os,"sync",lambda:None)()
         print(f'  {name} epoch {epoch+1}/{cfg["epochs"]}: loss={train["loss"]:.4f} '
               f'calib BCE={bce:.4f} negatives={train["negative_mean"]:.1f} '
               f'best={best_epoch+1} elapsed={(time.perf_counter()-start)/60:.1f} min')
@@ -201,7 +198,7 @@ def crossfit_error_profile(records,pool,cfg,out,device,progress=lambda x:x):
     True and predicted fingerprints never come from held-out report/calibration keys.
     """
     import torch
-    out=Path(out);all_t=[];all_p=[]
+    out=Path(out);all_t=[];all_p=[];all_keys=[]
     for hold in cfg['train_folds']:
         tr=[r for r in records if r['fold']!=hold]
         va=[r for r in records if r['fold']==hold]
@@ -213,14 +210,24 @@ def crossfit_error_profile(records,pool,cfg,out,device,progress=lambda x:x):
         best=fit_arm('oof_mlp_'+str(hold),tr,pool,va[:cfg['oof_calib_limit']],local,out/'oof',device,progress)
         Hist,_=ow.torch_models(local);model=Hist().to(device)
         model.load_state_dict(torch.load(best,map_location=device,weights_only=False)['model'])
-        z,_=forward_model(model,va[cfg['oof_calib_limit']:cfg['oof_calib_limit']+cfg['oof_report_limit']],cfg,device,'multi',cfg['eval_batch'],progress)
-        all_t.append(np.stack([r['fp'] for r in va[cfg['oof_calib_limit']:cfg['oof_calib_limit']+cfg['oof_report_limit']]]))
-        all_p.append(torch.sigmoid(torch.from_numpy(z)).numpy())
+        calibration=va[:cfg['oof_calib_limit']]
+        heldout=va[cfg['oof_calib_limit']:cfg['oof_calib_limit']+cfg['oof_report_limit']]
+        if not heldout:continue
+        cz,_=forward_model(model,calibration,cfg,device,'multi',cfg['eval_batch'])
+        temp=ow.calibrate_temperature(cz,np.stack([r['fp'] for r in calibration]))['temperature']
+        z,_=forward_model(model,heldout,cfg,device,'multi',cfg['eval_batch'],progress)
+        all_t.append(np.stack([r['fp'] for r in heldout]))
+        all_p.append(torch.sigmoid(torch.from_numpy(z)/temp).numpy())
+        all_keys.extend(r['key'] for r in heldout)
     if not all_t:raise ValueError('no out-of-fold train predictions')
     true=np.concatenate(all_t);pred=np.concatenate(all_p)
     rates=__import__('casmi.structure_decoder',fromlist=['error_profile']).error_profile(true,pred)
     tmp=out/'oof_error_profile.tmp.npz';np.savez_compressed(tmp,fp_rate=rates[0],fn_rate=rates[1],n=len(true))
-    os.replace(tmp,out/'oof_error_profile.npz');os.sync()
+    os.replace(tmp,out/'oof_error_profile.npz');getattr(os,"sync",lambda:None)()
+    # Preserve joint soft prediction vectors for decoder training on the same input domain.
+    tmp=out/'oof_predictions.tmp.npz'
+    np.savez_compressed(tmp,truth=true,probabilities=pred,keys=np.asarray(all_keys,dtype=str))
+    os.replace(tmp,out/'oof_predictions.npz');getattr(os,"sync",lambda:None)()
     return len(true)
 
 

@@ -1,26 +1,31 @@
-exp_id: exp_018
-slug: formula-hypotheses
-title: Competition-only formula scorer
-runs_on: colab
+exp_id: "exp_018"
+slug: "formula-hypotheses"
+title: "Competition-only formula scorer"
+runs_on: "colab"
+revision: "v2"
 seed: 42
-tier: Better
+tier: "Better"
 report_fold: 2
 calibration_fold: 4
-train_folds:
-- 0
-- 1
-- 3
-max_train_keys: 5000
-max_report_per_class: 100
-max_nodes: 20000
-max_formula_candidates: 512
+train_folds: [0, 1, 3]
+element_bounds: {"C": 60, "H": 135, "N": 12, "O": 35, "S": 4, "P": 3, "F": 5, "Cl": 3, "Br": 2}
 formula_ppm: 20.0
+max_nodes: 20000
+max_formula_candidates: 16384
 top_formulas: 5
+lr: 0.0005
+weight_decay: 0.0001
+hidden: 128
 epochs: 6
+early_stop: 3
 checkpoint_seconds: 1200
-status: built_not_run
-upstream:
-- exp_004
-- exp_017
-dataset_eligibility: competition train only; own train-fold weights; no NIST/competitor
-  assets
+max_train_keys: 5000
+max_cal_keys: 300
+max_report_per_class: 100
+bench_queries: 25
+min_training_retention: 0.65
+tqdm_miniters: 10
+hypothesis: "A self-trained formula model gives >=0.50 top-5 recall among supported/enumerated report formulas, with >=0.65 true-formula enumeration retention overall."
+status: "revised_not_run"
+notebook: "exp_018_formula-hypotheses_v2.ipynb"
+upstream: ["exp_004", "exp_017_v2"]

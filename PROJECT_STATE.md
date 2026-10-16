@@ -1,6 +1,7 @@
 # CASMI 2026 — PROJECT STATE
 > Single source of truth. Update at the end of every working session. Upload to the Claude Project knowledge (or paste at session start) so the assistant is always current.
 > Last updated: 2026-10-15 (exp_021–023 validation revisions; still not executed)
+> Last updated: 2026-10-14 (exp_017–019 v1 reviewed; v2 repairs built and locally tested, not run on competition data)
 
 ---
 
@@ -385,3 +386,17 @@ Competition data remains eligible for our own training under the remote rules §
 - Built four independent, **unexecuted** notebooks: exp_020 mass-constrained analog graph edits (idea_067); exp_021 pool-excluded fingerprint supervision (idea_066); exp_022 bounded fragment explanation on fixed proxy slates (idea_045); exp_023 same-molecule spectral contrastive warmup (idea_068). Each uses competition data and exp_004 v3 folds/keys. Training arms start from our own random weights and use no public-notebook assets. The CPU notebooks can run alongside the GPU notebooks when Drive, RAM, and quota permit; exp_021 and exp_023 are independent of exp_017–019 and of each other.
 - **Validation revisions (2026-10-15):** exp_021–023 are now `_v2`. They sample held-out report molecules randomly within novelty class using a recorded seed (the prior slice took the first sorted keys), support run-time choice of report/calibration folds with training folds derived from the remaining three folds, and isolate caches/results by fold pair, seed, and tier. Better reports up to 300/class; Best uses all available training-role keys/pairs for exp_021/023. Rotate report folds across separate runs before making broad claims; a single run still evaluates only one held-out fold. exp_022's candidate slate remains the same train-derived answer-present proxy for its two score arms, so it does not measure hidden-test candidate recall or absolute leaderboard performance.
 - The notebooks print measured runtime estimates, save durable progress/checkpoints, report C1/C2/C3/all where structure ranking applies, and archive executed copies/results. They have not run; no metric or leaderboard improvement is claimed. Keep `experiments.csv` unchanged until reviewing executed copies. The next action is to run CPU exp_020/022 and GPU exp_021/023, beginning with their Better tier and scaling according to measured runtime and gates.
+- The notebooks print measured runtime estimates, save durable progress/checkpoints, report C1/C2/C3/all where structure ranking applies, and archive executed copies/results. They have not run; no metric or leaderboard improvement is claimed. Keep `experiments.csv` unchanged until reviewing executed copies. The next action is to run CPU exp_020/022 and GPU exp_021/023, beginning with their Good or Better tier as stated in each header, and inspect measured gates before scaling.
+
+## Latest local session — exp_017–019 repairs, 2026-10-14
+- Reviewed completed Better/A100 runs: exp_017 provisional, exp_018 rejected (5/300 formula retention), exp_019 rejected (zero deployable candidates; no fusion gain). Detailed evidence: [review](docs/REVIEW_EXP017_019_2026-10-14.md). Original notebooks in Downloads and prior Drive artifacts remain unchanged.
+- Built versioned v2 notebooks and reusable fixes for report-fold calibration, metadata ablation, independent candidate masses, complete bounded formula enumeration, realistic soft decoder inputs, validation-based checkpoints and formula-constrained beam search.
+- Separate `ckpts/exp_NNN/v2` artifacts and shared code/data/split identity guards prevent stale v1 reuse. Execute exp_017 v2 → exp_018 v2 → exp_019 v2; start Better/A100. Decoder end-to-end evaluation is gated on calibration formula coverage and oracle generation.
+- Validation: 33 focused tests passed; metric self-test passed; three static prechecks clean. Broader suite 135 passed / 5 environment or test-isolation failures, detailed in review. No competition rerun or new performance claim. Fold 2 is a previously inspected regression set.
+- CPU-only PyTorch 2.14.1 installed solely into ignored local `.test_deps` for tests (existing PyTorch code eligibility; no pretrained weights). Notebook training remains Colab, RDKit 2026.03.3. No external datasets/models adopted.
+- Original runtimes were 27.2 / 9.2 / 21.3 minutes on A100 80GB, much shorter than old header estimates. Revised work changes search and generation; new estimates remain provisional until benchmarks/reruns.
+- Local changes only; no GitHub push, PR, merge, Kaggle upload or submission.
+
+## PR publication — 2026-10-14
+- At J's request, pushed `codex/repair-exp017-019` and opened [PR #58](https://github.com/jcrawf3494/casmi26/pull/58) against main. The PR contains the exp_017–019 v2 repairs and reviewed v1 results.
+- Validation is unchanged: 33 focused passes, metric self-test and notebook prechecks passed; broader local-suite limitations are disclosed in the PR. Competition reruns remain pending. No merge or auto-merge was performed.

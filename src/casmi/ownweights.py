@@ -33,7 +33,8 @@ def neutral_mass(mz, adduct):
     try:
         v=float(mz)
         if not np.isfinite(v) or v <= 0:return np.nan
-        shift,z=shifts.get(str(adduct),(0.,1))
+        if str(adduct) not in shifts:return np.nan
+        shift,z=shifts[str(adduct)]
         return v*z-shift
     except (ValueError,TypeError):return np.nan
 
@@ -244,7 +245,7 @@ def atomic_torch(payload,path):
     import torch
     path=Path(path);path.parent.mkdir(parents=True,exist_ok=True)
     tmp=path.with_name(path.name+'.tmp');torch.save(payload,tmp)
-    os.replace(tmp,path);os.sync()
+    os.replace(tmp,path);getattr(os,"sync",lambda:None)()
 
 
 def rng_state(torch,rng):
@@ -255,8 +256,8 @@ def rng_state(torch,rng):
 
 def restore_rng(torch,rng,st):
     import random
-    torch.set_rng_state(st['torch']);random.setstate(st['python']);np.random.set_state(st['numpy'])
-    if torch.cuda.is_available() and st['cuda']:torch.cuda.set_rng_state_all(st['cuda'])
+    torch.set_rng_state(st['torch'].cpu());random.setstate(st['python']);np.random.set_state(st['numpy'])
+    if torch.cuda.is_available() and st['cuda']:torch.cuda.set_rng_state_all([x.cpu() for x in st['cuda']])
     rng.bit_generator.state=st['generator']
 
 
@@ -278,6 +279,46 @@ def calibrate_temperature(logits,labels,candidates=(.5,.75,1.,1.5,2.,3.,4.)):
             'brier':float(np.mean((p-y)**2)),'ece':float(ece(y,p))}
 
 
+def calibration_metrics(logits, labels, temperature):
+    """Evaluate a previously frozen temperature; never fit on report labels."""
+    z=np.asarray(logits,float)/float(temperature);y=np.asarray(labels,float)
+    if z.shape!=y.shape or not len(y):raise ValueError('nonempty aligned labels required')
+    z=np.clip(z,-40,40);p=1/(1+np.exp(-z))
+    return dict(temperature=float(temperature),bce=float(np.mean(np.logaddexp(0,z)-y*z)),
+                brier=float(np.mean((p-y)**2)),ece=float(ece(y,p)),n=len(y))
+
+
+def fingerprint_model(name, cfg):
+    """One arm definition shared by fitting, checkpoint selection and reporting."""
+    Hist,Peak=torch_models(cfg)
+    if name=='peak_no_meta':return Peak(metadata=False,pool=False)
+    if name=='peak_meta_singlepool':return Peak(metadata=True,pool=False)
+    if name=='peak_meta_multipool':return Peak(metadata=True,pool=True)
+    if name in ('control_single','control_merged','calibrated_mlp') or name.startswith('oof_mlp_'):
+        return Hist()
+    raise ValueError(f'unknown fingerprint arm: {name}')
+
+
+def structure_mass(smiles):
+    """Candidate mass comes from its structure, never the query's measured precursor."""
+    from rdkit import Chem
+    from rdkit.Chem import rdMolDescriptors
+    mol=Chem.MolFromSmiles(str(smiles))
+    return float(rdMolDescriptors.CalcExactMolWt(mol)) if mol is not None else np.nan
+
+
+def paired_mrr_interval(predictions, control, truth, classes, cls, seed=42, draws=2000):
+    from .metric import reciprocal_rank
+    keys=sorted(k for k in truth if classes[k]==cls)
+    differences=np.array([reciprocal_rank(predictions.get(k,[]),truth[k])-
+                          reciprocal_rank(control.get(k,[]),truth[k]) for k in keys])
+    if not len(keys):return dict(n=0,delta=None,ci95=None)
+    rng=np.random.default_rng(seed)
+    samples=rng.choice(differences,size=(draws,len(keys)),replace=True).mean(1)
+    return dict(n=len(keys),delta=float(differences.mean()),
+                ci95=np.quantile(samples,[.025,.975]).tolist())
+
+
 def report_metric(predictions,truth,classes):
     """Single implementation for actual metric; include empty-class rows explicitly."""
     z=mrr_at_25(predictions,truth,classes)
@@ -288,7 +329,7 @@ def report_metric(predictions,truth,classes):
 def save_frame_atomic(frame,path):
     path=Path(path);path.parent.mkdir(parents=True,exist_ok=True)
     tmp=path.with_name(path.name+'.tmp');frame.to_parquet(tmp,index=False)
-    os.replace(tmp,path);os.sync()
+    os.replace(tmp,path);getattr(os,"sync",lambda:None)()
 
 
 def ensure_manifest(manifest,path,stamp):
@@ -301,5 +342,5 @@ def ensure_manifest(manifest,path,stamp):
         old=pd.read_parquet(path)
         if not old.equals(canonical):raise ValueError('split manifest contents differ')
     else:
-        save_frame_atomic(canonical,path);marker.write_text(digest);os.sync()
+        save_frame_atomic(canonical,path);marker.write_text(digest);getattr(os,"sync",lambda:None)()
     return digest
