@@ -1,9 +1,19 @@
 # CASMI 2026 — PROJECT STATE
 > Single source of truth. Update at the end of every working session. Upload to the Claude Project knowledge (or paste at session start) so the assistant is always current.
-> Last updated: 2026-10-15 (exp_021–023 validation revisions; still not executed)
-> Last updated: 2026-10-14 (exp_017–019 v1 reviewed; v2 repairs built and locally tested, not run on competition data)
+
+> Last updated: 2026-10-16 (exp_017 v3, exp_020 v2, exp_021 v3 setup repairs; competition reruns pending)
 
 ---
+
+## Latest implementation — 2026-10-16
+- Based on merged main `e877a39`, branch `codex/repair-experiment-design`. Working notebooks renamed to exp_017 v3, exp_020 v2 and exp_021 v3; executed uploads/Drive archives unchanged. The previous review and its corrections are carried into the result ledgers. No new competition run or LB result is claimed.
+- **exp_020:** every supported local edit is enumerated before mass filtering and a globally ranked proposal cap; raw caps now fail explicitly. Run identity includes source code, full CONFIG and SHA256 input contents. Cached query identities and signature metadata are checked. Per-query diagnostics distinguish missing mass, retrieved analog count, raw edits by type, mass survival, pre-cap reachability and final recall. Repaired training-only padding produces exactly 25 unique predictions. Wilson intervals make borderline 9/200 versus 5% inconclusive for the new run; old measured gate failures remain recorded.
+- **exp_017/021:** model initialization and primary batch/negative seeds match within seed pairs; auxiliary RNG is independent. Three training seeds, fixed epoch budgets, trained bit-only diagnostic (017), training-only bit-prevalence baseline, BCE/Brier and precision/recall@32 accompany ECE. Candidate masses derive from structures. Unknown adducts remain missing, with counts reported; more than 1% missing report masses prevents a decision-grade verdict. Source/config/input identity prevents stale features/checkpoints. Mid-epoch exp_017 resume now restores the exact minibatch cursor/RNG.
+- **Prospective criteria:** exp_017 primary calibrated MLP must reduce report BCE and Brier by 2% relative to the training-only prevalence baseline while retaining C2 MRR within 0.020 of the matched rank control. Exp_021 must reduce C3 BCE and Brier by 2% relative to the matched repeated-eligible arm with the same C2 guardrail. Crossed paired seed/molecule 95% intervals drive supported/rejected/inconclusive; ECE and other arms are diagnostics, not post-hoc replacements. These are revised hypotheses, not retroactive passes for old runs.
+- **Run settings/order:** all three are independent and use exp_004 v3 inputs. Default Best uses all training-role molecules; report defaults to seeded-random 1,000/class on fold 3, calibration fold 4, training folds 0/1/2. Set `report_per_class=None` before running to use the entire report fold. Better keeps the same full fidelity on slower hardware. Good is a 2k/30-per-class smoke test, always inconclusive, with 017 OOF disabled. Repeat a frozen configuration on other outer folds before broad conclusions; fold 3 is not claimed historically pristine. C1 labels are explicitly structure-holdout strata, not known-library spectrum holdouts.
+- **Hardware:** exp_020 CPU High-RAM can run alongside one GPU notebook. Exp_017/021 recommend A100 + High-RAM; run sequentially on one GPU or independently on separate GPUs. Runtime estimates remain provisional; notebooks benchmark actual work and save durable progress.
+- **Downstream compatibility:** v3 outputs use isolated identity directories. Existing exp_018/019 v2 still expect exp_017 v2; do not substitute new artifacts manually. New 017 OOF artifacts are retained for an explicitly updated downstream pipeline.
+- Validation: **36 focused tests passed**, including real pinned-RDKit chemistry, CPU model train/evaluate/export stages, paired initialization, exact mid-epoch resume and cache invalidation/reuse. Metric self-test passed; all three notebook prechecks have zero errors/warnings and current stamps. Broader suite: **148 passed / 5 existing local-environment or test-isolation failures** (missing SciPy; two Windows path-separator assertions; stamp test writes a non-UTF-8 Windows script; stamp test leaves a toy casmi module that breaks the later training test, which passes in the focused suite). No full competition/GPU rerun was performed. No push, PR, merge, Kaggle upload or submission in this session.
 
 ## 1. Competition card (fixed facts)
 - **Verified data schema:** see [docs/DATA.md](docs/DATA.md). This differs from the competition doc in a few important places — for example, train has no `spectrum_id`, and the train/test identity keys differ (`inchikey14` vs `molecule_id`).
@@ -400,3 +410,6 @@ Competition data remains eligible for our own training under the remote rules §
 ## PR publication — 2026-10-14
 - At J's request, pushed `codex/repair-exp017-019` and opened [PR #58](https://github.com/jcrawf3494/casmi26/pull/58) against main. The PR contains the exp_017–019 v2 repairs and reviewed v1 results.
 - Validation is unchanged: 33 focused passes, metric self-test and notebook prechecks passed; broader local-suite limitations are disclosed in the PR. Competition reruns remain pending. No merge or auto-merge was performed.
+
+## PR publication — 2026-10-16
+- At J's request, pushed `codex/repair-experiment-design` and opened [PR #60](https://github.com/jcrawf3494/casmi26/pull/60) against main for exp_017 v3, exp_020 v2 and exp_021 v3. Validation and remaining competition reruns are documented above and in the PR. No merge or auto-merge was performed.

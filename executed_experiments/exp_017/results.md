@@ -1,11 +1,18 @@
-# exp_017: reviewed v1 run
+# exp_017 v2 executed review — 2026-10-16
 
-Author: J · 2026-10-14
+- Source: `C:/Users/Josh/Downloads/exp_017_calibrated_fingerprint_v2.ipynb`; compared with the original uploaded exp_017. Archive printed: `exp_017_calibrated-fingerprint_v2__20261016-0411.ipynb`.
+- Execution: all code cells completed in order, archive succeeded; RDKit 2026.03.3, casmi stamp `154d980e9ae0`, A100-SXM4-80GB, Better, 15.1 min. Training 20,000 molecules, calibration 600, report 300 (100/class), train folds 0/1/3, calibration 4, report 2. Not full-data or independent-fold confirmation.
+- Hypothesis: reduce bit ECE by at least 0.020 without losing more than 0.020 C2 MRR versus merged control, judged on calibrated_mlp.
+- Cell 07: calibrated_mlp C1/C2/C3/all MRR = 0.3271767677 / 0.2612259387 / 0 / 0.1961342354; merged-control C2 = 0.2936412279; delta = -0.0324152892. Report ECE 0.0090137928 versus 0.4496128413 (gain 0.4405990485). Formal verdict REJECTED: ranking guardrail failed.
+- Earlier run: C2 MLP/control = 0.3874906722 / 0.4070559680, delta -0.0195652958, only 0.0004347042 inside the guardrail. Same sample sizes; the earlier support was marginal.
+- Changed setup: candidate masses now come from molecular structures, not measured spectra; C2 candidate recall changes 1.00 to 0.96 and mean distinct negatives 31.4 to 39.4. ECE is now measured on report molecules after fitting temperature on calibration molecules. These corrections prevent treating this as an identical replication; the exact contribution of each change is unmeasured.
+- Review correction: cell 07 substitutes the control ranking logits for its unused bit-head logits before calibration/ECE. The earlier review claim that the reported control ECE measured an untrained bit head was incorrect. Ranking logits are trained but are not trained as bit probabilities; a trained bit predictor and prevalence baseline are needed to assess useful fingerprint calibration. Paired bootstrap was saved but its interval is not visible in uploaded outputs; broad viability remains INCONCLUSIVE.
+- Secondary finding, cell 07: peak_meta_multipool C2 = 0.3196650206 (+0.0260237927 versus merged control), ECE = 0.0093181451. This is exploratory and requires a fresh report evaluation, not a post-hoc replacement of the primary arm.
+- Eligibility: inspected run uses competition data and own weights/caches; no newly adopted external asset. Retrieval diagnostics do not establish a valid fixed-25 submission pipeline.
+- Decision: retain v2 OOF/soft-probability artifacts in `MyDrive/casmi26/ckpts/exp_017/v2/` for downstream diagnostics; do not promote the primary MLP as a ranking improvement. Next: predeclare peak-model comparison and stronger bit baseline with matched training seeds on a fresh holdout; inspect saved paired intervals before statistical claims.
+- Deeper audit: fit_arm uses arm-dependent data RNG seeds (1534 control_merged versus 1501 calibrated_mlp) and does not reset model initialization per arm. This is a single stochastic comparison, not an isolated loss ablation; use paired seeds and repeated runs. Both selected epoch 4/4, so unequal checkpoint-selection criteria did not select different epoch counts in this run.
+- Metric limitation reproduced: a constant empirical-prevalence predictor can score zero aggregate ECE without using spectra. Add training-only prevalence baselines, BCE/Brier and fingerprint discrimination metrics. C1 report identities are excluded from all model-training spectra, so C1-labelled scores here do not measure the stated known-library spectrum-holdout condition.
 
-Executed file supplied: `exp_017_calibrated_fingerprint.ipynb` (Downloads; outputs retained).
+Previous v1 review retained: recorded SUPPORTED with C2 MRR 0.3874906722, but report calibration and metadata-arm setup required v2 repairs; see docs/REVIEW_EXP017_019_2026-10-14.md.
 
-PROVISIONAL: calibration reported on selection fold; no-metadata train/eval mismatch. Original recorded SUPPORTED. v2 repaired, unrun.
-
-MRR@25 C1/C2/C3/all: 0.4470261238761239/0.38749067218471245/0.0/0.2781722653536121. Blank metrics are not applicable, not zero. No LB.
-
-Full evidence, qualifications, artifacts and v2 changes: [review](../../docs/REVIEW_EXP017_019_2026-10-14.md).
+Implementation follow-up (2026-10-16): repaired working notebook is exp_017 v3; it is UNEXECUTED on competition data. Historical outputs and measured verdicts above are unchanged. See PROJECT_STATE.md for the revised run contract.

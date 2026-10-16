@@ -11,7 +11,7 @@ def examples(groups,cfg,view='multi',progress=lambda x:x):
     """Lazy one-example-per-canonical-molecule cache, not one row per spectrum."""
     result=[]
     for key,g in progress(groups):
-        smi=str(g.iloc[0].normalized_smiles)
+        smi=str(min(g.normalized_smiles))
         fp=ow.fingerprint(smi,cfg['fp_bits'],cfg['radius'])
         if fp is None:continue
         f=ow.featurize_group(g,cfg,view=view)
@@ -66,13 +66,17 @@ def make_batch(rows,torch,device):
 
 
 def run_epoch(model,optimizer,records,pool_fps,sorted_mass,order,cfg,rng,device,view,
-              progress=lambda x:x,limit_steps=None,report_every=None,save_callback=None):
+              progress=lambda x:x,limit_steps=None,report_every=None,save_callback=None,
+              resume=None):
     """Training: distinct negative lists (masked), BCE bit head + separate rank objective."""
     import torch
-    model.train();idx=np.arange(len(records));rng.shuffle(idx)
-    losses=[];counts=[];start=time.monotonic()
-    steps=0
-    for offset in progress(range(0,len(idx),cfg['batch_size'])):
+    model.train()
+    if resume is None:
+        idx=np.arange(len(records));rng.shuffle(idx)
+        resume=dict(order=idx.tolist(),offset=0,losses=[],counts=[],steps=0)
+    idx=np.asarray(resume['order']);losses=list(resume['losses']);counts=list(resume['counts'])
+    start=time.monotonic();steps=resume['steps']
+    for offset in progress(range(resume['offset'],len(idx),cfg['batch_size'])):
         sel=idx[offset:offset+cfg['batch_size']]
         batch=[records[i] for i in sel]
         b=make_batch(batch,torch,device)
@@ -95,7 +99,9 @@ def run_epoch(model,optimizer,records,pool_fps,sorted_mass,order,cfg,rng,device,
         optimizer.step();losses.append(float(loss.item()));counts.extend(actual)
         steps+=1
         if save_callback and (time.monotonic()-start)>=cfg['checkpoint_seconds']:
-            save_callback(steps,float(np.mean(losses)));start=time.monotonic()
+            state=dict(order=idx.tolist(),offset=offset+len(batch),losses=losses,
+                       counts=counts,steps=steps)
+            save_callback(steps,float(np.mean(losses)),state);start=time.monotonic()
         if limit_steps and steps>=limit_steps:break
     return {'loss':float(np.mean(losses)) if losses else np.nan,
             'negative_mean':float(np.mean(counts)) if counts else 0.,
@@ -118,41 +124,53 @@ def forward_model(model,records,cfg,device,view,batch_size,progress=lambda x:x):
 def fit_arm(name,records,pool,calibration,cfg,out,device,progress=lambda x:x):
     """Per-arm durable checkpoints contain model/optimizer/epoch/RNG/early-stop stats."""
     import torch
+    import random
+    random.seed(cfg['seed']);np.random.seed(cfg['seed'])
+    torch.manual_seed(cfg['seed'])
+    if torch.cuda.is_available():torch.cuda.manual_seed_all(cfg['seed'])
     model=ow.fingerprint_model(name,cfg).to(device)
     view=('single' if name.endswith('single') else 'multi')
     opt=torch.optim.AdamW(model.parameters(),lr=cfg['lr'],weight_decay=cfg['weight_decay'])
     out=Path(out);out.mkdir(parents=True,exist_ok=True)
     last=out/f'{name}_last.ckpt';best=out/f'{name}_best.ckpt'
-    rng=np.random.default_rng(cfg['seed']+sum(ord(c) for c in name))
+    rng=np.random.default_rng(cfg['seed'])
     start_epoch=0;best_loss=float('inf');best_epoch=-1
+    resume=None
     if last.exists():
         old=torch.load(last,map_location=device,weights_only=False)
         if old['config']!=cfg or old['arm']!=name:raise ValueError('checkpoint config mismatch')
         model.load_state_dict(old['model']);opt.load_state_dict(old['optimizer'])
         ow.restore_rng(torch,rng,old['rng']);start_epoch=old['epoch']+1
         best_loss=old['best_loss'];best_epoch=old['best_epoch']
+        resume=old.get('detail',{}).get('epoch_state')
+        if resume is not None:start_epoch=old['epoch']
     fps=fingerprint_table(pool,torch,device)
     masses=np.array([r['mass'] for r in pool],dtype=float)
     order=np.argsort(np.where(np.isfinite(masses),masses,np.inf),kind='stable')
     masses_sorted=masses[order]
     valid_records=[r for r in records if r['pool_id'] is not None]
     # Train on uniformly sampled canonical keys; a huge library never dominates one molecule.
-    log=[];start=time.perf_counter()
+    log_path=out/f'{name}_epoch_log.csv'
+    log=pd.read_csv(log_path).to_dict('records') if log_path.exists() else []
+    start=time.perf_counter()
     def checkpoint(epoch,detail):
         payload=dict(model=model.state_dict(),optimizer=opt.state_dict(),rng=ow.rng_state(torch,rng),
                      epoch=epoch,arm=name,config=cfg,best_loss=best_loss,best_epoch=best_epoch,detail=detail)
         ow.atomic_torch(payload,last)
     for epoch in range(start_epoch,cfg['epochs']):
-        def periodic(steps,loss):checkpoint(epoch-1,{'mid_epoch_step':steps,'loss':loss})
+        def periodic(steps,loss,state):
+            checkpoint(epoch,{'mid_epoch_step':steps,'loss':loss,'epoch_state':state})
         train=run_epoch(model,opt,valid_records,fps,masses_sorted,order,cfg,rng,device,view,
-              progress=lambda x:progress(x),save_callback=periodic)
+              progress=lambda x:progress(x),save_callback=periodic,resume=resume)
+        resume=None
         cz,cal_rank=forward_model(model,calibration,cfg,device,view,cfg['eval_batch'])
         truth=np.stack([r['fp'] for r in calibration])
         import torch.nn.functional as F
         with torch.no_grad():
             bce=float(F.binary_cross_entropy_with_logits(torch.from_numpy(cz),torch.from_numpy(truth)).item())
-        selection=bce
-        if name.startswith('control'):
+        fixed=cfg.get('selection_policy')=='fixed_epochs'
+        selection=-float(epoch) if fixed else bce
+        if name.startswith('control') and not fixed:
             from .fp_ranker import mass_window_sorted
             calibration_ce=[]
             for row,rank_z in zip(calibration,cal_rank):
