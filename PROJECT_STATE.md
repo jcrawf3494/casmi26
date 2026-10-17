@@ -23,7 +23,8 @@
 - **Deadlines:** Entry/team merge Dec 7, 2026 · Final submission Dec 14, 2026 (11:59 PM UTC).
 - **Submission environment:** Kaggle Notebooks, ≤9h runtime, **internet disabled** → all weights/DBs must be attached as Kaggle Datasets. File must be `submission.csv`.
 - **Test set:** ~1,500 spectra / ~400 molecules, all Bruker timsTOF, natural-product-like, 157–1,159 Da (median 348), 10 adduct types.
-- **Novelty classes (hidden per molecule):** 1 = in public spectral libraries → library matching · 2 = structure in PubChem/COCONUT, no public spectra → retrieval · 3 = not in PubChem → de novo.
+- **Novelty classes (hidden per molecule):** 1 = in public spectral libraries → library matching · 2 = structure in PubChem/COCONUT, no public spectra → retrieval · 3 = **absent from BOTH PubChem and COCONUT** → de novo. The host confirmed the class-3 definition explicitly (David Healey, discussion 742274: "Class 3 is absent from both PubChem and COCONUT"), which we had recorded as "not in PubChem" alone. **Consequence: no candidate database can reach a class-3 molecule.** A database is a class-2 instrument; class 3 requires generation.
+- **Class shares reported on the forum (competitor figure, unverified by us): 16 / 45 / 39.** If right, a retrieval-only solution cannot exceed 0.16 + 0.45 = **0.61** even with a perfect pool and perfect ranking (DancingLumberjack, discussion 742088).
 - **Train:** ~2.5M spectra / ~275k structures, 12 source libraries. `enveda-np-examples` (250 compounds, 1,151 spectra) = golden dev set (same instrument + pipeline as test). `enveda-180` = instrument-matched but drug-like chemistry (domain shift!).
 - **Collision energy:** use `collision_energy_ev` (aligned with test convention).
 
@@ -38,7 +39,15 @@ Layered ensemble, fused per molecule, always fill 25 slots, dedupe by InChIKey14
 - Local 3-class simulation from train: C1-proxy = held-out spectra, structure still in train · C2-proxy = structure removed from spectra, kept in candidate DB · C3-proxy = structure removed from candidate DB.
 - Report MRR@25 overall AND per class for every experiment.
 - `enveda-np-examples` = domain-adaptation dev set (preprocessing, CE handling, thresholds).
-- Metric code replicated locally with pinned RDKit: [ ] not yet done
+- **STANDING HAZARD — our CV cannot measure candidate-pool coverage.** Every C2-proxy we build
+  draws held-out structures from the pool the ranker then searches, so by construction the answer
+  is always reachable and the CV can never see a coverage failure. A competitor states the same
+  defect in their own harness: "our held-out structures are 99.6% COCONUT-covered by construction,
+  so our CV literally cannot measure database coverage" (DancingLumberjack, discussion 742088).
+  exp_015 (C2 0.7387) and exp_016 have this blind spot. **No C2 number from our CV is evidence
+  about reach on the hidden test — only about ranking given reach.** Any future pool experiment
+  must hold out structures the pool does NOT contain if it means to measure coverage.
+- Metric code replicated locally with pinned RDKit: [x] **verified 2026-10-17** against the official scorer source (`kaggle.com/code/metric/casmi-mean-reciprocal-rank`, confirmed by Marie Killian in 742265 as identical to the live v13). The match rule in `src/casmi/metric.py` is identical to the host's — `MolFromSmiles` → `RemoveStereochemistry` → `TautomerEnumerator().Canonicalize` → `MolToInchiKey[:14]`, in that order — and the official docstring carries the same UMCVTKGFWFSNGJ/PUSIBJUZNMNGHT regression case our `_self_test` uses. Five divergences found, all local-CV-only or cosmetic; none affects any submission. Full diff: `docs/METRIC_V13_VERIFICATION.md`.
 
 ## 4. Roadmap / status
 - [~] W1: EDA **done** (exp_001); local metric done (self-test passes); validation split, trivial baseline submitted, Kaggle offline dry-run still open
@@ -95,17 +104,55 @@ Layered ensemble, fused per molecule, always fill 25 slots, dedupe by InChIKey14
   `train.parquet` and the exp_015 ranker therefore has nothing to rank on the hidden test. The 2026-10-07 /
   2026-10-11 hold stands until J says otherwise; what has changed is that its cost is now measured.
 
-## 7. Licensing register (commercial use + redistribution REQUIRED; NIST BANNED — incl. weights trained on NIST)
+- **2026-10-17: the licensing gate was ours, not the competition's.** rules.md §5 required commercial
+  use and barred NC clauses. The hosts apply a different and looser test — redistribution of
+  derivatives — and say outright that "Open datasets with noncommercial provisions are permitted"
+  (Marie Killian, discussion 744556). §5 is rewritten. **PubChem and COCONUT are host-cleared by
+  name** (741857, 743234, 745072), so the licensing objection under the exp_005 hold is gone. J's
+  competition-data-first strategy decision of 2026-10-07 / 2026-10-11 is untouched and still stands;
+  only its licensing rationale is retired.
+- **2026-10-17: a new eligibility gate we did not have — reproducibility.** Every weight in a winning
+  solution needs published training code plus accessible permitted training data; "citing or linking
+  the weights alone is not sufficient" (Marie Killian, 742265). A third-party derivative with an
+  unpublished recipe is not permitted even when its base is clean. Written into rules.md §5.5.
+- **2026-10-17: the NIST rule is a gradient-path test.** "The relevant question is whether NIST-derived
+  data was used to train the weights" (744556, quoting 748799). A bundle containing a NIST-derived file
+  does not taint a model whose training split excluded it. This is what unblocks DreaMS.
+- **2026-10-17: idea_010 unblocks for `ssl_model.ckpt` only**, cleared by name by the host (744556).
+  `embedding_model.ckpt` stays out — undocumented fine-tuning data, and a competitor states some
+  released DreaMS heads were fine-tuned on NIST20/MoNA (748799).
+- **2026-10-17: the database can never be the whole answer.** Class 3 is absent from **both** PubChem
+  and COCONUT (David Healey, 742274), not just PubChem as we had recorded. With the forum's reported
+  16/45/39 class shares, retrieval-only tops out near 0.61 and ~39% of the board is reachable only by
+  generation. Database and generator are complements, not alternatives.
+- **2026-10-17: two independent teams report PubChem expansion is worth ~nothing.** One measured +0.002
+  as a full candidate source and +0.001 restricted to tail slots, both inside resubmission noise, with
+  their ranker falling to MRR 0.27 at ~6,000 candidates per query (DancingLumberjack, 742088) — the same
+  density collapse exp_016 measured. Competitor claims, unverified by us, but they argue the external
+  database may be a path that does not pay, which weakens the 2026-10-14 "only path past 0.149" framing.
+- **2026-10-17: our CV has a structural blind spot** (recorded as a standing hazard in §3). Held-out
+  C2 structures are drawn from the pool the ranker searches, so no CV number of ours is evidence about
+  reach — only about ranking given reach.
+- **2026-10-17: filling all 25 slots is confirmed safe.** A forum report that filler SMILES zero a
+  submission (742088) is not supported by the official scorer: unparseable guesses merely consume a
+  rank. The real hard failure is **more than 25 guesses**, which raises `ParticipantVisibleError`.
+  `submission.validate` is already stricter than the scorer on both counts; no change needed.
+
+## 7. Licensing register (REDISTRIBUTION OF DERIVATIVES required — NOT commercial use; NIST BANNED on the gradient path)
+> Criterion corrected 2026-10-17 to match the hosts' own test; see rules.md §5 and
+> `docs/COMPLIANCE_HOST_RULINGS.md`. A non-commercial licence is not a disqualifier. Every weight
+> additionally needs published training code (rules.md §5.5).
 | Asset | Type | License | Verified? | Link/notes |
 |-------|------|---------|-----------|------------|
-| PubChem | DB | Contributor-dependent; no blanket approval | ☐ (not approved) | [PubChem download guidance](https://pubchem.ncbi.nlm.nih.gov/docs/downloads) says some contributor licenses restrict bulk reuse. Verify source/record rights before any candidate import. |
-| COCONUT | DB | Source-dependent; no blanket approval | ☐ (not approved) | [README](https://github.com/Steinbeck-Lab/coconut/blob/main/README.md) requires checking each source; [maintainer clarification](https://github.com/Steinbeck-Lab/coconut/issues/767) advises filtering restricted-source records. The exp_005 hold also remains. |
+| PubChem | DB | Public domain; **host-cleared by name** | ✔ 2026-10-17 | David Healey, discussion 741857: "PubChem structures for retrieval are acceptable for prize-eligible solutions" and "submitting subsets of PubChem is fine for prize-eligible solutions". The asker specifically raised NCBI depositor-copyright and the fact that offline use *requires* redistributing a subset as a Kaggle Dataset; the host approved anyway. The NCBI caveat we previously logged is not the competition's test. |
+| COCONUT | DB | CC BY 4.0 / CC0; **host-cleared by name** | ✔ 2026-10-17 | David Healey, discussion 743234: "Yes, COCONUT's own license is sufficient." Asked with the hard case on the table — that source collections keep their own rights and FooDB is CC BY-NC — so **no source-collection filtering is required**. Also 745072: "the large molecule libraries like PubChem and COCONUT that are generally treated as open source" are fine. J's exp_005 strategy hold is unaffected; only the licensing objection is removed. |
 | matchms | Code | Apache-2.0 | ☐ | |
-| ms-pred (ICEBERG / GLACIER code) | Code | MIT (GitHub, read 2026-10-11) | ☐ | MassSpecGym-trained checkpoints are Dropbox links with NO stated licence; NIST-trained weights also exist (sent on request) and are BANNED. See idea_046 |
+| ms-pred (ICEBERG / GLACIER code) | Code | MIT (GitHub, re-read 2026-10-17) | ✔ 2026-10-17 | **Eligible: Marie Killian cleared the official GLACIER and ICEBERG MassSpecGym checkpoints by name (744556), and David Healey earlier said "MassSpecGym is allowed, so is GLACIER" (744338).** Caveat verified at source 2026-10-17: the repo is MIT but the MassSpecGym checkpoints are **Dropbox links with no stated licence**, and the README does not say MIT covers the weights — so eligibility rests on the by-name clearance, not on a weights licence. NIST-trained weights are gated behind proof of a NIST licence and remain BANNED. Belt-and-braces route if ever needed: retrain with their MIT code on MassSpecGym ourselves. See idea_046. |
 | RDKit | Code | BSD | ☐ | pin 2026.03.3 |
 | PyTorch | Framework | BSD-3-Clause | ✔ | [source license](https://github.com/pytorch/pytorch/blob/main/LICENSE), verified 2026-10-14; all weights initialized and trained by us on competition data |
 | MassSpecGym | Code/data | MIT (code); HF dataset card says MIT (read 2026-10-11) | ☐ | confirm NIST-free composition from the paper |
-| DreaMS weights | Weights | Zenodo 10997887: CC BY 4.0; code MIT (read 2026-10-11) | ☐ | SSL model pretrained on GeMS/MassIVE; fine-tuning data of `embedding_model.ckpt` not stated |
+| DreaMS `ssl_model.ckpt` | Weights | Zenodo 10997887: CC BY 4.0; code MIT (verified 2026-10-16) | ✔ 2026-10-17 | **Cleared on all three gates.** Licence: CC BY 4.0 permits redistribution of derivatives. Gradient path: pretrained only on GeMS-A10 (unlabelled public MassIVE/GNPS); NIST20 appears only as a frozen-backbone linear probe under `torch.no_grad`, never in a gradient update. Reproducibility: training code is published (`pre_train.sh`, `train_argparse.py`). **Confirmed by name by Marie Killian (744556): "Yes, all of those are allowed."** Unblocks idea_010. |
+| DreaMS `embedding_model.ckpt` | Weights | Zenodo 10997887: CC BY 4.0 | ☒ **DO NOT USE** | The fine-tuned head. Its fine-tuning data is stated nowhere — not the Zenodo record, the repo or the docs — and a competitor states some released DreaMS fine-tuned heads were trained on NIST20/MoNA (HIDEYO CHIBA, 748799), which is why they used the SSL checkpoint only. The host's by-name clearance covers `ssl_model.ckpt`, not this one. Fails §5.5 reproducibility regardless. |
 | DiffMS checkpoints | Weights | ? | ☐ | check |
 | MS2DeepScore weights | Weights | ? | ☐ | check |
 | SIRIUS / CSI:FingerID | Software | ⚠ commercial restrictions likely | ☐ | ideas only unless verified; needs internet anyway |

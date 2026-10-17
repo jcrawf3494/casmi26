@@ -253,31 +253,71 @@ Colab runtimes die. Assume every run can be killed at any moment; design so noth
    not at the end.
 
 ## 5. Dataset & external-asset eligibility (checked EVERY time — this decides if we can win)
+> Rewritten 2026-10-17 against the hosts' own answers on the competition forum. The previous
+> version of this section required a licence to permit **commercial use** and barred NC clauses.
+> That is stricter than the competition and it was costing us assets we were always allowed to
+> use. Sources for every clause below are in `docs/COMPLIANCE_HOST_RULINGS.md`.
+
 A dataset, pretrained model, or tool is **valid for this project only if ALL of these hold**:
 1. **Publicly available and equally accessible to all participants** (no private data,
    no paid-access data, nothing behind an application wall others can't pass).
-2. **License permits commercial use** — no NC (non-commercial) clauses.
-3. **License permits redistribution** (of the data and of derivatives, including model
-   weights trained on it) — the winning solution is licensed to the sponsor, so anything
-   we build on must allow that.
-4. **Not NIST and not derived from NIST.** Any solution using or trained on NIST is
-   disqualified. This includes third-party pretrained weights — check what they were
-   trained on, not just their own license file.
-5. **Code license ≠ weights license.** Verify BOTH for any pretrained model. Apache/MIT
-   code with CC BY-NC weights fails the check.
-6. **Logged in the licensing register** (`PROJECT_STATE.md` §7) with: asset, type,
-   license, source URL, what it was trained on (for weights), verification date. The
-   register entry MUST exist before the asset is used in any notebook — and every
-   notebook re-states its assets' status in its header (§1.1) and its results.md (§3.1).
-Known-good code defaults: matchms (Apache-2.0), RDKit (BSD). PubChem and COCONUT are
-NOT blanket-approved datasets: contributor/source licenses vary, so any future candidate
-slice needs record-level provenance and commercial-use/redistribution verification before use
-(see PROJECT_STATE.md §7). Known-bad: NIST (banned); SIRIUS/CSI:FingerID —
-commercial-use restrictions likely and needs internet; treat as ineligible unless
-explicitly re-verified. When in doubt: do not use it until verified. An ineligible asset
-anywhere in the pipeline makes the entire solution ineligible to win.
+2. **License permits redistribution of derivatives, including model weights.** This — not
+   commercial use — is the operative test. David Healey, discussion 741857: "The main question
+   with model weights is whether the license for the data in question allows redistribution
+   (even noncommercial redistribution) of derivatives like model weights. If so, then you should
+   be fine to use it." Marie Killian, discussion 744556: "Open datasets with noncommercial
+   provisions are permitted. Datasets that are proprietary, paywalled, or have restrictive
+   licensing terms that prohibit their use or the required redistribution of derived artifacts
+   are not permitted." **A non-commercial licence is therefore NOT a disqualifier on its own.**
+3. **Aggregate licence governs, not record-level upstream terms.** Settled twice: for
+   MassSpecGym despite CC BY-NC MassBank records and HMDB imports (742991), and for COCONUT
+   despite FooDB being CC BY-NC — "Yes, COCONUT's own license is sufficient" (743234). We do not
+   have to filter an approved aggregate by source collection.
+4. **Not NIST and not derived from NIST — tested on the GRADIENT PATH to the weights.** Marie
+   Killian, 744556: "The relevant question is whether NIST-derived data was used to train the
+   weights," quoting David in 748799: "If the model weights aren't a derivative of NIST then they
+   are not in violation of the NIST license so should be fine." A distribution bundle that merely
+   *contains* a NIST-derived file does not taint a model whose training split excluded it. Also
+   banned: METLIN and the instrument-vendor libraries (Thermo, Bruker, SciEx), and any **newly
+   created** NIST-derived dataset. Exception, grandfathered by the host: **GNPS-NIST14-MATCHES**
+   is allowed for library matching *and* training (745832).
+5. **REPRODUCIBILITY — every weight we ship needs published training code plus accessible
+   permitted training data.** Marie Killian, 744556: "A winning team must provide the training
+   code actually used to produce the weights in the solution, using permitted training data...
+   If the training code needed to reproduce those weights is unavailable, the weights would not
+   meet the reproducibility requirement for a prize-eligible solution." And 742265: "citing or
+   linking the weights alone is not sufficient." We do not have to retrain them ourselves, but we
+   must be able to point at the recipe. **A third-party derivative whose recipe is unpublished and
+   whose artifact carries no training record is not permitted**, however clean its base model is.
+6. **Code license ≠ weights license.** Verify BOTH for any pretrained model.
+7. **Logged in the licensing register** (`PROJECT_STATE.md` §7) with: asset, type,
+   license, source URL, what it was trained on (for weights), whether its training code is
+   published, and verification date. The register entry MUST exist before the asset is used in
+   any notebook — and every notebook re-states its assets' status in its header (§1.1) and its
+   results.md (§3.1).
 
-**Competition data is exempt from 2–3** (decided 2026-10-11 by J). The competition's own files
+**The approved list is not a ceiling.** Competitors "are not limited to the external datasets
+that have been explicitly approved by name"; anything else public that passes 1–7 is usable.
+
+Host-cleared by name (see `docs/COMPLIANCE_HOST_RULINGS.md` for the quote and thread for each):
+`train.parquet` and anything trained on it, `enveda-np-examples`, **PubChem** (including a
+formula-filtered subset packaged as a Kaggle Dataset for offline use), **COCONUT**, MassSpecGym,
+**GLACIER and ICEBERG** official MassSpecGym checkpoints, **DreaMS `ssl_model.ckpt`**
+(Zenodo 10997887), **ChemBERTa**, **DiffMS** and HMDB-pretrained decoders, FRIGID official
+checkpoints, NPAtlas, HMDB, ChEBI, LIPID MAPS, CFM-ID 4 (including spectra it generates from
+COCONUT structures), and GNPS/MassBank/MoNA releases as distributed.
+
+Known-bad: NIST (banned); SIRIUS/CSI:FingerID — commercial-use restrictions likely and needs
+internet; treat as ineligible unless explicitly re-verified. When in doubt: do not use it until
+verified. An ineligible asset anywhere in the pipeline makes the entire solution ineligible to win.
+
+**Competition data is exempt from 2–4** (decided 2026-10-11 by J; clause numbering updated
+2026-10-17). The hosts have since put this beyond doubt: `train.parquet` "can be treated
+effectively as open-source and any model trained on it is fine, redistributed artifacts are fine"
+(David Healey, 745841), because "the noncommercial provision on the kaggle data license was
+intended to cover the test data". `enveda-np-examples` is open source too (742193). Releasing our
+own `train.parquet`-trained weights with the solution is **not** a breach of the no-redistribution
+rule 2.4.b — asked directly, David answered "Yes those are all fine" (748363). The competition's own files
 (`train.parquet`, `test.parquet`, `sample_submission.csv`) are used under the competition rules,
 whatever licence label they carry, so models trained on them are fine. §5 applies to everything
 **external**. The organizers' statement, verbatim: "Per the competition rules, the winning solution

@@ -82,9 +82,13 @@ def arm_config(arm, cfg, seed):
 
 def benchmark_models(data, cfg, device, progress=lambda x: x):
     import torch
-    local = arm_config('calibrated_mlp', cfg, cfg['training_seeds'][0])
+    # Benchmark the arm this experiment actually trains. The historical default is the
+    # histogram MLP; a peak-transformer experiment (exp_026) names its own, or the estimate
+    # is measured on a model several times cheaper than the one about to run for hours.
+    benchmark_arm = cfg.get('benchmark_arm', 'calibrated_mlp')
+    local = arm_config(benchmark_arm, cfg, cfg['training_seeds'][0])
     torch.manual_seed(local['seed'])
-    model = ow.fingerprint_model('calibrated_mlp', local).to(device)
+    model = ow.fingerprint_model(benchmark_arm, local).to(device)
     optimizer = torch.optim.AdamW(model.parameters(), lr=cfg['lr'])
     eligible = [r for r in data['train'] if r['pool_id'] is not None]
     fps, masses, order = pt._pool_arrays(data['pool'], torch, device)
@@ -104,9 +108,12 @@ def benchmark_models(data, cfg, device, progress=lambda x: x):
     if cfg['exp_id'] == 'exp_021' and epoch_minutes > 30:
         raise RuntimeError('Auxiliary epoch checkpoints exceed 30 minutes: use a faster GPU or larger batch')
     arms = len(cfg['arms'])*len(cfg['training_seeds'])
-    print(f'Measured {sec:.3f}s/step; histogram-only training estimate '
-          f'{epoch_minutes*cfg["epochs"]*arms/60:.2f}h; excludes peak-model overhead, scoring and I/O.', flush=True)
-    return dict(seconds_per_step=sec, estimated_epoch_minutes=epoch_minutes)
+    scope = ('histogram-only' if benchmark_arm == 'calibrated_mlp' else benchmark_arm)
+    print(f'Measured {sec:.3f}s/step on {benchmark_arm}; {scope} training estimate '
+          f'{epoch_minutes*cfg["epochs"]*arms/60:.2f}h; excludes scoring, I/O'
+          f'{"" if benchmark_arm != "calibrated_mlp" else " and peak-model overhead"}.', flush=True)
+    return dict(seconds_per_step=sec, estimated_epoch_minutes=epoch_minutes,
+                benchmark_arm=benchmark_arm)
 
 
 def train_models(data, cfg, out, device, progress=lambda x: x):
@@ -170,18 +177,24 @@ def evaluate_models(data, cfg, out, best, device, progress=lambda x: x):
 
 def decide_models(evaluation, data, cfg, out):
     seeds = cfg['training_seeds']
-    primary = 'pool_excluded' if cfg['exp_id'] == 'exp_021' else 'calibrated_mlp'
-    control = 'repeat_eligible' if cfg['exp_id'] == 'exp_021' else 'control_merged'
-    probability_class = 'C3' if cfg['exp_id'] == 'exp_021' else 'all'
+    paired = cfg['exp_id'] == 'exp_021'
+    # CONFIG may name the arms outright (exp_026); the historical defaults are unchanged.
+    primary = cfg.get('primary_arm') or ('pool_excluded' if paired else 'calibrated_mlp')
+    control = cfg.get('control_arm') or ('repeat_eligible' if paired else 'control_merged')
+    probability_class = cfg.get('probability_class') or ('C3' if paired else 'all')
+    paired_baseline = bool(cfg.get('paired_probability_baseline', paired))
     measurements, ix = evaluation['measurements'], evaluation['class_indices']
     def values(arm, metric, cls):
         return np.stack([measurements[(seed,arm)][metric][ix[cls]] for seed in seeds])
     c2 = ev.paired_interval(values(primary,'rr','C2'), values(control,'rr','C2'),
                             cfg['bootstrap_seed'], cfg['bootstrap_draws'])
-    intervals, criteria = {'c2_delta': c2}, [(c2, -cfg['max_c2_loss'])]
+    # Noninferiority experiments state a tolerated loss; a superiority one (exp_026) states
+    # the gain it requires. Both land on the same gate.
+    c2_threshold = cfg['min_c2_gain'] if 'min_c2_gain' in cfg else -cfg['max_c2_loss']
+    intervals, criteria = {'c2_delta': c2}, [(c2, c2_threshold)]
     for metric in ('bce', 'brier'):
         treatment = values(primary, metric, probability_class)
-        if cfg['exp_id'] == 'exp_021':
+        if paired_baseline:
             baseline = values(control, metric, probability_class)
         else:
             baseline = np.tile(evaluation['prior_rows'][metric][ix[probability_class]], (len(seeds),1))
@@ -197,7 +210,9 @@ def decide_models(evaluation, data, cfg, out):
     result = dict(verdict=verdict, decision_scope='single outer fold; repeated paired training seeds',
                   primary_arm=primary, intervals=intervals, data_scope=data['scope'],
                   prior_summary=evaluation['prior_summary'], arms=evaluation['arms'],
-                  criterion='Probability BCE/Brier relative reduction and C2 noninferiority; ECE descriptive only',
+                  criterion=(f'Probability BCE/Brier relative reduction >= '
+                             f'{cfg["min_relative_loss_gain"]} and C2 delta >= {c2_threshold}; '
+                             'ECE descriptive only'),
                   exploratory_arms=[a for a in cfg['arms'] if a not in (primary,control)])
     ev.atomic_json(result, Path(out)/'metrics.json')
     print('FROZEN DECISION', verdict, json.dumps(intervals, indent=2), flush=True)
