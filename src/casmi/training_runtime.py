@@ -121,14 +121,22 @@ def forward_model(model,records,cfg,device,view,batch_size,progress=lambda x:x):
     return (np.concatenate(outs) if outs else empty,np.concatenate(ranks) if ranks else empty)
 
 
-def fit_arm(name,records,pool,calibration,cfg,out,device,progress=lambda x:x):
-    """Per-arm durable checkpoints contain model/optimizer/epoch/RNG/early-stop stats."""
+def fit_arm(name,records,pool,calibration,cfg,out,device,progress=lambda x:x,init_state=None):
+    """Per-arm durable checkpoints contain model/optimizer/epoch/RNG/early-stop stats.
+
+    `init_state` loads pretrained weights before the first step (exp_026). It is applied only
+    on a fresh start: a resumed run restores its own checkpoint, which already carries them.
+    """
     import torch
     import random
     random.seed(cfg['seed']);np.random.seed(cfg['seed'])
     torch.manual_seed(cfg['seed'])
     if torch.cuda.is_available():torch.cuda.manual_seed_all(cfg['seed'])
     model=ow.fingerprint_model(name,cfg).to(device)
+    if init_state is not None:
+        missing,unexpected=model.load_state_dict(init_state,strict=False)
+        if unexpected:raise ValueError(f'init_state carries unknown parameters: {sorted(unexpected)[:5]}')
+        print(f'  {name}: initialized from pretrained weights ({len(missing)} head tensors left random)')
     view=('single' if name.endswith('single') else 'multi')
     opt=torch.optim.AdamW(model.parameters(),lr=cfg['lr'],weight_decay=cfg['weight_decay'])
     out=Path(out);out.mkdir(parents=True,exist_ok=True)

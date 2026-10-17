@@ -24,6 +24,26 @@ def atomic_json(value, path):
     getattr(os, 'sync', lambda: None)()
 
 
+def json_safe(value):
+    """Recursively replace NaN/Inf with None so a finished run can always write its record.
+
+    A non-finite number here is a genuine outcome (a class with no eligible molecule, a
+    slate nothing could judge), not a bug to hide — `atomic_json` sets allow_nan=False, so
+    without this a complete run would lose its results at the last line.
+    """
+    if isinstance(value, dict):
+        return {k: json_safe(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [json_safe(v) for v in value]
+    if isinstance(value, (np.floating, float)):
+        return float(value) if np.isfinite(value) else None
+    if isinstance(value, (np.integer,)):
+        return int(value)
+    if isinstance(value, (np.bool_,)):
+        return bool(value)
+    return value
+
+
 def file_digest(path):
     """Bounded-memory content identity, including same-size input replacements."""
     digest = hashlib.sha256()
