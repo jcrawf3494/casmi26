@@ -60,8 +60,8 @@ In order:
    PubChem-NP is needed at all.
 2. **exp_005 pool on COCONUT (CPU).** Canonical keys with the pinned RDKit, structure masses and a mass index,
    packaged as our own Kaggle Dataset.
-3. **Honest pool CV (new).** Hold out structures **not** in the pool, which fixes the standing hazard in
-   PROJECT_STATE §3. Then run the ranker against the real COCONUT windows with exp_025's filter. This is the
+3. **Honest pool CV — built 2026-10-18 as `exp_029_honest-pool-cv` (`casmi.pool_cv`).** Hold out structures
+   **not** in the pool, which fixes the standing hazard in PROJECT_STATE §3. Then run the ranker against the real COCONUT windows with exp_025's filter. This is the
    first C2 number that means anything about the hidden test.
 4. **Submission: Layer A + ranker on COCONUT, then with fusion.** These double as the idea_075 ablation probes.
 5. **Reuse COCONUT for generation:** idea_069 on COCONUT scaffolds, and idea_071 (decoder trained on COCONUT
@@ -96,4 +96,8 @@ Every asset gets logged in PROJECT_STATE §7 before use. NIST stays banned.
 - Shared item 1 (the ranker submission) is `exp_027_production-ranker` (Colab A100, trains and packages
   `casmi26-ranker-a` / `-b`) plus `exp_028_fused-submission` (Kaggle offline, Layer A + ranker + fusion,
   which also covers shared item 2 in its simplest form). Run exp_027 with `candidate_ppm` set to exp_024's verdict.
+- Path B step 3 is `exp_029_honest-pool-cv` (Colab T4, after exp_027 path B). It reports coverage, MRR given
+  reach, their product, and the overstatement against the inflated pool. Pre-registered bar: honest C2 >= 0.20.
+- exp_026 ran 2026-10-18: INCONCLUSIVE (paired C2 +0.0053, CI [-0.012, +0.023] against a +0.020 bar), so
+  masked-peak pretraining is not used and exp_027 goes ahead unchanged.
 - Open: the DreaMS checkpoint (step 7) stays out until J says otherwise.
