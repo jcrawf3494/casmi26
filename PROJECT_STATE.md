@@ -1,4 +1,13 @@
 # CASMI 2026 — PROJECT STATE
+
+## GitHub review and proposed next steps — 2026-10-17
+- Target remains **0.650 MRR@25**, recorded public LB **0.149**. Reviewed main `74788e3` and the subsequent PR 62 merge `0b33d98`. Full findings and follow-up: [GitHub review](docs/GITHUB_REVIEW_2026-10-17.md).
+- PR 62 changes roadmap/ideas only. Outstanding source-review findings: exp_025 uses a continuous ±1-H mass allowance and selects its filter threshold on report data; exp_026 hides multiple peaks with indistinguishable mask tokens; exp_018/019 v2 do not consume exp_017 v3 artifacts. These are proposed fixes, not completed repairs or new results.
+- Treat 16/45/39 as an unverified scenario. LB/C1-proxy division and component submissions do not identify hidden class shares without additional assumptions. Distinguish proposal recall from MRR; do not extrapolate exp_016's synthetic density slope into an external-pool score forecast. The review proposes revising idea_075 into component-ablation/transfer probes.
+- Recommended order: exp_024; repair exp_025/026; connect the exp_017-v3 formula/decoder pipeline; run corrected graph-edit and decoder diagnostics; validate calibration-selected fusion and then an offline submission. Existing ideas cover this work; no new IDs reserved.
+- Eligibility clauses still conflict across project files. The external-database hold and competitor-artifact prohibition remain unchanged. No training, new test-suite run, external asset adoption or submission was performed in this review.
+- J authorized publication of this documentation review on a dedicated branch and PR. Existing local edits are preserved; no agent merge is authorized.
+
 > Single source of truth. Update at the end of every working session. Upload to the Claude Project knowledge (or paste at session start) so the assistant is always current.
 
 > Last updated: 2026-10-16 (exp_017 v3, exp_020 v2, exp_021 v3 setup repairs; competition reruns pending)
