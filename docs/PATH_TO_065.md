@@ -26,8 +26,18 @@ with a measured C1 proxy of 0.9306, so the implied class-1 share is
 
 against the forum's 16. An independent measurement of ours agreeing to three decimals
 with a figure we had been treating as hearsay is meaningful: it raises confidence in the
-45/39 split considerably. Not to certainty — see idea_075, which measures the rest
-directly — but enough to plan on.
+45/39 split considerably. Not to certainty, and two caveats belong with it (added
+2026-10-18): the 0.9306 C1 proxy comes from the exp_002 **v4** run, because v7's executed
+outputs were never archived, and the division assumes the hidden C1 molecules behave like
+our C1 proxy stratum. It is real evidence under a stated assumption, not a measurement of
+the hidden split.
+
+**Everything below is conditional on 16/45/39.** Given those shares, "a retrieval-only
+solution cannot exceed 0.61" is a theorem, not an estimate — it is just p₁ + p₂. What is
+assumed is the shares themselves. If class 3 is really 30% rather than 39%, the ceiling is
+0.70 and the whole sequencing argument weakens; if it is 45%, the ceiling is 0.55 and the
+argument strengthens. Measuring the split is therefore worth more than any single model
+improvement, which is the Tier 3 item below.
 
 ### Where the leader is
 
@@ -64,10 +74,15 @@ And the marginal exchange rate, worth memorizing:
 - +0.01 total from class 2 needs **Δm₂ = 0.022**
 - +0.01 total from class 3 needs **Δm₃ = 0.026**
 
-**Read plainly: 0.65 means solving roughly one in four class-3 molecules.** Our only
-class-3 attempt so far, exp_020, produced 8 correct proposals out of 100 C3 queries before
-any ranking, with a median of zero proposals per query. The gap between that and m₃ = 0.24
-is the entire difficulty of the target.
+**Read plainly — and m₃ = 0.24 is an MRR, not a recall (corrected 2026-10-18).** An
+earlier draft of this document read it as "roughly one in four class-3 molecules", which
+understates the difficulty: a molecule answered at rank 1 contributes 1, at rank 2 it
+contributes 0.5, at rank 5 it contributes 0.2. m₃ = 0.24 means 24% of class-3 molecules
+solved **at rank 1**, or about 48% solved if the answers typically land at rank 2, or more
+still if they land deeper. Our only class-3 attempt so far, exp_020, produced 8 correct
+proposals out of 100 C3 queries *before any ranking*, with a median of zero proposals per
+query — so the ranked figure is below 0.08. The gap between that and 0.24 is the entire
+difficulty of the target, and it is wider than the one-in-four reading suggested.
 
 ### The honest recommendation
 
@@ -108,10 +123,15 @@ fragments that shifted by Δ contain the site, fragments that did not, do not. T
 candidate set into a ranked one. Pure spectrum reasoning, no model, no external asset.
 
 **idea_071 — Retrain the fingerprint→SMILES decoder on COCONUT + PubChem structures.**
-exp_019's decoder learned chemical grammar from 274k structures and produced empty
-deployable output for 300/300 queries. We are now cleared for 100M+ structures. **Structures
-only — no spectra, no labels, no licensing question.** A roughly 400× increase in the
-generator's training data, aimed squarely at the component that failed hardest.
+exp_019 v2's decoder produced empty deployable output for 300/300 queries. We are now
+cleared for 100M+ structures. **Structures only — no spectra, no labels, no licensing
+question.** The increase is large: the run was at tier Better, whose `max_train_keys` is
+30,000, so the decoder saw about 30k structures and not the 274,186 in the competition
+(the "274k → 100M, 400×" of the first draft had the wrong numerator in both terms;
+corrected 2026-10-18). **No multiplier is quoted here deliberately**, because the number
+only matters if the failure was data volume, and exp_019 v2 has not isolated whether the
+failure is grammar or conditioning. idea_065's ladder is what decides that, and it should
+run first.
 
 **idea_072 — Forward-model scoring of generated candidates.** A generated structure has no
 reference spectrum by definition, so simulation is the only way to score it. CFM-ID 4 or
@@ -124,11 +144,18 @@ simulate → compare to the observed spectrum → rank.
 measurable number on the list. Two teams measured PubChem expansion at +0.002 and +0.001
 and concluded the pool does not pay. They added PubChem *whole*. This is an Enveda natural
 products competition: a pool of COCONUT plus PubChem filtered to NP-likeness or
-organism-sourced entries is perhaps 5–10× smaller at nearly identical C2 coverage. By
-exp_016's measured slope of −0.069 C2 MRR per doubling, an 8× smaller pool at equal
-coverage is worth about **0.069 × 3 ≈ 0.21 of C2 MRR**, which is 0.09 of total score.
+organism-sourced entries is perhaps 5–10× smaller at nearly identical C2 coverage.
 **Their null result is not evidence the pool fails; it is evidence that density costs what
-coverage gains, which is exp_016's slope showing up in the wild.**
+coverage gains, which is exp_016's slope showing up in the wild** — and that is the whole
+argument for restricting the pool.
+
+**No projected gain is quoted (corrected 2026-10-18).** The first draft multiplied
+exp_016's −0.069 per doubling by three doublings and claimed about +0.21 of C2 MRR, or
++0.09 of total score. That extrapolation is not defensible: exp_016 measured the slope on a
+synthetically densified train-only pool between K=4 and K=1024, and an 8× reduction from a
+real 100M-structure pool is far outside that range, where the slope has no reason to stay
+linear. The mechanism is the claim; the size of the effect is what exp_025 and a real pool
+measure.
 
 **idea_074 — Build the fusion layer.** We have three channels (library matching, analog
 propagation, the learned ranker) and no fusion between them. exp_016 found analog
@@ -142,12 +169,21 @@ against exp_026's own masked-peak pretraining at matched compute.
 
 ### Tier 3 — measurement. Cheap, and it decides whether the rest is worth doing.
 
-**idea_075 — Leaderboard class-decomposition probes.** We already measured the class-1
-share at 16.01% by submitting a C1-only solution and dividing. Two or three deliberately
-degenerate submissions read the rest of the split off the leaderboard directly. **Knowing
-whether class 3 is really 39% is worth more right now than any single model improvement**,
-because every number in section 1 depends on it and the entire case for the Tier 1 work
-rests on it.
+**idea_075 — Leaderboard component-ablation probes.** The first draft of this item said
+two or three degenerate submissions would read the hidden class shares off the leaderboard
+directly. **That is not possible and the idea is reframed (corrected 2026-10-18.)** A
+submission returns Σ pᵢ·mᵢ: a share always arrives multiplied by an accuracy we do not know,
+so one equation cannot separate two unknowns, and the class-1 figure above is an estimate
+that assumes m₁ equals our C1 proxy, not a measurement of p₁. Adding more degenerate
+submissions adds unknowns as fast as equations.
+
+What leaderboard submissions *can* do is measure **our own components against the hidden
+test set**, which is worth the slots: submit the Layer A channel alone, then Layer A plus
+the ranker, then the full fusion, and the differences are each channel's real contribution
+— the quantity every CV number in this repo is only a proxy for. A channel that gains on CV
+and nothing on the leaderboard is a channel whose CV is lying, and that is the thing most
+likely to waste the next two months. The hidden shares stay unknown; what stops being
+unknown is which of our channels actually works where it counts.
 
 **Seed bagging.** Competitor-reported ranker seed noise is ±0.006, and bagging four seeds
 of an unseeded gradient-booster moved a competitor's leaderboard measurably. Cheap
@@ -167,8 +203,9 @@ and idea_069 neighbourhood generation can start in parallel with Phase 1, becaus
 share no code with it. idea_070 and idea_072 follow once there are candidates to localize
 and score.
 
-**Throughout.** idea_075 probes early, because they are cheap and they can invalidate the
-plan. Tag every submission. Never spend two slots on identical predictions — exp_002 v6
+**Throughout.** idea_075 component probes early, because they are cheap and they measure
+each channel against the hidden test set rather than against our proxy. Tag every
+submission. Never spend two slots on identical predictions — exp_002 v6
 already did that once.
 
 ---
