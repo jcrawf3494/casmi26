@@ -108,3 +108,12 @@ def test_pool_round_trip_checks_fingerprint(tmp_path):
     assert meta['key_fingerprint'] == 'abc' and len(got) == 1
     with pytest.raises(ValueError, match='fingerprint'):
         xp.load_pool(tmp_path / 'coconut_pool.parquet', 'xyz')
+
+
+def test_kaggle_attached_descends_grouped_mounts(tmp_path):
+    for d in ('flat-ds', 'datasets/jcrawf/casmi26-wheels', 'competitions/enveda-casmi26-x',
+              'datasets/jcrawf/casmi26-ranker-a'):
+        (tmp_path / d).mkdir(parents=True)
+    assert xp.kaggle_attached(tmp_path) == ['casmi26-ranker-a', 'casmi26-wheels',
+                                            'enveda-casmi26-x', 'flat-ds']
+    assert xp.kaggle_attached(tmp_path / 'missing') == []

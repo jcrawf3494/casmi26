@@ -93,4 +93,7 @@ Every asset gets logged in PROJECT_STATE §7 before use. NIST stays banned.
 - Decision: PROJECT_STATE Decisions 2026-10-18; rule: rules.md §0.8; enforcement: `casmi.external_pool.check_external_policy`.
 - Path B steps 1 and 2 are one notebook, `exp_005_candidate-db_v2`: computing the metric key for every COCONUT
   structure is both the expensive part of the coverage check and the pool build, so it is done once.
+- Shared item 1 (the ranker submission) is `exp_027_production-ranker` (Colab A100, trains and packages
+  `casmi26-ranker-a` / `-b`) plus `exp_028_fused-submission` (Kaggle offline, Layer A + ranker + fusion,
+  which also covers shared item 2 in its simplest form). Run exp_027 with `candidate_ppm` set to exp_024's verdict.
 - Open: the DreaMS checkpoint (step 7) stays out until J says otherwise.

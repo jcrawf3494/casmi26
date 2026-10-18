@@ -64,7 +64,9 @@ def check_external_policy(cfg, attached=None):
     if attached is not None and not flag:
         allowed = {d.lower() for d in COMPETITION_ONLY_DATASETS} | {
             d.lower() for d in cfg.get('own_datasets', [])}
-        foreign = sorted(d for d in attached if d.lower() not in allowed)
+        # The competition's own mount slug is not fixed across Kaggle layouts (docs/ENV.md).
+        foreign = sorted(d for d in attached if d.lower() not in allowed
+                         and not re.match(r'enveda.*casmi', d.lower()))
         if foreign:
             raise ValueError(f'external_data=False but these Kaggle inputs are attached: {foreign}. '
                              "Detach them, or list our own competition-only Datasets in "
@@ -75,9 +77,25 @@ def check_external_policy(cfg, attached=None):
 
 
 def kaggle_attached(root='/kaggle/input'):
-    """Names of the Kaggle inputs attached to this session (empty off Kaggle)."""
+    """Slugs of the Kaggle inputs attached to this session (empty off Kaggle).
+
+    Kaggle mounts inputs either flat (`/kaggle/input/<slug>`) or grouped
+    (`/kaggle/input/datasets/<owner>/<slug>`, `/kaggle/input/competitions/<slug>`), so the
+    grouping directories are descended rather than reported as inputs.
+    """
     root = Path(root)
-    return sorted(p.name for p in root.iterdir() if p.is_dir()) if root.exists() else []
+    if not root.exists():
+        return []
+    found = []
+    for top in sorted(p for p in root.iterdir() if p.is_dir()):
+        if top.name in ('datasets', 'models', 'notebooks'):
+            found += [leaf.name for owner in sorted(top.iterdir()) if owner.is_dir()
+                      for leaf in sorted(owner.iterdir()) if leaf.is_dir()]
+        elif top.name == 'competitions':
+            found += [leaf.name for leaf in sorted(top.iterdir()) if leaf.is_dir()]
+        else:
+            found.append(top.name)
+    return sorted(set(found))
 
 
 def key_fingerprint():
