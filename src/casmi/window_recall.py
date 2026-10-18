@@ -31,13 +31,18 @@ from .fp_ranker import mass_window_sorted
 
 
 def prepare_pool(data, cfg, out, progress=lambda x: x):
-    """Candidate pool and report records, without the supervised feature tensors.
+    """Candidate pool and held-out records, without the supervised feature tensors.
 
     `audited_experiments.prepare_models` also builds histogram/peak tensors for every
     training molecule, which a measurement-only notebook never uses and which dominates its
-    runtime. This builds the two things exp_024 and exp_025 actually need: the C1+C2
-    structure pool with STRUCTURE-derived masses, and one record per report molecule with
-    the neutral mass inference would compute from its precursors.
+    runtime. This builds the three things exp_024 and exp_025 actually need: the C1+C2
+    structure pool with STRUCTURE-derived masses, and one record per CALIBRATION and per
+    REPORT molecule carrying the neutral mass inference would compute from its precursors.
+
+    Both held-out roles are built because exp_025 chooses its threshold on calibration and
+    evaluates the frozen choice on report. Selecting and reporting on the same rows is the
+    defect the exp_017 audit found; building only `report` here is what made it easy to
+    repeat (found in review, 2026-10-18).
     """
     frame = data['frame']
     base = frame[frame.novelty.isin(['C1', 'C2'])]
@@ -47,19 +52,23 @@ def prepare_pool(data, cfg, out, progress=lambda x: x):
         mass = ow.structure_mass(smiles)
         if np.isfinite(mass):
             pool.append(dict(key=key, smiles=smiles, mass=float(mass)))
-    report = []
-    for key, group in progress(data['report_groups']):
-        report.append(dict(key=key, smiles=str(min(group.normalized_smiles)),
-                           novelty=str(group.iloc[0].novelty),
-                           adduct=str(group.iloc[0].adduct),
-                           formula=group.iloc[0].molecular_formula,
-                           mass=float(ow.group_neutral_mass(group))))
-    data['pool'], data['report'] = pool, report
-    counts = dict(pool=len(pool), report=len(report),
-                  report_in_pool=sum(r['key'] in {p['key'] for p in pool} for r in report),
+    data['pool'] = pool
+    pool_keys = {p['key'] for p in pool}
+    counts = dict(pool=len(pool),
                   dropped_unparsed=int(base.canonical_key.nunique() - len(pool)))
+    for role, group_key in (('report', 'report_groups'), ('cal', 'cal_groups')):
+        records = []
+        for key, group in progress(data[group_key]):
+            records.append(dict(key=key, smiles=str(min(group.normalized_smiles)),
+                                novelty=str(group.iloc[0].novelty),
+                                adduct=str(group.iloc[0].adduct),
+                                formula=group.iloc[0].molecular_formula,
+                                mass=float(ow.group_neutral_mass(group))))
+        data[role] = records
+        counts[role] = len(records)
+        counts[f'{role}_in_pool'] = sum(r['key'] in pool_keys for r in records)
     ev.atomic_json(counts, out / 'pool_counts.json')
-    print('Pool/report counts:', counts, flush=True)
+    print('Pool/query counts:', counts, flush=True)
     return data
 
 
@@ -70,8 +79,8 @@ def pool_mass_index(pool):
     return masses, order, masses[order]
 
 
-def query_rows(data, cfg):
-    """One row per report molecule: the mass inference sees, and where the truth really sits.
+def query_rows(data, cfg, role='report'):
+    """One row per held-out molecule of `role`: the mass inference sees, and where the truth really sits.
 
     `true_index` is the pool row holding this molecule's own structure, or None when the pool
     does not contain it at all (every C3 molecule, by construction). `ppm_error` is the signed
@@ -80,7 +89,7 @@ def query_rows(data, cfg):
     """
     index = {r['key']: i for i, r in enumerate(data['pool'])}
     rows = []
-    for record in data['report']:
+    for record in data[role]:
         true_index = index.get(record['key'])
         qmass = float(record['mass'])
         tmass = float(data['pool'][true_index]['mass']) if true_index is not None else np.nan
@@ -92,7 +101,7 @@ def query_rows(data, cfg):
                          usable=bool(np.isfinite(qmass) and qmass > 0)))
     unusable = [r for r in rows if not r['usable']]
     if len(unusable) > cfg['max_missing_mass_fraction'] * max(len(rows), 1):
-        raise ValueError(f'{len(unusable)}/{len(rows)} report molecules have no usable neutral '
+        raise ValueError(f'{len(unusable)}/{len(rows)} {role} molecules have no usable neutral '
                          'mass; check the adduct vocabulary before reading any recall number')
     return rows
 

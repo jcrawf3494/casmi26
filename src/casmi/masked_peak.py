@@ -7,12 +7,23 @@ all of them, and it needs no external data, no licence question and no cross-ins
 pair census (so exp_012's rejection of exp_013 does not reach it).
 
 The pretext task. Peaks are tokenized exactly as the supervised model tokenizes them
-(`ownweights.peak_features`). A fraction of the real peaks in each spectrum is replaced by
-a learned mask vector, and the encoder must recover, for each masked position, the peak's
-m/z bin (classification) and its sqrt intensity (regression) from the peaks around it. The
-targets are read back out of the feature matrix itself - column 0 is m/z scaled by 1,500
-and column 2 is sqrt intensity - so the pretext labels cannot drift away from what the
-supervised model sees.
+(`ownweights.peak_features`). At a fraction of the real peaks in each spectrum the
+m/z-derived channels are replaced by a learned mask vector, and the encoder must recover
+that peak's m/z bin from the peaks around it. The target is read back out of the feature
+matrix itself - column 0 is m/z scaled by 1,500 - so the pretext label cannot drift away
+from what the supervised model sees.
+
+Why the mask is PARTIAL. `ownweights.PeakEncoder` has no positional encoding, so it is
+permutation-equivariant: two tokens with identical content produce identical outputs no
+matter where they sit. The first version of this module blanked all 17 columns at every
+masked position, which made every masked token in a spectrum byte-identical - roughly 24
+of them at the default 25% rate - so the encoder was being asked to emit 24 different bins
+from 24 identical inputs and the best attainable loss was the entropy of the spectrum's own
+bin distribution (found in review, 2026-10-18). Masking only the m/z-derived columns keeps
+each masked token distinguishable by its intensity, and the intensity regression head is
+gone with the bug: intensity is now an input, so predicting it would be copying. Two masked
+peaks of exactly equal sqrt intensity are still indistinguishable; that is a floor on the
+pretext, not a defect, and `evaluate_pretraining` reports the tie rate so it can be read.
 
 What is deliberately NOT borrowed from DreaMS: its retention-order objective. The
 competition schema has no retention-time field (docs/DATA.md), so only the masked-peak
@@ -43,6 +54,11 @@ from . import ownweights as ow, training_runtime as tr, experiment_validation as
 MZ_SCALE = 1500.0          # ownweights.peak_features column 0 is m/z / 1500
 FEATURE_MZ = 0
 FEATURE_SQRT_INTENSITY = 2
+# Every column of `ownweights.peak_features` EXCEPT 2 is derived from m/z: 0 is m/z itself,
+# 1 the neutral loss, 3-14 its sine/cosine phases, 15-16 the loss phases. Column 2, sqrt
+# intensity, is the one channel that carries no m/z information, so it is the one channel
+# the pretext can leave visible without leaking the answer.
+MZ_DERIVED_COLUMNS = tuple(c for c in range(17) if c != FEATURE_SQRT_INTENSITY)
 
 
 def pretrain_corpus(data, cfg, out):
@@ -99,18 +115,37 @@ def mask_positions(valid, cfg, rng):
 
 
 def masked_targets(feats, cfg):
-    """Bin index and sqrt intensity, recovered from the feature matrix itself."""
+    """Bin index, recovered from the feature matrix itself."""
     mz = feats[:, :, FEATURE_MZ] * MZ_SCALE
-    bins = np.clip((mz / cfg['ssl_bin_da']).astype(np.int64), 0, cfg['ssl_n_bins'] - 1)
-    return bins, feats[:, :, FEATURE_SQRT_INTENSITY].astype(np.float32)
+    return np.clip((mz / cfg['ssl_bin_da']).astype(np.int64), 0, cfg['ssl_n_bins'] - 1)
+
+
+def tie_fraction(feats, hidden):
+    """Share of masked peaks sharing a sqrt intensity with another masked peak of the same
+    spectrum — the residual irreducible part of the pretext under a partial mask."""
+    total = int(hidden.sum())
+    if not total:
+        return float('nan')
+    tied = 0
+    for i in range(len(feats)):
+        values = feats[i, hidden[i], FEATURE_SQRT_INTENSITY]
+        if not len(values):
+            continue
+        _, counts = np.unique(values, return_counts=True)
+        tied += int(counts[counts > 1].sum())
+    return tied / total
 
 
 def reconstruction_head(encoder, cfg):
-    """Mask embedding plus the two prediction heads, bolted onto a real PeakEncoder.
+    """Mask embedding plus the bin head, bolted onto a real PeakEncoder.
 
     The encoder passed in IS the model that will later be finetuned, so pretraining writes
     its `inp` and `body` weights in place and the transfer is exact by construction rather
     than by a key-renaming convention.
+
+    `column_mask` is what keeps the pretext solvable: it is True on the m/z-derived columns
+    and False on sqrt intensity, so a masked token keeps its intensity and stays distinct
+    from the other masked tokens of the same spectrum. See the module docstring.
     """
     import torch
     from torch import nn
@@ -121,14 +156,17 @@ def reconstruction_head(encoder, cfg):
             self.encoder = encoder
             self.mask_token = nn.Parameter(torch.zeros(17))
             self.bin_head = nn.Linear(cfg['hidden'], cfg['ssl_n_bins'])
-            self.intensity_head = nn.Linear(cfg['hidden'], 1)
+            columns = torch.zeros(17, dtype=torch.bool)
+            columns[list(MZ_DERIVED_COLUMNS)] = True
+            self.register_buffer('column_mask', columns)
 
         def forward(self, feats, valid, hidden):
-            x = torch.where(hidden[:, :, None], self.mask_token.expand_as(feats), feats)
+            blank = hidden[:, :, None] & self.column_mask[None, None, :]
+            x = torch.where(blank, self.mask_token.expand_as(feats), feats)
             safe = valid.clone()
             safe[:, 0] |= ~safe.any(1)
             enc = self.encoder.body(self.encoder.inp(x), src_key_padding_mask=~safe)
-            return self.bin_head(enc), self.intensity_head(enc).squeeze(-1)
+            return self.bin_head(enc)
 
     return MaskedPeakModel()
 
@@ -138,21 +176,17 @@ def _ssl_loss(model, batch, cfg, rng, device, torch):
     hidden = mask_positions(valid, cfg, rng)
     if not hidden.any():
         return None            # a batch of empty spectra: nothing to predict, no forward pass
-    bins, intensity = masked_targets(feats, cfg)
+    bins = masked_targets(feats, cfg)
     f = torch.from_numpy(feats).to(device)
     v = torch.from_numpy(valid).to(device)
     h = torch.from_numpy(hidden).to(device)
-    bin_logits, predicted = model(f, v, h)
+    bin_logits = model(f, v, h)
     target_bin = torch.from_numpy(bins).to(device)
-    target_int = torch.from_numpy(intensity).to(device)
     import torch.nn.functional as F
     bin_loss = F.cross_entropy(bin_logits[h], target_bin[h])
-    int_loss = F.mse_loss(predicted[h], target_int[h])
     correct = float((bin_logits[h].argmax(-1) == target_bin[h]).float().mean().item())
-    error = float((predicted[h] - target_int[h]).abs().mean().item())
-    return dict(loss=cfg['ssl_bin_weight'] * bin_loss + cfg['ssl_intensity_weight'] * int_loss,
-                bin_loss=float(bin_loss.item()), intensity_loss=float(int_loss.item()),
-                bin_accuracy=correct, intensity_mae=error, n_masked=int(h.sum().item()))
+    return dict(loss=bin_loss, bin_loss=float(bin_loss.item()), bin_accuracy=correct,
+                tie_fraction=tie_fraction(feats, hidden), n_masked=int(h.sum().item()))
 
 
 def pretrain(rows, holdout, cfg, out, device, progress=lambda x: x):
@@ -207,16 +241,15 @@ def pretrain(rows, holdout, cfg, out, device, progress=lambda x: x):
         pd.DataFrame(log).to_csv(out / 'ssl_epoch_log.csv', index=False)
         print(f'  ssl epoch {epoch+1}/{cfg["ssl_epochs"]}: train {log[-1]["train_loss"]:.4f} '
               f'holdout bin acc {evaluated["bin_accuracy"]:.4f} '
-              f'intensity MAE {evaluated["intensity_mae"]:.4f} '
+              f'(masked-token tie rate {evaluated["tie_fraction"]:.4f}) '
               f'elapsed {(time.perf_counter()-started)/60:.1f} min', flush=True)
     return destination, log
 
 
 def _ssl_config(cfg):
     keys = ('max_peaks', 'hidden', 'heads', 'layers', 'dropout', 'ssl_n_bins', 'ssl_bin_da',
-            'ssl_mask_fraction', 'ssl_lr', 'ssl_epochs', 'ssl_batch_size', 'ssl_bin_weight',
-            'ssl_intensity_weight', 'ssl_max_spectra', 'ssl_holdout_fraction', 'seed',
-            'data_seed', 'source_stamp')
+            'ssl_mask_fraction', 'ssl_lr', 'ssl_epochs', 'ssl_batch_size',
+            'ssl_max_spectra', 'ssl_holdout_fraction', 'seed', 'data_seed', 'source_stamp')
     return {k: cfg[k] for k in keys if k in cfg}
 
 
@@ -225,7 +258,7 @@ def evaluate_pretraining(model, holdout, cfg, device, progress=lambda x: x):
     import torch
     model.eval()
     rng = np.random.default_rng(cfg['seed'] + 1)
-    totals = {'bin_accuracy': 0., 'intensity_mae': 0., 'bin_loss': 0., 'intensity_loss': 0.}
+    totals = {'bin_accuracy': 0., 'bin_loss': 0., 'tie_fraction': 0.}
     masked = 0
     with torch.no_grad():
         for offset in progress(range(0, len(holdout), cfg['ssl_batch_size'])):
@@ -246,10 +279,16 @@ def train_arms(data, cfg, out, device, encoder_checkpoint, progress=lambda x: x)
     """Both arms at matched steps and paired seeds; only the initialization differs."""
     import torch
     full = torch.load(encoder_checkpoint, map_location=device, weights_only=False)['encoder']
-    # The pretext trained `inp`/`body` (and left `meta`/`attn` as the task shaped them). The
-    # bit and rank heads were never stepped on, so they stay out of the transfer and both arms
-    # start their heads from their own seed.
-    state = {k: v for k, v in full.items() if not k.startswith(('bit.', 'rank.'))}
+    # Transfer ONLY what the pretext actually stepped on: `inp` and `body`. The first version
+    # of this function excluded `bit.`/`rank.` and transferred everything else, which carried
+    # `meta` and `attn` across at the random initialization the pretext never touched (found
+    # in review, 2026-10-18). Those tensors would then differ between the arms purely by which
+    # seed produced them, so an arm difference could not be attributed to pretraining. An
+    # allow-list cannot drift that way: anything a future encoder adds stays out until it is
+    # named here.
+    state = {k: v for k, v in full.items() if k.startswith(('inp.', 'body.'))}
+    if not state:
+        raise ValueError('no inp./body. tensors in the SSL checkpoint; nothing would transfer')
     best = {}
     for seed in cfg['training_seeds']:
         for arm in cfg['arms']:

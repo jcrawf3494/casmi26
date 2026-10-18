@@ -95,6 +95,17 @@ def configure(cfg):
     cfg['train_folds'] = tuple(f for f in folds if f not in (report, calibration))
     # Better/Best retain full training fidelity. Good is explicitly a smoke test.
     cfg['max_train_keys'] = cfg['smoke_train_keys'] if tier == 'Good' else None
+    # Better and Best were identical here, so a notebook header promising Best more data or
+    # more spectra than Better was describing something no code path could produce (found in
+    # review, 2026-10-18). `best_overrides` is the one place a notebook may say what Best
+    # actually changes; absent or empty, Best stays exactly Better and the header must say so.
+    overrides = cfg.get('best_overrides') or {}
+    if tier == 'Best' and overrides:
+        unknown = [k for k in overrides if k not in cfg]
+        if unknown:
+            raise ValueError(f'best_overrides names keys absent from CONFIG: {sorted(unknown)}')
+        cfg.update(overrides)
+    cfg['applied_best_overrides'] = dict(overrides) if tier == 'Best' else {}
     cfg['max_report_per_class'] = (cfg['smoke_report_per_class'] if tier == 'Good'
                                    else cfg['report_per_class'])
     if 'training_seeds' in cfg:
