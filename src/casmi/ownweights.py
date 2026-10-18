@@ -4,6 +4,7 @@ No dataset download or pretrained parameter is used. Torch is imported lazily fo
 """
 from __future__ import annotations
 import json
+import re
 import os
 import hashlib
 import time
@@ -25,17 +26,67 @@ def fingerprint(smiles, bits=1024, radius=2):
     return g.GetFingerprintAsNumPy(m).astype('float32')
 
 
+# (shift, charge) with neutral_mass = precursor_mz * charge - shift. The seven-label table this
+# started with covered only the head of the adduct vocabulary, so solvent adducts and the water-loss
+# precursor returned NaN and their molecules were dropped as having no usable mass (exp_024 rejected
+# 78/3000 report molecules on it, 2026-10-18). The ten labels of the test vocabulary are listed
+# exactly; anything else goes through `parse_adduct`, which derives the same numbers from the label.
+ADDUCT_SHIFTS={'[M+H]+':(1.007276,1),'[M-H]-':(-1.007276,1),
+               '[M+Na]+':(22.989218,1),'[M+K]+':(38.963158,1),
+               '[M+NH4]+':(18.033823,1),'[M+Cl]-':(34.969402,1),
+               '[M+CH2O2-H]-':(44.998201,1),'[M+C2H4O2-H]-':(59.013851,1),
+               '[M-H2O+H]+':(-17.003289,1),'[M+2H]2+':(2.014552,2)}
+_ELECTRON=0.000548580
+_ADDUCT_RX=re.compile(r'^\[(\d*)M((?:[+-](?:\d*)[A-Za-z0-9]+)*)\](\d*)([+-])$')
+_TERM_RX=re.compile(r'([+-])(\d*)([A-Za-z0-9]+)')
+_ATOM_RX=re.compile(r'([A-Z][a-z]?)(\d*)')
+
+
+def _formula_mass(formula):
+    """Monoisotopic mass of a neutral formula, NaN if any token is not an element."""
+    from rdkit import Chem
+    if not formula or ''.join(a+n for a,n in _ATOM_RX.findall(formula))!=formula:return np.nan
+    pt=Chem.GetPeriodicTable();total=0.
+    for atom,count in _ATOM_RX.findall(formula):
+        try:total+=pt.GetMostCommonIsotopeMass(pt.GetAtomicNumber(atom))*int(count or 1)
+        except (RuntimeError,ValueError):return np.nan
+    return total
+
+
+def parse_adduct(adduct):
+    """(shift, charge, n_mers) derived from an adduct label, or None when it cannot be parsed.
+
+    `[M+CH2O2-H]-` and friends are built from their own terms rather than a lookup, so a label
+    outside `ADDUCT_SHIFTS` still yields a mass instead of being dropped. An electron mass per
+    charge is applied, which is what makes `[M+H]+` 1.007276 and not the 1.007825 of an H atom.
+    """
+    match=_ADDUCT_RX.fullmatch(str(adduct).replace(' ',''))
+    if match is None:return None
+    mers,terms,charge,sign=match.groups()
+    z=int(charge or 1);n=int(mers or 1)
+    if z<1 or n<1:return None
+    shift=0.
+    for term_sign,count,formula in _TERM_RX.findall(terms):
+        mass=_formula_mass(formula)
+        if not np.isfinite(mass):return None
+        shift+=(1 if term_sign=='+' else -1)*int(count or 1)*mass
+    shift-=z*_ELECTRON if sign=='+' else -z*_ELECTRON
+    return float(shift),z,n
+
+
 def neutral_mass(mz, adduct):
-    shifts={'[M+H]+':(1.007276,1),'[M-H]-':(-1.007276,1),
-            '[M+Na]+':(22.989218,1),'[M+K]+':(38.963158,1),
-            '[M+NH4]+':(18.033823,1),'[M+Cl]-':(34.969402,1),
-            '[M+2H]2+':(2.014552,2)}
     try:
         v=float(mz)
         if not np.isfinite(v) or v <= 0:return np.nan
-        if str(adduct) not in shifts:return np.nan
-        shift,z=shifts[str(adduct)]
-        return v*z-shift
+        known=ADDUCT_SHIFTS.get(str(adduct))
+        if known is not None:
+            shift,z=known;n=1
+        else:
+            parsed=parse_adduct(adduct)
+            if parsed is None:return np.nan
+            shift,z,n=parsed
+        mass=(v*z-shift)/n
+        return float(mass) if np.isfinite(mass) and mass > 0 else np.nan
     except (ValueError,TypeError):return np.nan
 
 

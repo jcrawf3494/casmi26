@@ -136,3 +136,26 @@ def test_formula_fragment_loss_scales_with_precursor_charge():
                           'precursor_mz':[500.], 'adduct':['[M+2H]2+']})
     evidence=fm.fragment_evidence(spectra,np.zeros(9))
     assert evidence[0]==pytest.approx(1.)
+
+
+def test_solvent_adducts_and_water_loss_have_a_usable_neutral_mass():
+    """The seven-label table dropped these three test adducts; exp_024 lost 78/3000 report
+    molecules to them before the vocabulary was widened (2026-10-18)."""
+    assert ow.neutral_mass(147.0,'[M+CH2O2-H]-')==pytest.approx(147.0-44.998201,abs=1e-4)
+    assert ow.neutral_mass(147.0,'[M+C2H4O2-H]-')==pytest.approx(147.0-59.013851,abs=1e-4)
+    assert ow.neutral_mass(147.0,'[M-H2O+H]+')==pytest.approx(147.0+17.003289,abs=1e-4)
+
+
+def test_parsed_adducts_match_the_listed_shifts():
+    for label,(shift,charge) in ow.ADDUCT_SHIFTS.items():
+        parsed=ow.parse_adduct(label)
+        assert parsed is not None,label
+        assert parsed[0]==pytest.approx(shift,abs=1e-4),label
+        assert parsed[1]==charge and parsed[2]==1,label
+
+
+def test_unparseable_and_multimer_adducts():
+    assert ow.parse_adduct('[unsupported]') is None
+    assert np.isnan(ow.neutral_mass(100.,'[M+X]+'))
+    assert ow.neutral_mass(100.,'[2M+H]+')==pytest.approx((100.-1.007276)/2,abs=1e-4)
+    assert ow.neutral_mass(100.,'[M+HCOO]-')==pytest.approx(100.-44.998201,abs=1e-4)
