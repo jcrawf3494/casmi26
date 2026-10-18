@@ -31,6 +31,15 @@
 5. No secrets in the repo, ever (the Kaggle `KAGGLE_API_TOKEN` and any tokens → Colab Secrets only).
 6. **NO MERGES by agents.** Claude and any other AI agent only push to a branch and open or update a pull request. Never merge a PR, push directly to `main`, or enable auto-merge, even when asked to "push to GitHub". J reviews and merges every PR (decided 2026-10-10).
 7. **NO COMPETITOR WEIGHTS.** Never use model weights, checkpoints, embeddings, precomputed predictions, candidate lists or other trained artifacts from other competitors' Kaggle notebooks, Datasets, discussion posts or repos, even when their license would allow it. Competitors' code is read for ideas only: anything we adopt enters as an `ideas.md` entry (source cited) and is reimplemented and trained by us (§9.6). Applies to every thread and agent (decided 2026-10-11 by J).
+8. **TWO PATHS, KEPT APART** (decided 2026-10-18 by J). The external-data hold is lifted as a
+   *second* path. **Path A** uses competition data only and is pushed as far as it goes; **path B**
+   may use registered external assets (§5, PROJECT_STATE §7). Every new or newly versioned notebook
+   sets `CONFIG['external_data']` (`False` = path A, `True` = path B) and lists what it reads in
+   `CONFIG['external_assets']`, and its setup cell calls `casmi.external_pool.check_external_policy`
+   (passing `kaggle_attached()` on Kaggle). A path-A run refuses any external asset or foreign Kaggle
+   input, so its result is provably competition-only; a path-B run refuses any asset missing from
+   `REGISTERED_ASSETS`. Path-A outputs never feed a path-B artifact and vice versa unless the consuming
+   notebook is path B. Plan: `docs/TWO_PATH_PLAN_2026-10-18.md`.
 
 ---
 
