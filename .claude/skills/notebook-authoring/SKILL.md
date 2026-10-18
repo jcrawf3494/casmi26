@@ -97,3 +97,4 @@ request, nowhere inside the notebook. Existing notebooks are not retrofitted.
 - GPU choice: note in the header whether the notebook needs A100 (training) or runs on T4/L4
   (EDA, similarity, inference).
 - Start from `notebooks/templates/exp_template.ipynb` — copy it, don't build from scratch.
+- **Two paths (rules §0.8).** CONFIG sets `external_data` (False = competition data only, True = registered external assets) and `external_assets`; Setup calls `casmi.external_pool.check_external_policy(CONFIG)` (on Kaggle pass `attached=xp.kaggle_attached()`). The template already does this.
