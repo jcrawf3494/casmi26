@@ -17,8 +17,11 @@ Key ledgers: `ideas.md` (§3b), `scored_notebooks.md` (§7), `resources_index.md
   must come from attached Kaggle Datasets. Never add a download call to a submission path.
 - Predictions are per **molecule**, not per spectrum. Always aggregate across a molecule's spectra.
 - Always dedupe candidates by InChIKey14 and fill all 25 slots.
-- Licensing: every external dataset/model must permit commercial use + redistribution.
-  **NIST is banned** (including models trained on it). Log every external asset in
+- Licensing: every external dataset/model must permit **redistribution of derivatives,
+  model weights included** — that is the operative test, not commercial use of the dataset,
+  so a noncommercial licence is not a disqualifier on its own (rules.md §0.2, §5.2).
+  **NIST is banned**, tested on the gradient path to the weights, with GNPS-NIST14-MATCHES
+  grandfathered by the host (rules.md §5.4). Log every external asset in
   PROJECT_STATE.md §7 before using it.
 - No secrets in the repo. The Kaggle `KAGGLE_API_TOKEN` (KGAT token) and any GitHub PAT live in Colab Secrets / local env only.
 

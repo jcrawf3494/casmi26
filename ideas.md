@@ -117,10 +117,14 @@ arithmetic decides which ideas are worth having, so it is recorded first.
 `MRR = 0.16·m1 + 0.45·m2 + 0.39·m3`, with the class shares from the forum (742088). **We have now
 independently confirmed the first share:** exp_002 v7 scored 0.149 with a measured C1 proxy of
 0.9306, so the implied class-1 share is 0.149/0.9306 = **0.1601** against the forum's 16. That
-agreement raises confidence in the 45/39 split too, though idea_075 is how we would actually
-measure it.
+agreement raises confidence in the 45/39 split too. **Two caveats on it (2026-10-18):** the
+0.9306 C1 proxy is from the exp_002 **v4** run, because v7's executed outputs were never archived,
+and the division assumes the hidden C1 molecules behave like our C1 proxy stratum. It is real
+evidence under a stated assumption, not a measurement of the hidden split — and idea_075 cannot
+measure the split either (see its row).
 
-Consequences, all of which are arithmetic rather than opinion:
+Consequences, **all conditional on 16/45/39** and otherwise arithmetic rather than opinion. Given
+those shares each statement below is a theorem; what is assumed is the shares:
 
 - A retrieval-only solution cannot exceed **0.16 + 0.45 = 0.61**, whatever the pool and whatever
   the ranker. The 0.495 leader is already at **81% of that ceiling**: about **0.115 of total score
@@ -128,9 +132,12 @@ Consequences, all of which are arithmetic rather than opinion:
 - The leader's implied class-2 extraction is `(0.495 − 0.16×0.93)/0.45 = 0.769`, with nothing from
   class 3.
 - **0.65 is unreachable by retrieval.** Perfect C1 and C2 give 0.61 and still need m3 ≥ 0.103.
-  Realistically (m1 0.95, m2 0.90) it needs **m3 ≈ 0.24** — roughly one class-3 molecule in four.
-  exp_020, our only class-3 attempt, produced 8 correct proposals per 100 C3 queries before any
-  ranking, with a median of zero proposals per query.
+  Realistically (m1 0.95, m2 0.90) it needs **m3 ≈ 0.24**. **That is an MRR, not a recall
+  (corrected 2026-10-18):** it means 24% of class-3 molecules answered at rank 1, or about 48% if
+  the answers typically land at rank 2, and more still if deeper. The earlier "one class-3 molecule
+  in four" reading understated it. exp_020, our only class-3 attempt, produced 8 correct proposals
+  per 100 C3 queries *before any ranking*, with a median of zero proposals per query, so its ranked
+  figure is below 0.08.
 - Exchange rate: +0.01 of total score costs Δm2 = 0.022 or Δm3 = 0.026.
 
 **Honest framing recorded with the target:** 0.55–0.58 is the aggressive-but-achievable outcome;
@@ -138,17 +145,18 @@ Consequences, all of which are arithmetic rather than opinion:
 has publicly demonstrated. The strategic case for aiming there anyway is that every public approach
 is fighting over the last 0.115 of a game covering 61% of the board, and the other 39% is untouched.
 
-Full working: `/mnt/project-files/roadmap/path-to-065-2026-10-17.md`.
+Full working: [`docs/PATH_TO_065.md`](docs/PATH_TO_065.md) (tracked in the repo; the working copy
+under `/mnt/project-files/roadmap/` is a convenience mirror and is not authoritative).
 
 | ID | Idea | Added | Status | Valid? | Why | Revisit when |
 |----|------|-------|--------|--------|-----|--------------|
 | idea_069 | **Biosynthetic-neighbourhood generation**: apply a fixed one-step transformation set (±CH2 14.0157, ±O 15.9949, ±H2 2.0157, acetyl 42.0106, hexose 162.0528, pentose 132.0423, deoxyhexose 146.0579, prenyl 68.0626, methyl, sulfate 79.9568, hydroxyl) to every COCONUT and train scaffold, mass-index the result, and filter by the query's neutral mass at ±5 ppm | 10-17 | not-executed | unknown | Class-3 structures are absent from every database but are real natural products, so they are overwhelmingly one biosynthetic step from something we hold. The mass filter is what makes this tractable where blind generation is not: for a given query mass only a handful of (scaffold, transformation) pairs survive. This is idea_067/exp_020 at the right scale, with an external seed set and a mass index in place of a per-query edit cap, which is the defect exp_020's audit found | now for the design; execution needs the external pool (idea_058/exp_005), which is J's call |
 | idea_070 | **Localize the mass shift from the spectrum**: given a library analog at mass M and a query at M+Δ for a known Δ, fragments that shifted by Δ contain the modification site and fragments that did not do not | 10-17 | not-executed | unknown | Turns "which analog" into "which position", a small enumerable choice, and converts idea_069's candidate set into a ranked one. Pure spectrum reasoning — no model, no external asset, competition data only. Independent of the external-data hold | with idea_069, or standalone against train-only analogs |
-| idea_071 | **Retrain the fingerprint→SMILES decoder on COCONUT + PubChem structures** (structures only, no spectra and no labels) | 10-17 | not-executed | unknown | exp_019's decoder learned chemical grammar from 274k structures and produced empty deployable output for 300/300 queries. Both databases are host-cleared (741857, 743234) and structures carry no licensing question at all. A roughly 400× increase in training data aimed at the component that failed hardest. Refines idea_060 | after exp_019 v2 isolates whether the failure is grammar or conditioning (idea_065's ladder) |
+| idea_071 | **Retrain the fingerprint→SMILES decoder on COCONUT + PubChem structures** (structures only, no spectra and no labels) | 10-17 | not-executed | unknown | exp_019's decoder learned chemical grammar from 274k structures and produced empty deployable output for 300/300 queries. Both databases are host-cleared (741857, 743234) and structures carry no licensing question at all. **No multiplier is quoted (corrected 2026-10-18):** exp_019 v2 ran at tier Better, whose `max_train_keys` is 30,000, so the decoder saw about 30k structures rather than the 274,186 the first draft used as the numerator. The increase is large either way, but its size only matters if the failure was data volume, which exp_019 v2 has not established. Refines idea_060 | after exp_019 v2 isolates whether the failure is grammar or conditioning (idea_065's ladder) |
 | idea_072 | **Forward-model scoring of generated candidates** (CFM-ID 4 or GLACIER over our generated set) | 10-17 | not-executed | unknown | A generated structure has no reference spectrum by definition, so simulation is the only way to score it: generate → simulate → compare → rank. Closes the class-3 loop. GLACIER/ICEBERG are host-cleared by name (744338, 744556); the clean fallback is retraining with ms-pred's MIT code on MassSpecGym. Extends idea_046 and idea_062 from reranking a retrieved slate to scoring a generated one | once idea_069 or idea_071 produces candidates worth scoring |
-| idea_073 | **A natural-product-restricted pool, not all of PubChem**: COCONUT plus PubChem filtered to NP-likeness or organism-sourced entries | 10-17 | not-executed | **yes — largest measurable number on the list** | Two teams measured PubChem expansion at +0.002 and +0.001 and concluded the pool does not pay (742088). They added PubChem *whole*. This is a natural-products competition; a restricted pool is perhaps 5–10× smaller at nearly identical C2 coverage, and by exp_016's measured −0.069 C2 MRR per doubling an 8× reduction at equal coverage is worth about 0.21 of C2 MRR, or 0.09 of total score. **Their null result is not evidence the pool fails — it is exp_016's density slope showing up in the wild.** Changes the order in idea_058: slate control first, then the pool | with exp_025, and it is the form the external pool should take if J lifts the hold |
+| idea_073 | **A natural-product-restricted pool, not all of PubChem**: COCONUT plus PubChem filtered to NP-likeness or organism-sourced entries | 10-17 | not-executed | **yes — largest measurable number on the list** | Two teams measured PubChem expansion at +0.002 and +0.001 and concluded the pool does not pay (742088). They added PubChem *whole*. This is a natural-products competition; a restricted pool is perhaps 5–10× smaller at nearly identical C2 coverage. **No projected gain is quoted (corrected 2026-10-18):** the first draft multiplied exp_016's −0.069 per doubling by three doublings for about +0.21 C2 MRR / +0.09 total, but exp_016 measured that slope on a synthetically densified train-only pool between K=4 and K=1024, and an 8× reduction from a real 100M-structure pool is far outside the range where it was measured. The mechanism is the claim; the size is what exp_025 and a real pool measure. **Their null result is not evidence the pool fails — it is exp_016's density slope showing up in the wild.** Changes the order in idea_058: slate control first, then the pool | with exp_025, and it is the form the external pool should take if J lifts the hold |
 | idea_074 | **Build the fusion layer**: confidence-gated routing across library matching, analog propagation and the learned ranker | 10-17 | not-executed | yes | We have three channels and no fusion between them. exp_016 found analog propagation overtakes the ranker on C1 as density grows (0.4346 vs 0.2229 at K=1024) while the ranker wins C2 at every rung — a routing signal we measured and have never used. A leader at 0.495 is plausibly running one channel very well. Supersedes nothing; idea_056 is the routing rule this would implement | after exp_025 settles the slate, since fusion operates on whatever the slate delivers |
-| idea_075 | **Leaderboard class-decomposition probes**: deliberately degenerate submissions that read the hidden class shares off the leaderboard directly | 10-17 | not-executed | **yes — cheap, and it can invalidate the whole plan** | We already measured the class-1 share at 0.1601 this way without meaning to (exp_002 v7 ÷ its C1 proxy). Two or three more submissions give the rest of the split. Every number in this section depends on 45/39 being right, and the entire case for the Tier 1 class-3 work rests on it, so knowing it is worth more right now than any single model improvement. Costs submission slots, not compute | immediately, and before committing weeks to class-3 generation |
+| idea_075 | **Leaderboard component-ablation probes**: submit Layer A alone, then Layer A + ranker, then full fusion, and read each channel's real contribution off the hidden test set | 10-17 | not-executed | **yes — cheap, and it tests what CV only proxies** | **Reframed 2026-10-18; the original form does not work.** It proposed reading the hidden class shares off degenerate submissions, but a submission returns Σ pᵢ·mᵢ — a share always arrives multiplied by an accuracy we do not know, so one equation cannot separate two unknowns and more degenerate submissions add unknowns as fast as equations. The 0.1601 class-1 figure is an estimate assuming m1 equals our C1 proxy, not a measurement of p1. What submissions *can* measure is our own components against the hidden set: the difference between consecutive ablations is that channel's real contribution, which is the thing every CV number in this repo is only a proxy for. A channel that gains on CV and nothing on the leaderboard is a channel whose CV is lying. Costs submission slots, not compute | immediately, and before committing weeks to class-3 generation |
 | idea_076 | **DreaMS `ssl_model.ckpt` as encoder initialization**, head-to-head against exp_026's own masked-peak pretraining at matched compute | 10-17 | not-executed | unknown | Host-cleared by name (744556), reproducibility gate satisfied, NIST-free gradient path — see idea_010, which this executes. The comparison is the point: "borrow someone else's pretraining" against "do our own on in-domain data" is worth knowing either way. Caveat from idea_010: DreaMS pretrains partly on retention order and our schema has no retention-time field | after exp_026 gives the scratch and own-pretraining baselines to compare against |
 
 Also noted, not given an ID: competitor-reported ranker seed noise is ±0.006 and bagging four seeds
@@ -157,8 +165,9 @@ moved a competitor's leaderboard measurably, so seed bagging is cheap insurance 
 **Sequencing.** Phase 1, close the retrieval gap toward ≈0.50: exp_024 → exp_025 → idea_073 →
 re-measure the exp_015 ranker against the restricted pool → idea_074. Phase 2, attack class 3,
 which is everything above 0.61: idea_071 and idea_069 can start in parallel with Phase 1 because
-they share no code with it, then idea_070 and idea_072. idea_075 runs early throughout, because it
-is cheap and it can invalidate the plan.
+they share no code with it, then idea_070 and idea_072. idea_075's component probes run early
+throughout, because they are cheap and they measure each channel against the hidden test set
+rather than against our proxy.
 
 ### Executed-run review and repairs — 2026-10-14
 Ideas 059/063 are provisional: exp_017 retained ranking but its calibration/metadata comparisons need repair. Idea 061 remains unproven because exp_018 lost 295/300 formulas before ranking. Ideas 060/065 identified a decoder feasibility failure; no deployable gain in exp_019. Revisit after the v2 evaluation, formula-coverage and calibration-oracle gates pass. See [review](docs/REVIEW_EXP017_019_2026-10-14.md). No external data hold was lifted.

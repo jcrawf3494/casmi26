@@ -124,30 +124,42 @@ def fragment_targets(spectra, cfg):
 
 
 def explained_fraction(sub_masses, targets, weights, cfg):
-    """Share of fragment sqrt-intensity a composition can account for, within +-1 H.
+    """Share of fragment sqrt-intensity a composition can account for.
 
-    `sub_masses` is sorted, so each fragment costs one binary search over the widened
-    tolerance rather than a scan.
+    Hydrogen rearrangement moves whole hydrogens, so the allowance is a small set of
+    DISCRETE shifts — by default -H, 0 and +H — each probed at the narrow `explain_tol_da`.
+    It is NOT one wide window: adding a hydrogen mass to the tolerance would accept anything
+    within about +-1.018 Da of a sub-composition, which passes peaks matching none of the
+    three shifts and leaves the filter nearly unselective. That defect was in the first
+    version of this function (found in review, 2026-10-18) and `explain_h_slack` is gone
+    with it; `explain_h_shifts` replaces it.
+
+    `sub_masses` is sorted, so each (fragment, shift) pair costs one binary search.
     """
     if sub_masses is None or not len(targets):
         return np.nan
     total = float(weights.sum())
     if total <= 0:
         return np.nan
-    tol = cfg['explain_tol_da'] + cfg['explain_h_slack'] * MASS[ELEMENTS.index('H')]
-    lo = np.searchsorted(sub_masses, targets - tol, side='left')
-    hi = np.searchsorted(sub_masses, targets + tol, side='right')
-    return float(weights[hi > lo].sum() / total)
+    tol = float(cfg['explain_tol_da'])
+    h = MASS[ELEMENTS.index('H')]
+    hit = np.zeros(len(targets), dtype=bool)
+    for n in cfg['explain_h_shifts']:
+        probe = targets + float(n) * h
+        lo = np.searchsorted(sub_masses, probe - tol, side='left')
+        hi = np.searchsorted(sub_masses, probe + tol, side='right')
+        hit |= hi > lo
+    return float(weights[hit].sum() / total)
 
 
-def report_spectra(data, cfg):
-    """Raw peak lists per report molecule, taken from the frame rather than the feature cache.
+def role_spectra(data, cfg, role='report'):
+    """Raw peak lists per molecule of one role, from the frame rather than the feature cache.
 
     The cached features are histogrammed and top-k truncated for the model; the filter needs
     the peaks as measured.
     """
     frame = data['frame']
-    wanted = {r['key'] for r in data['report']}
+    wanted = {r['key'] for r in data[role]}
     out = {}
     for key, group in frame[frame.canonical_key.isin(wanted)].groupby('canonical_key', sort=True):
         rows = []
@@ -159,8 +171,14 @@ def report_spectra(data, cfg):
     return out
 
 
-def score_slates(data, cfg, out, progress=lambda x: x):
+def score_slates(data, cfg, out, progress=lambda x: x, role='report'):
     """Per (query, candidate) explained fraction over each query's +-ppm window.
+
+    `role` selects which held-out set is scored. The threshold is chosen on 'cal' and the
+    frozen choice is evaluated on 'report' (see `select_threshold` and `decide_slate`):
+    scanning thresholds on the report rows and then reporting on those same rows is
+    selection on the evaluation set, which is the defect the exp_017 audit found and which
+    the first version of this module repeated (found in review, 2026-10-18).
 
     The slate is the window the ranker would actually receive, so a retention figure here is
     a retention figure there. Candidates whose composition table exceeds the cap are kept and
@@ -174,10 +192,10 @@ def score_slates(data, cfg, out, progress=lambda x: x):
     counts = {}
     for i, row in enumerate(progress(pool)):
         counts[i] = formula_counts(row['smiles'])
-    spectra = report_spectra(data, cfg)
+    spectra = role_spectra(data, cfg, role)
     index = {r['key']: i for i, r in enumerate(pool)}
     rows, skipped = [], 0
-    for record in progress(data['report']):
+    for record in progress(data[role]):
         targets, weights = fragment_targets(spectra.get(record['key'], []), cfg)
         if not len(targets):
             skipped += 1
@@ -192,12 +210,14 @@ def score_slates(data, cfg, out, progress=lambda x: x):
                              candidate=int(cand), is_truth=int(true_index == int(cand)),
                              explained=frac, unfiltered=int(not np.isfinite(frac))))
     frame = pd.DataFrame(rows)
-    ow.save_frame_atomic(frame, out / 'slate_scores.parquet')
-    ev.atomic_json(dict(queries=len(data['report']), scored=int(frame.key.nunique()),
+    ow.save_frame_atomic(frame, out / f'slate_scores_{role}.parquet')
+    ev.atomic_json(dict(role=role, queries=len(data[role]),
+                        scored=int(frame.key.nunique()) if len(frame) else 0,
                         skipped_no_fragments=skipped, pairs=len(frame),
                         unfiltered_fraction=float(frame.unfiltered.mean()) if len(frame) else None,
-                        cap=cfg['max_subformulas'], slate_ppm=cfg['slate_ppm']),
-                   out / 'slate_scope.json')
+                        cap=cfg['max_subformulas'], slate_ppm=cfg['slate_ppm'],
+                        h_shifts=list(cfg['explain_h_shifts']), tol_da=cfg['explain_tol_da']),
+                   out / f'slate_scope_{role}.json')
     return frame
 
 
@@ -233,42 +253,92 @@ def retention_curve(scores, cfg):
     return curve
 
 
-def decide_slate(scores, curve, cfg, out):
-    """Pre-registered: the strongest threshold whose C2 recall loss stays inside the bar.
+def _recall_at(scores, cls, tau):
+    """Per-molecule truth retention of class `cls` at threshold `tau`, as a 0/1 vector."""
+    truth = scores[(scores.novelty == cls) & (scores.is_truth == 1)]
+    if not len(truth):
+        return np.empty(0), []
+    kept = ((truth.explained >= tau) | (truth.unfiltered == 1)).astype(float)
+    per_key = kept.groupby(truth.key).max().sort_index()
+    return per_key.to_numpy(dtype=float), list(per_key.index)
 
-    Recall loss is paired per molecule against the unfiltered slate (where recall is 1 by
-    construction for a molecule whose structure is in the pool), so the interval is a
-    within-molecule comparison.
+
+def select_threshold(cal_scores, cal_curve, cfg):
+    """Choose the threshold on the CALIBRATION fold and freeze it before report is touched.
+
+    The first version of this module scanned the grid on `data['report']` and then reported
+    the winning threshold's recall on those same molecules (found in review, 2026-10-18).
+    That is selection on the evaluation set — the exp_017 audit's finding — and it inflates
+    the reported recall by however much the scan overfits the grid. Here the scan runs on
+    calibration with a point estimate (no interval is claimed for a selection step), and
+    `decide_slate` spends the report fold on the single surviving threshold.
+
+    Admissible means calibration C2 truth retention is at least 1 - `max_recall_loss`; among
+    those, the least-retaining threshold wins, because retention is what buys MRR back.
     """
     cls = cfg['decision_class']
-    truth = scores[(scores.novelty == cls) & (scores.is_truth == 1)]
-    decision_grade = (cfg['tier'] != 'Good'
-                      and truth.key.nunique() >= cfg['decision_min_per_class'])
-    chosen, rows = None, []
-    for tau in sorted(cfg['explain_thresholds']):
-        kept = ((truth.explained >= tau) | (truth.unfiltered == 1)).to_numpy(dtype=float)
-        interval = (ev.paired_interval(kept[None, :], np.ones((1, len(kept))),
-                                       seed=cfg['bootstrap_seed'], draws=cfg['bootstrap_draws'])
-                    if decision_grade and len(kept) else
-                    dict(n=int(len(kept)), seeds=1, estimate=None, ci95=None,
-                         reason='insufficient report molecules or exploratory tier'))
-        band = curve[(curve.novelty == cls) & (curve.threshold == float(tau))]
+    rows, chosen = [], None
+    for tau in sorted(float(t) for t in cfg['explain_thresholds']):
+        kept, keys = _recall_at(cal_scores, cls, tau)
+        recall = float(kept.mean()) if len(kept) else np.nan
+        band = cal_curve[(cal_curve.novelty == cls) & (cal_curve.threshold == tau)]
         retained = float(band.retained.iloc[0]) if len(band) else np.nan
-        row = dict(threshold=float(tau), retained=retained, recall_delta=interval,
-                   within_bar=bool(interval['ci95'] is not None
-                                   and interval['ci95'][0] >= -cfg['max_recall_loss']))
+        row = dict(threshold=tau, cal_recall=recall, cal_retained=retained,
+                   n_truth=len(keys),
+                   admissible=bool(np.isfinite(recall) and np.isfinite(retained)
+                                   and recall >= 1.0 - cfg['max_recall_loss']))
         rows.append(row)
-        if row['within_bar'] and np.isfinite(retained):
-            if chosen is None or retained < chosen['retained']:
-                chosen = row
+        if row['admissible'] and (chosen is None or retained < chosen['cal_retained']):
+            chosen = row
+    selection = dict(decision_class=cls, chosen=chosen, scan=rows,
+                     max_recall_loss=cfg['max_recall_loss'],
+                     note=('selected on the calibration fold; no interval is reported for a '
+                           'selection step and none should be quoted from it'))
+    return selection
+
+
+def decide_slate(scores, curve, selection, cfg, out):
+    """Pre-registered: evaluate the ONE frozen threshold on the report fold.
+
+    Recall loss is paired per molecule against the unfiltered slate (where retention is 1 by
+    construction for a molecule whose structure is in the pool), so the interval is a
+    within-molecule comparison. Exactly one threshold is tested here: the grid was already
+    spent on calibration in `select_threshold`, and re-scanning it on report would put the
+    selection back on the evaluation set.
+    """
+    cls = cfg['decision_class']
+    chosen = selection.get('chosen')
     if chosen is None:
-        verdict = 'INCONCLUSIVE' if not decision_grade else 'REJECTED'
+        results = dict(verdict='INCONCLUSIVE', decision_class=cls,
+                       reason='no calibration threshold met the recall bar',
+                       selection=selection, curve=curve.to_dict('records'),
+                       scope=ev.PROXY_NOTE)
+        ev.atomic_json(ev.json_safe(results), out / 'slate_decision.json')
+        ow.save_frame_atomic(curve, out / 'retention_curve.parquet')
+        return results
+    tau = float(chosen['threshold'])
+    kept, keys = _recall_at(scores, cls, tau)
+    decision_grade = cfg['tier'] != 'Good' and len(keys) >= cfg['decision_min_per_class']
+    interval = (ev.paired_interval(kept[None, :], np.ones((1, len(kept))),
+                                   seed=cfg['bootstrap_seed'], draws=cfg['bootstrap_draws'])
+                if decision_grade and len(kept) else
+                dict(n=int(len(kept)), seeds=1, estimate=None, ci95=None,
+                     reason='insufficient report molecules or exploratory tier'))
+    band = curve[(curve.novelty == cls) & (curve.threshold == tau)]
+    retained = float(band.retained.iloc[0]) if len(band) else np.nan
+    within_bar = bool(interval['ci95'] is not None
+                      and interval['ci95'][0] >= -cfg['max_recall_loss'])
+    if not decision_grade:
+        verdict = 'INCONCLUSIVE'
+    elif not within_bar:
+        verdict = 'REJECTED'
     else:
-        verdict = ('SUPPORTED' if chosen['retained'] <= cfg['max_retained']
-                   else 'REJECTED')
+        verdict = 'SUPPORTED' if retained <= cfg['max_retained'] else 'REJECTED'
     results = dict(verdict=verdict, decision_class=cls, slate_ppm=cfg['slate_ppm'],
+                   threshold=tau, selected_on='calibration fold', selection=selection,
                    max_recall_loss=cfg['max_recall_loss'], max_retained=cfg['max_retained'],
-                   chosen=chosen, thresholds=rows,
+                   report_retained=retained, report_recall_delta=interval,
+                   within_recall_bar=within_bar, n_report_truth=len(keys),
                    curve=curve.to_dict('records'),
                    extrapolation_note=('implied_c2_mrr_gain applies exp_016\'s measured '
                                        '-0.069 C2 MRR per slate doubling to the retained '

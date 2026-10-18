@@ -11,9 +11,19 @@
    are not acceptable deliverables. Reusable helpers may live in `src/casmi/`, but every
    RUN happens through a notebook so there is always an executed record.
 2. **Every dataset, model, or tool used MUST be eligible:** publicly available, equally
-   accessible to all participants, and licensed for **commercial use AND redistribution**.
-   **NIST is banned** — including any model whose weights were trained on NIST. No asset
-   is touched before it passes the eligibility check in §5.
+   accessible to all participants, and licensed so that **derivatives — model weights
+   included — may be redistributed**. **That, not commercial use of the upstream dataset,
+   is the operative test**, and this clause was corrected to say so on 2026-10-18: it
+   previously demanded commercial use and contradicted §5.2, which the host rulings settled
+   in the other direction. The reconciliation is that the organizers require the *winning
+   solution* to be licensable commercially; a dataset carrying a noncommercial provision
+   does not prohibit that, so long as the derivative weights may be redistributed. **A
+   noncommercial licence is therefore not a disqualifier on its own.**
+   **NIST is banned**, tested on the **gradient path** to the weights: a model is barred when
+   NIST-derived data trained it, not merely because a distribution bundle contains a
+   NIST-derived file. One grandfathered exception, host-granted: GNPS-NIST14-MATCHES
+   (745832). §5.4 is the full statement; this is the summary. No asset is touched before it
+   passes the eligibility check in §5.
 3. RDKit is pinned at **2026.03.3** everywhere (matches the competition metric).
 4. Kaggle submission notebooks assume **no internet and ≤9h runtime**, and run **only on
    Kaggle** — no Colab branch, no Drive mount; every input comes from an attached Dataset
@@ -307,8 +317,12 @@ formula-filtered subset packaged as a Kaggle Dataset for offline use), **COCONUT
 checkpoints, NPAtlas, HMDB, ChEBI, LIPID MAPS, CFM-ID 4 (including spectra it generates from
 COCONUT structures), and GNPS/MassBank/MoNA releases as distributed.
 
-Known-bad: NIST (banned); SIRIUS/CSI:FingerID — commercial-use restrictions likely and needs
-internet; treat as ineligible unless explicitly re-verified. When in doubt: do not use it until
+Known-bad: NIST (banned, per §5.4's gradient-path test); SIRIUS/CSI:FingerID — needs internet,
+which alone disqualifies it from a submission notebook (§0.4), and its licence has not been
+checked against §5.2's redistribution-of-derivatives test. **The reason recorded here until
+2026-10-18 was "commercial-use restrictions likely", which is not the operative test** and is
+struck; the verdict stands on the internet requirement and on the unverified redistribution
+terms. Treat as ineligible unless explicitly re-verified. When in doubt: do not use it until
 verified. An ineligible asset anywhere in the pipeline makes the entire solution ineligible to win.
 
 **Competition data is exempt from 2–4** (decided 2026-10-11 by J; clause numbering updated
