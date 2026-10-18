@@ -7,6 +7,7 @@
 - **Defect found while building:** exp_014/015/016 CONFIGs carry `'[M+Cl]-': (-34.969402, 1)`, the wrong sign, so chloride-adduct queries sat ~70 Da from their own structure and never found their window. Chloride is rare (exp_003: 2 spectra in np-examples), so the recorded numbers move little; `ranker_prod.ADDUCT_SHIFTS` has the correct sign and covers all 12 adducts seen.
 - **exp_027 path A done (SUPPORTED, 2026-10-18)** — upload `casmi26-ranker-a`, then exp_028 path A.
 - **Run order:** path A exp_024 + exp_025 (CPU, in parallel), exp_026 (A100); path B exp_005 v2 (CPU). Then exp_027 twice (`external_data` False, then True after exp_005 v2 is uploaded), at the default `candidate_ppm` 10 (exp_024 REJECTED widening to 20); then exp_028 once per path on Kaggle. **Next build:** the honest pool CV (structures held out of the pool).
+- **exp_026 ran (2026-10-18): INCONCLUSIVE, no useful gain.** Masked-peak pretraining moved C2 MRR@25 by +0.0053, CI [−0.012, 0.023] against a 0.020 bar (seeds +0.009/+0.013/−0.006); probabilities flat. SSL init not adopted. exp_027 does not consume it, so path A proceeds unchanged. [results](executed_experiments/exp_026/results.md).
 - **Open:** DreaMS checkpoint (idea_076) is external pretrained weights — not used until J says so.
 
 ## GitHub review and proposed next steps — 2026-10-17
