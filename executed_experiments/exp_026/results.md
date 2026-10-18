@@ -1,0 +1,12 @@
+# exp_026 v1 executed review — 2026-10-18
+
+- Author: J · notebook `exp_026_masked-peak-pretraining__20261018-1937.ipynb` · casmi stamp `8da2c238649b` (main after PR #64: partial mask and `inp.`/`body.` allow-list fixes ran; before the PR #65 adduct widening) · Colab A100-SXM4-80GB, tier Better; final session 22.1 min, pretraining and finetuning resumed from Drive checkpoints of earlier sessions.
+- Hypothesis: masked-peak pretraining on train-role spectra raises held-out C2 MRR@25 by ≥ 0.020 over a scratch control at matched finetuning steps, paired 95% CI lower bound ≥ 0.020.
+- Execution: cells ran once, in order (counts 13–24), no errors; every cell except cell 00 matches `notebooks/exp_026_masked-peak-pretraining.ipynb` on main (cell 00 is the older stamp). Pretext corpus 196,000 train-role spectra + 4,000 held out, no report/calibration identity (cell 06).
+- Pretext (final epoch 3, held out): bin accuracy 0.033 over 1,500 bins, bin loss 5.94 nats (uniform 7.31), tie rate 0.173. Earlier epochs' lines are in the earlier session's output, not this copy.
+- Report (fold 3, 1000/class, 3 seeds), C2 MRR@25 scratch → pretrained: seed 42 0.6602 → 0.6694; 142 0.6594 → 0.6722; 242 0.6652 → 0.6591. All-class 0.4446/0.4415/0.4466 → 0.4467/0.4454/0.4459. C3 0 by construction (train-only pool); candidate recall C2 0.963.
+- Decision (cell 10): C2 delta +0.0053, CI [−0.0121, +0.0231]; C3 BCE relative gain −0.0009 CI [−0.0100, +0.0063]; Brier −0.0014 CI [−0.0100, +0.0056].
+- WARNING: 78/3000 report molecules (2.6%) had no usable mass (pre-PR #65 adduct table), above the 1% guard, so the gate was not decision-grade and returned INCONCLUSIVE on that alone. With the guard passed the intervals still give INCONCLUSIVE (C2 upper 0.023 ≥ 0.020), so the label does not change. The 78 are misses in both arms and only dilute the paired delta.
+- Eligibility: competition data only; own weights (pretrained here); RDKit BSD-3, PyTorch BSD-3; no NIST, no external checkpoint, no competitor asset.
+- **Verdict: INCONCLUSIVE (formally) — no evidence of a useful gain.** Point estimate +0.005 is a quarter of the bar, one seed of three goes negative, and probability quality does not move. A 0.020 gain is not excluded only because the upper bound grazes it.
+- Next: do not adopt the SSL init; exp_027 is unaffected (it trains from random init). Do not rerun this design at Best; pretraining value is better tested by idea_076 (DreaMS init) or a stronger pretext, if at all.
