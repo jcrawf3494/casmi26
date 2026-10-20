@@ -27,3 +27,9 @@
 - **Verdict: REJECTED.** Layer A's first picks hit more often than the ranker's, so pushing them to rank 2 costs more than lifting the ranker gains. sub-1020-1's order (A1 A2 A3 then the ranker's top 4) stays the best.
 - Next: Layer A #1 first, then the ranker (`fusion_tau=0.0, fusion_lead_a=1`: A1, R1, R2, A2, R3, A3, …).
 
+# exp_028 v1 path B, Layer A #1 then alternate — 2026-10-20
+
+- Same as sub-1020-1 except `fusion_tau=0.0, fusion_lead_a=1, fusion_lead_ranker=1`: every list is Layer A #1, then ranker #1, ranker #2, Layer A #2, ranker #3, Layer A #3, and so on after dedupe. Ran on Kaggle in about 19 min. The executed notebook was not archived to the repo.
+- **Public LB 0.218** vs 0.237 with Layer A's top 3 leading (−0.019, about 2.5 molecules) and 0.215 with the ranker first (+0.003).
+- **Verdict: REJECTED.** Layer A's #2 and #3 are worth more in slots 2 and 3 than the ranker's #1 and #2. The three orders scored so far rank A-leads-3 (0.237) > A1-then-alternate (0.218) > ranker-first (0.215), so sub-1020-1's order stays and the gate is settled on the LB as exp_030 said on CV.
+- Next: the gains left are in reach, not order: the PubChem NP slice (exp_033) for fixed slots and the analog channel (exp_032).
