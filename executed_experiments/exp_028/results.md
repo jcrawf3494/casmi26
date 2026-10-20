@@ -27,3 +27,10 @@
 - **Verdict: REJECTED.** Layer A's first picks hit more often than the ranker's, so pushing them to rank 2 costs more than lifting the ranker gains. sub-1020-1's order (A1 A2 A3 then the ranker's top 4) stays the best.
 - Next: Layer A #1 first, then the ranker (`fusion_tau=0.0, fusion_lead_a=1`: A1, R1, R2, A2, R3, A3, …).
 
+# exp_028 v1 path B, alternating from Layer A #1 — 2026-10-20
+
+- Same as sub-1020-1 except `fusion_tau=0.0, fusion_lead_a=1, fusion_lead_ranker=1`: A1, R1, R2, A2, R3, A3, … Executed notebook not sent, so not archived.
+- **Public LB 0.218**: −0.019 vs Layer A's top 3 leading (0.237), +0.003 vs ranker first (0.215).
+- **Verdict: REJECTED.** Swapping A1 and R1 is worth under one molecule, but moving Layer A's #2 and #3 below the ranker's top two costs about 2–3 molecules. Layer A is the stronger channel through rank 3; the ranker's value is in filling ranks 4+.
+- Fusion order summary (path B): Layer A top 3 first 0.237 · alternating from A1 0.218 · ranker first 0.215.
+
