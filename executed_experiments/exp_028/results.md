@@ -20,3 +20,10 @@
 - Tension with exp_030 (REJECTED): its CV said Layer A should keep leading at τ 0.7. On the public test the ranker evidently carries more than that CV credits, so the gate needs a direct LB probe, not more CV.
 - Next: probe the ranker leading every list (`fusion_tau=1.01`, `fusion_lead_ranker=3`), one CONFIG change to this notebook.
 
+# exp_028 v1 path B, ranker first — 2026-10-20
+
+- Same as sub-1020-1 except `fusion_tau=1.01, fusion_lead_ranker=1`: every list is ranker #1, Layer A #1, ranker #2, Layer A #2, and so on. Routed 400/400 to the ranker. 20.1 min, no errors, 400/400 full.
+- **Public LB 0.215** vs 0.237 with Layer A's top 3 leading: −0.022, about 3 molecules.
+- **Verdict: REJECTED.** Layer A's first picks hit more often than the ranker's, so pushing them to rank 2 costs more than lifting the ranker gains. sub-1020-1's order (A1 A2 A3 then the ranker's top 4) stays the best.
+- Next: Layer A #1 first, then the ranker (`fusion_tau=0.0, fusion_lead_a=1`: A1, R1, R2, A2, R3, A3, …).
+
