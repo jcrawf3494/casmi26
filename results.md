@@ -37,3 +37,4 @@ One line per executed experiment, newest last. Full write-ups live in
 | exp_028 v1-pathB-rankerfirst | exp_028_fused-submission_pathB-rankerfirst__20261020.ipynb | LB-only run; fusion routed 400/400 to the ranker | 0.215 | REJECTED: −0.022 vs Layer A's top 3 leading (0.237) |
 | exp_028 v1-pathB-alternating | (not archived) | LB-only run; τ 0.0, leads 1/1 | 0.218 | REJECTED: −0.019 vs Layer A's top 3 leading (0.237) |
 | exp_030 v1 | exp_030_fusion-gate__20261020-0121.ipynb | weighted MRR@25 chosen 0.1903 vs baseline 0.1890 (in-library 0.893/0.895, not-in-library 0.105/0.102; ranker alone 0.112) | n/a | REJECTED: gain +0.0013 CI [0.0004, 0.0022] < 0.005; keep exp_028 v1 gate (τ 0.7, leads 3/3) for path B |
+| exp_033 v1 | exp_033_pubchem-np-slice__20261020-0609.ipynb | NP-library coverage COCONUT 0.2656 → union 0.2678; slice 42,739 keys, 4,076 slice-only | n/a | REJECTED: gain 0.0022 CI [0.0019, 0.0025] < 0.03; the NP-depositor slice is 90% COCONUT; do not package |

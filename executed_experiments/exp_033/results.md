@@ -1,0 +1,15 @@
+# exp_033 v1 executed review — 2026-10-20
+
+- Author: J · notebook `exp_033_pubchem-np-slice__20261020-0609.ipynb` · casmi stamp `b43891baeab6` (= main at PR #79) · key fingerprint `2979db353f27` (= exp_004 v3) · Colab CPU High-RAM (8 CPUs), tier Better, 21.0 min (plan 2–4 h; the slice was far smaller than planned).
+- Path B (`external_assets` pubchem, coconut). PubChem SID-Map 3.36 GB (19 Oct 2026 14:22 GMT), CID-SMILES 1.38 GB (19 Oct 2026 12:28 GMT). Eligibility: PubChem public domain, host-cleared 741857; COCONUT CC0 / CC BY 4.0, host-cleared 743234; competition data under §5; RDKit BSD-3; no NIST, no weights, no competitor assets.
+- Hypothesis: a PubChem slice from NP / organism-source depositors adds ≥ 0.03 NP-library train coverage over COCONUT (Wilson lower bound), with a slice-only ±10 ppm median slate ≤ 150 for enveda-np-examples.
+- Execution: 14 cells, in order, no errors; the final cell archived the notebook itself.
+- **Filter (cell 04): only 6 of 936 depositors matched**: The Natural Products Atlas (36,376 SIDs with a CID), BioCyc (16,952) and four single-lab depositors (21 between them). LOTUS, NPASS, KNApSAcK, COCONUT, FooDB, TCM databases and the other include patterns are not SID-Map depositors in this release (their data reaches PubChem as annotations or through Wikidata), so the slice tested is narrower than designed. 52,661 CIDs → 42,935 connectivities in 150–1,200 Da (432 mixtures dropped) → **42,739 metric keys**.
+- Keys (cells 07–08): 38,032 reused from train / COCONUT by standard InChIKey14, audit agreement 0.9985 on 2,000 rows (bar 0.99); 4,903 keyed fresh at 40/s.
+- **The slice is mostly COCONUT already:** 38,458 of 42,739 keys are in COCONUT, 5,138 in train, and **4,076 are slice-only**. Per depositor: NPAtlas adds 20 structures beyond train ∪ COCONUT and BioCyc adds 4,052.
+- **Coverage (cell 09), share of train structures held, COCONUT → union:** NP libraries 0.2656 → 0.2678 (**gain 0.0022, CI [0.0019, 0.0025]**, n = 93,420); enveda-np-examples 0.9833 → 0.9833 (none of its 4 missing structures is in the slice); enveda-180 0.0003 → 0.0003; largest per library masaryk +0.023, massbank +0.011, drug_plus +0.010 (BioCyc metabolites).
+- Density (cell 10), enveda-np-examples ±10 ppm median slate: COCONUT 41.5, union 41.5, **slice-only 0** (mean 0.34, max 4).
+- **Verdict: REJECTED.** The gain's upper bound, 0.0025, is an order of magnitude under the 0.03 bar. The slate cap passes trivially because the slice-only pool is nearly empty.
+- Decision: do not upload `casmi26-pubchem-np` and do not build fixed slots for it. A molecule would get a slice-only candidate in its ±10 ppm window about one time in three, and the reach it would add on NP chemistry is 0.2%.
+- Caveat: the untested variant is a PubChem slice selected by taxonomy annotations (LOTUS through Wikidata) rather than by depositor. It is unlikely to help, because COCONUT already aggregates LOTUS, NPASS and KNApSAcK and held 90% of this slice.
+- Next: the reach that is left is in non-NP chemistry, which an NP filter cannot reach by construction. Run exp_032 v2 (analog channel) and exp_031 v2 (ranker source bias), both built and not run.
