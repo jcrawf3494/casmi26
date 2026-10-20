@@ -42,7 +42,7 @@ COMPETITION_ONLY_DATASETS = ('enveda-casmi26-molecule-id-mass-spectra', 'casmi26
                              'casmi26-exp004-keys', 'casmi26-matchms-wheels')
 # Our own Datasets that DO carry external data. Path A refuses these even when the run would not
 # read them; any other `casmi26-*` input is ours, unread, and only noted (J 2026-10-19).
-EXTERNAL_OWN_DATASETS = ('casmi26-coconut-pool', 'casmi26-ranker-b')
+EXTERNAL_OWN_DATASETS = ('casmi26-coconut-pool', 'casmi26-ranker-b', 'casmi26-pubchem-np')
 
 
 def check_external_policy(cfg, attached=None):
