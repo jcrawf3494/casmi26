@@ -8,3 +8,15 @@
 - **Verdict: REJECTED, as expected by construction.** The path-A pool is train structures, which Layer A already reaches (C1 proxy 0.93); hidden class-2/3 answers are not in it, so the ranker can only reshuffle Layer A's ranks 4–25. τ = 0.7 is also not a gate for entropy similarity on a 2.4M-spectrum library: it routed 100% of molecules.
 - NOTE: CONFIG keeps `train_ppm_quality=20`, not v7's `None`; both configs scored 0.149, so this does not explain the result.
 - Next: do not resubmit path A fusion. Before exp_028 path B, calibrate τ on CV (top-similarity distribution of C1 vs held-out C2/C3 proxies) so the ranker can lead where the library match is weak.
+
+# exp_028 v1 path B executed review — 2026-10-20
+
+- Author: J · Kaggle offline, internet off · casmi stamp `712fcee01708` · 18.6 min (projected 0.38 h on 1,500 spectra) · inputs: competition data, casmi26-wheels, casmi26-exp004-keys, casmi26-ranker-b.
+- Setup: identical to the path A run except `external_data=True` (the only CONFIG diff). Ranker pool 704,172 structures (train ∪ COCONUT), window median 107 vs 78 on path A.
+- Execution: 13 cells, in order, no errors; 400/400 molecules filled to 25; validate() passed.
+- Fusion: `routed_layer_a` 400, `routed_ranker` 0, as on path A. Layer A's top 3 lead every list, so the ranker only contributes at ranks 4, 6, 8 and below.
+- **Public LB 0.237** vs 0.149 Layer A alone and 0.148 path A: +0.088, about 12 molecules' worth (≈0.0076 each).
+- **Verdict: SUPPORTED.** The gain comes entirely from the pool: COCONUT holds many hidden-test answers that the train pool cannot, and the ranker places them in its top few. Even capped at rank 4 that is worth +0.088, which a rank-4 hit (0.25) would need on roughly a third of molecules.
+- Tension with exp_030 (REJECTED): its CV said Layer A should keep leading at τ 0.7. On the public test the ranker evidently carries more than that CV credits, so the gate needs a direct LB probe, not more CV.
+- Next: probe the ranker leading every list (`fusion_tau=1.01`, `fusion_lead_ranker=3`), one CONFIG change to this notebook.
+

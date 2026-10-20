@@ -87,10 +87,11 @@ def gate_grid(cfg):
     return grid
 
 
-def per_row_rr(table, grid, n=25):
-    """[rows x settings] reciprocal ranks; column j is grid[j]."""
+def per_row_rr(table, grid, n=25, progress=None):
+    """[rows x settings] reciprocal ranks; column j is grid[j]. `progress` wraps the row loop (tqdm)."""
     records = table.to_dict('records')
-    return np.array([[fused_rr(r, g, n) for g in grid] for r in records], dtype=float)
+    it = progress(records) if progress is not None else records
+    return np.array([[fused_rr(r, g, n) for g in grid] for r in it], dtype=float)
 
 
 def objective(rr, scenarios, weights):
@@ -104,10 +105,10 @@ def objective(rr, scenarios, weights):
     return total
 
 
-def sweep(table, cfg, n=25):
+def sweep(table, cfg, n=25, progress=None):
     """Score every gate setting; returns the per-setting frame and the [rows x settings] matrix."""
     grid = gate_grid(cfg)
-    rr = per_row_rr(table, grid, n)
+    rr = per_row_rr(table, grid, n, progress)
     obj = objective(rr, table['scenario'], cfg['scenario_weights'])
     frame = pd.DataFrame(grid)
     frame['objective'] = obj
@@ -130,7 +131,7 @@ def setting_rr(table, setting, n=25):
     return np.array([fused_rr(r, setting, n) for r in table.to_dict('records')], dtype=float)
 
 
-def weighted_gain(table, chosen, baseline, weights, seed=42, draws=2000, n=25):
+def weighted_gain(table, chosen, baseline, weights, seed=42, draws=2000, n=25, progress=None):
     """Paired class-share-weighted MRR gain of `chosen` over `baseline`, bootstrapped per scenario."""
     new, base = setting_rr(table, chosen, n), setting_rr(table, baseline, n)
     scen = table['scenario'].to_numpy()
@@ -138,7 +139,7 @@ def weighted_gain(table, chosen, baseline, weights, seed=42, draws=2000, n=25):
     estimate = sum(float(weights[s]) * d.mean() for s, d in parts.items())
     rng = np.random.default_rng(seed)
     samples = [sum(float(weights[s]) * d[rng.integers(len(d), size=len(d))].mean()
-                   for s, d in parts.items()) for _ in range(draws)]
+                   for s, d in parts.items()) for _ in (progress(range(draws)) if progress else range(draws))]
     return dict(estimate=float(estimate), ci95=np.quantile(samples, [.025, .975]).tolist(),
                 n={s: int(len(d)) for s, d in parts.items()})
 
