@@ -165,8 +165,8 @@ def embed(models, rows, mass, cfg, device='cpu'):
     return single, merged
 
 
-def rank_molecule(models, rows, pool, cfg, device='cpu', n=25):
-    """Ranked SMILES (up to `n`, deduped by metric key) and the window size for one molecule."""
+def rank_molecule_ids(models, rows, pool, cfg, device='cpu', n=25):
+    """Pool row indices in ranked order (window by score, then nearest-mass filler) and the window size."""
     masses = [query_mass(r, cfg) for r in rows]
     masses = [m for m in masses if np.isfinite(m)]
     if not masses:
@@ -181,7 +181,13 @@ def rank_molecule(models, rows, pool, cfg, device='cpu', n=25):
                                              key=lambda t: (-float(t[1]), pool.keys[t[0]]))]
     seen = set(ordered)
     ordered += [int(i) for i in pool.nearest(mass, 4 * n) if int(i) not in seen]
-    return dedupe_candidates([pool.smiles[i] for i in ordered], max_n=n), int(len(ids))
+    return ordered, int(len(ids))
+
+
+def rank_molecule(models, rows, pool, cfg, device='cpu', n=25):
+    """Ranked SMILES (up to `n`, deduped by metric key) and the window size for one molecule."""
+    ordered, window = rank_molecule_ids(models, rows, pool, cfg, device, n)
+    return dedupe_candidates([pool.smiles[i] for i in ordered], max_n=n), window
 
 
 def fuse(layer_a, layer_a_top, ranker, cfg, n=25):
@@ -192,6 +198,11 @@ def fuse(layer_a, layer_a_top, ranker, cfg, n=25):
     `fusion_lead_ranker`, then Layer A. Remaining slots alternate. This is the simplest routing
     exp_016 supports (idea_056/074); the threshold is a CONFIG value, not a tuned one.
     """
+    return dedupe_candidates(fuse_order(layer_a, layer_a_top, ranker, cfg), max_n=n)
+
+
+def fuse_order(layer_a, layer_a_top, ranker, cfg):
+    """The merged order `fuse` dedupes: works on SMILES or on metric keys alike (exp_030)."""
     if layer_a_top is not None and layer_a_top >= cfg['fusion_tau']:
         head = list(layer_a[:cfg['fusion_lead_a']]); first, second = ranker, layer_a
     else:
@@ -201,7 +212,7 @@ def fuse(layer_a, layer_a_top, ranker, cfg, n=25):
         tail += [a, b]
     longer = first if len(first) > len(second) else second
     tail += list(longer[min(len(first), len(second)):])
-    return dedupe_candidates(head + tail, max_n=n)
+    return head + tail
 
 
 def export_dataset(out, models_state, pool, packed, meta):

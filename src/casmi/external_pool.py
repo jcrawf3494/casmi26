@@ -5,8 +5,9 @@ is pushed as far as it goes, the other may use external assets. The two only sta
 a path-A result can be shown to be asset-free, so every notebook from 2026-10-18 on carries
 `CONFIG['external_data']` and calls `check_external_policy` before it reads anything:
 
-- `external_data=False` (path A): any external asset named in CONFIG, or any non-allowlisted
-  Kaggle Dataset attached to the session, stops the run.
+- `external_data=False` (path A): any external asset named in CONFIG, or an attached Kaggle
+  Dataset that carries external data or is not ours, stops the run. Our own unread `casmi26-*`
+  Datasets are listed under `ignored` instead.
 - `external_data=True` (path B): every asset named must be in `REGISTERED_ASSETS`, which mirrors
   the PROJECT_STATE §7 licensing register (rules §5.7: the register entry exists BEFORE use).
 
@@ -39,6 +40,9 @@ REGISTERED_ASSETS = {
 # Kaggle Datasets that carry only competition data or our own artifacts (path A may attach them).
 COMPETITION_ONLY_DATASETS = ('enveda-casmi26-molecule-id-mass-spectra', 'casmi26-wheels',
                              'casmi26-exp004-keys', 'casmi26-matchms-wheels')
+# Our own Datasets that DO carry external data. Path A refuses these even when the run would not
+# read them; any other `casmi26-*` input is ours, unread, and only noted (J 2026-10-19).
+EXTERNAL_OWN_DATASETS = ('casmi26-coconut-pool', 'casmi26-ranker-b')
 
 
 def check_external_policy(cfg, attached=None):
@@ -60,20 +64,26 @@ def check_external_policy(cfg, attached=None):
     if unregistered:
         raise ValueError(f'unregistered external assets {unregistered}: log them in '
                          'PROJECT_STATE §7 and REGISTERED_ASSETS first (rules §5.7)')
-    foreign = []
+    foreign, ignored = [], []
     if attached is not None and not flag:
         allowed = {d.lower() for d in COMPETITION_ONLY_DATASETS} | {
             d.lower() for d in cfg.get('own_datasets', [])}
         # The competition's own mount slug is not fixed across Kaggle layouts (docs/ENV.md).
-        foreign = sorted(d for d in attached if d.lower() not in allowed
-                         and not re.match(r'enveda.*casmi', d.lower()))
+        rest = sorted(d for d in attached if d.lower() not in allowed
+                      and not re.match(r'enveda.*casmi', d.lower()))
+        # Our own casmi26-* Datasets the run does not read (e.g. casmi26-repo) are harmless;
+        # external-data ones and anything not ours (rules §0.7) still stop the run.
+        ignored = [d for d in rest if d.lower().startswith('casmi26-')
+                   and d.lower() not in EXTERNAL_OWN_DATASETS]
+        foreign = [d for d in rest if d not in ignored]
         if foreign:
             raise ValueError(f'external_data=False but these Kaggle inputs are attached: {foreign}. '
-                             "Detach them, or list our own competition-only Datasets in "
-                             "CONFIG['own_datasets']")
+                             'Detach them: path A may not attach external-data or non-casmi26 '
+                             "Datasets, and our own competition-only ones go in CONFIG['own_datasets']")
     return dict(external_data=flag, external_assets=assets,
                 registered={a: REGISTERED_ASSETS[a] for a in assets},
-                attached=sorted(attached) if attached is not None else None)
+                attached=sorted(attached) if attached is not None else None,
+                ignored=ignored)
 
 
 def kaggle_attached(root='/kaggle/input'):

@@ -27,6 +27,15 @@ def test_competition_only_path_refuses_foreign_kaggle_inputs():
     assert ok['attached'] == ['casmi26-ranker-a']
 
 
+def test_competition_only_path_ignores_our_unread_datasets():
+    cfg = {'external_data': False}
+    rec = xp.check_external_policy(cfg, attached=['casmi26-wheels', 'casmi26-repo'])
+    assert rec['ignored'] == ['casmi26-repo']
+    for bad in ('casmi26-ranker-b', 'someone-elses-weights'):
+        with pytest.raises(ValueError, match='attached'):
+            xp.check_external_policy(cfg, attached=['casmi26-repo', bad])
+
+
 def test_external_path_needs_registered_assets():
     rec = xp.check_external_policy({'external_data': True, 'external_assets': ['COCONUT']})
     assert rec['external_assets'] == ['coconut'] and 'coconut' in rec['registered']
