@@ -152,3 +152,41 @@ def rank_holdout(models, groups, keys, pool, cfg, device='cpu', progress=lambda 
         predictions[key], windows[key] = rp.rank_molecule(models, rows, pool, cfg, device)
         answers[key] = str(min(groups[key].normalized_smiles))
     return predictions, answers, windows
+
+
+def library_mrr(frame, column='rr', weights=None, seed=42, draws=2000, min_n=30):
+    """Per-library mean reciprocal rank, and an optional chemistry-weighted combination.
+
+    idea_082. A headline averaged over the whole query set weights each library by how many
+    structures train happens to hold, which is not how the hidden test is composed. This reads an
+    existing per-molecule report (any frame with a `libraries` column, as exp_031 and exp_032 both
+    save) and reports each library separately, so a bar can be set on the chemistry the test
+    actually contains without re-scoring anything.
+
+    `weights` maps library -> weight for the combined number; missing libraries are dropped and the
+    rest renormalised. Every row carries `n` and `small` so a library too thin to support a bar
+    cannot be quoted as though it were not: `enveda-np-examples` contributed 5 molecules to
+    exp_032 v2, where any mean has a CI wider than the effects we are testing for.
+    """
+    rows, rng = [], np.random.default_rng(seed)
+    exploded = frame.assign(_lib=frame.libraries.fillna('').str.split(';')).explode('_lib')
+    exploded = exploded[exploded._lib.astype(bool)]
+    for lib, part in exploded.groupby('_lib', sort=True):
+        rr = part[column].to_numpy(dtype=float)
+        boot = rng.choice(rr, size=(draws, len(rr)), replace=True).mean(1) if len(rr) else np.zeros(0)
+        rows.append(dict(library=lib, n=int(len(rr)), mrr=float(rr.mean()) if len(rr) else None,
+                         ci95=np.quantile(boot, [.025, .975]).tolist() if len(rr) else None,
+                         small=bool(len(rr) < min_n)))
+    table = pd.DataFrame(rows)
+    combined = None
+    if weights:
+        use = table[table.library.isin(weights) & table.mrr.notna()]
+        total = sum(float(weights[l]) for l in use.library)
+        if total > 0:
+            combined = dict(
+                mrr=float(sum(float(weights[l]) * m for l, m in zip(use.library, use.mrr)) / total),
+                libraries={l: float(weights[l]) / total for l in use.library},
+                dropped=sorted(set(weights) - set(use.library)),
+                n_molecules=int(use.n.sum()),
+                any_small=bool(use.small.any()))
+    return dict(by_library=table.to_dict('records'), weighted=combined, column=column)
