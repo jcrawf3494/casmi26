@@ -284,7 +284,19 @@ def _collision_energy(group, cfg):
 
 
 def _n_spectra(group, cfg):
+    """Spectra the ranker saw. Capped at `spectra_eval`, so it saturates and says little."""
     return float(len(group))
+
+
+def _n_spectra_available(group, cfg, full=None):
+    """Spectra the molecule HAS, before the `spectra_eval` cap.
+
+    exp_041 v1 measured only the capped count, which is `spectra_eval` for almost every molecule
+    and therefore constant at its own median — the association cell could say nothing about it.
+    The uncapped count is the one that varies, and it is also the one a spectrum-selection lever
+    would act on.
+    """
+    return float(len(full if full is not None else group))
 
 
 def _n_adducts(group, cfg):
@@ -316,8 +328,12 @@ def _tims_share(group, cfg):
     return float(s.eq('timstof').mean())
 
 
+#: Features needing the molecule's full spectrum set, not just the ones the ranker scored.
+NEEDS_FULL_GROUP = ('n_spectra_available',)
+
 FEATURES = {
     'n_spectra': _n_spectra,
+    'n_spectra_available': _n_spectra_available,
     'median_num_peaks': _peak_count,
     'base_peak_share': _base_peak_share,
     'mean_collision_energy': _collision_energy,
@@ -339,11 +355,13 @@ def query_features(groups, keys, cfg, features=None, progress=lambda it: it):
     features = dict(features or FEATURES)
     rows = []
     for key in progress(list(keys)):
-        group = rp.eval_spectra(groups[key], cfg)
+        full = groups[key]
+        group = rp.eval_spectra(full, cfg)
         row = dict(canonical_key=key)
         for name, fn in features.items():
             try:
-                row[name] = float(fn(group, cfg))
+                row[name] = float(fn(group, cfg, full=full) if name in NEEDS_FULL_GROUP
+                                  else fn(group, cfg))
             except Exception:
                 row[name] = np.nan
         rows.append(row)
@@ -361,7 +379,9 @@ def feature_association(frame, feature, outcome='hit', stratum='library', seed=4
     usable = frame[np.isfinite(pd.to_numeric(frame[feature], errors='coerce'))]
     if len(usable) < 2 * MIN_STRATUM:
         return dict(feature=feature, n=int(len(usable)), verdict='UNDECIDED',
-                    reason='too few molecules with this feature measured')
+                    reason=('the feature was never measured — its column is missing from the '
+                            'input' if not len(usable) else
+                            'too few molecules with this feature measured'))
     cut = float(pd.to_numeric(usable[feature], errors='coerce').median())
     half = usable.assign(_half=np.where(
         pd.to_numeric(usable[feature], errors='coerce') > cut, 'high', 'low'))

@@ -310,3 +310,19 @@ def test_spread_verdict_applies_its_own_size_floor_not_the_table_s():
     assert not table.small.any(), 'the table was built with no floor'
     assert qp.spread_verdict(table, min_n=30)['verdict'] == 'UNDECIDED'
     assert qp.spread_verdict(table, min_n=1)['verdict'] == 'POOL'
+
+
+def test_n_spectra_available_counts_past_the_eval_cap():
+    """exp_041 v1 measured only the capped count, which saturates and says nothing."""
+    groups = {'a': _spectra(12)}
+    cfg = dict(spectra_eval=3)
+    out = qp.query_features(groups, ['a'], cfg).iloc[0]
+    assert out.n_spectra == 3, 'what the ranker saw'
+    assert out.n_spectra_available == 12, 'what the molecule has'
+
+
+def test_a_feature_whose_column_is_absent_says_so_rather_than_just_undecided():
+    frame = _frame([dict(library='x', hit=i % 2, f=np.nan) for i in range(200)])
+    out = qp.feature_association(frame, 'f', draws=20)
+    assert out['verdict'] == 'UNDECIDED'
+    assert 'column is missing' in out['reason'], 'never measured is not the same as too few'
