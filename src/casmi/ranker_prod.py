@@ -210,28 +210,46 @@ def embed(models, rows, mass, cfg, device='cpu'):
     return single, merged
 
 
-def rank_molecule_ids(models, rows, pool, cfg, device='cpu', n=25):
-    """Pool row indices in ranked order (window by score, then nearest-mass filler) and the window size."""
+def rank_molecule_ids(models, rows, pool, cfg, device='cpu', n=25, embedding=None):
+    """Pool row indices in ranked order (window by score, then nearest-mass filler) and the window size.
+
+    `embedding` is the `(single, merged)` pair `embed` would produce. It depends on the spectra and
+    the query mass but not on `candidate_ppm`, so a caller sweeping the window (exp_035) passes it
+    in once instead of paying for the same forward pass per setting. Left out, it is computed here
+    and the behaviour is exactly as before.
+    """
     masses = [query_mass(r, cfg) for r in rows]
     masses = [m for m in masses if np.isfinite(m)]
     if not masses:
         return [], 0
     mass = float(np.median(masses))
     ids = pool.window(mass, cfg['candidate_ppm'])
-    ordered = []
+    scores = None
     if len(ids):
-        single, merged = embed(models, rows, mass, cfg, device)
+        single, merged = embedding if embedding is not None else embed(models, rows, mass, cfg, device)
         scores = fr.two_view_scores(single, merged, pool.fps(ids))
-        ordered = [int(i) for i, _ in sorted(zip(ids.tolist(), scores),
-                                             key=lambda t: (-float(t[1]), pool.keys[t[0]]))]
+    return order_from_scores(ids, scores, pool, mass, n), int(len(ids))
+
+
+def order_from_scores(ids, scores, pool, mass, n=25):
+    """Window rows by descending score (ties by metric key), then the nearest-mass filler.
+
+    Split out of `rank_molecule_ids` so a caller that adjusts the scores before ordering — a
+    source prior, a re-weighting — builds its list exactly the way the ranker's own is built,
+    filler and tie-break included, instead of a near-copy that drifts away from it.
+    """
+    ordered = []
+    if scores is not None and len(ids):
+        ordered = [int(i) for i, _ in sorted(zip(list(ids), scores),
+                                             key=lambda t: (-float(t[1]), pool.keys[int(t[0])]))]
     seen = set(ordered)
     ordered += [int(i) for i in pool.nearest(mass, 4 * n) if int(i) not in seen]
-    return ordered, int(len(ids))
+    return ordered
 
 
-def rank_molecule(models, rows, pool, cfg, device='cpu', n=25):
+def rank_molecule(models, rows, pool, cfg, device='cpu', n=25, embedding=None):
     """Ranked SMILES (up to `n`, deduped by metric key) and the window size for one molecule."""
-    ordered, window = rank_molecule_ids(models, rows, pool, cfg, device, n)
+    ordered, window = rank_molecule_ids(models, rows, pool, cfg, device, n, embedding)
     return dedupe_candidates([pool.smiles[i] for i in ordered], max_n=n), window
 
 
