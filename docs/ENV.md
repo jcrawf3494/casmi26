@@ -78,6 +78,30 @@ each one when it is next revised or re-run): exp_001, exp_003, exp_004, exp_005,
 (Colab), plus exp_006 v6 (Kaggle). exp_002 v3 and exp_009 v2 are done. exp_006 v6 forces its Kaggle
 paths, so it still runs correctly.
 
+## Kaggle API authentication — KGAT token, never kaggle.json (rules.md §1.3c, verified 2026-10-21)
+The `KAGGLE_API_TOKEN` Colab Secret holds a `KGAT_…` access token. kaggle 2.x reads it from the
+`KAGGLE_API_TOKEN` env var and sends it as Bearer auth. Put the same string in `KAGGLE_KEY` or a
+`kaggle.json` and the client falls back to legacy username:key Basic auth, which Kaggle rejects:
+`401 Unauthorized ... /v1/blobs.BlobApiService/StartBlobUpload` (exp_011, 2026-10-21). The client
+looks for an access token first, so a fresh VM with only this env var set is unambiguous.
+
+Canonical cell (Colab only, after the runtime guard):
+```python
+from google.colab import userdata
+os.environ['KAGGLE_API_TOKEN'] = userdata.get('KAGGLE_API_TOKEN').strip()   # never printed
+subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', 'kaggle'], check=True)
+from kaggle.api.kaggle_api_extended import KaggleApi       # import AFTER the env var is set
+api = KaggleApi(); api.authenticate()
+KAGGLE_USER = api.get_config_value('username')             # owner, read from the token itself
+assert KAGGLE_USER, 'token rejected: make a new one at kaggle.com > Settings > API'
+print(f'[kaggle] authenticated as {KAGGLE_USER}')
+```
+Publishing a Dataset: write `dataset-metadata.json` with `id=f"{KAGGLE_USER}/<slug>"`, then
+`exists = any(d.ref == ref for d in api.dataset_list(mine=True, search=slug) or [])` and call
+`dataset_create_version` if it exists, else `dataset_create_new(..., public=False)`. Check the
+response's `error` field. Never wrap `dataset_create_new` in a bare `except` that falls through to
+a new version: that is what hid the 401 for a whole round.
+
 ## matchms: `ModifiedCosine` was renamed in 0.32.0
 Observed 2026-10-07 as a hard failure in exp_003 cell 02 on Colab:
 `ImportError: cannot import name 'ModifiedCosine' from 'matchms.similarity'`.

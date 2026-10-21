@@ -277,6 +277,7 @@ def check(nb_path: str) -> dict:
     # neither may decide the platform — each has misrouted a real run (exp_006, exp_009).
     findings.extend(check_runtime_contract(parsed, cells))
     findings.extend(check_casmi_stamp(nb, cells))
+    findings.extend(check_kaggle_auth(cells))
 
     order = {"ERROR": 0, "WARNING": 1, "NOTE": 2}
     findings.sort(key=lambda f: (order[f[0]], f[1], f[2]))
@@ -401,6 +402,26 @@ def check_casmi_stamp(nb, cells) -> list:
         out.append(("ERROR", 1, 0,
                     f"cell 00 holds casmi version {got} but src/casmi/ is {want} — stale code copy",
                     "re-run `python -m casmi.stamp <notebook>` and commit it with the code change"))
+    return out
+
+
+# ---- rules.md §1.3c: Kaggle API auth is the KGAT token in KAGGLE_API_TOKEN, never legacy creds ----
+LEGACY_KAGGLE_AUTH = re.compile(r"kaggle\.json|KAGGLE_KEY|KAGGLE_USERNAME")
+
+
+def check_kaggle_auth(cells) -> list:
+    out = []
+    for i, c in enumerate(cells, 1):
+        src = "".join(c.get("source", []))
+        if _is_stamp(src):
+            continue
+        m = LEGACY_KAGGLE_AUTH.search(src)
+        if m:
+            out.append(("ERROR", i, src[:m.start()].count("\n") + 1,
+                        f"legacy Kaggle credential `{m.group(0)}` — the KGAT token sent as a key gets "
+                        "401 Unauthorized (exp_011)",
+                        "set os.environ['KAGGLE_API_TOKEN'] before importing kaggle; owner from "
+                        "api.get_config_value('username') (rules.md §1.3c, docs/ENV.md)"))
     return out
 
 

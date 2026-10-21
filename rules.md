@@ -114,6 +114,23 @@
       `src/casmi/`, or any leftover Drive-`src/` / `casmi26-repo` loader.
    5. Re-stamping alone does not bump the notebook's `_vN` (the notebook's own cells did not
       change); log it in the Changelog only when it ships a behaviour change the run depends on.
+3c. **Kaggle API authentication — KGAT access token only, never kaggle.json.** (Added 2026-10-21
+   after exp_011's Dataset upload failed with 401 Unauthorized: cell 06 passed the KGAT token as a
+   legacy `KAGGLE_KEY` and wrote a `kaggle.json`, so the client sent username:key Basic auth, which
+   Kaggle rejects for a KGAT token.)
+   1. Any notebook that calls the Kaggle API or CLI (Dataset create/version, competition download,
+      submit) reads the `KAGGLE_API_TOKEN` Colab Secret (the `KGAT_…` token, docs/SETUP.md Part E)
+      and sets `os.environ['KAGGLE_API_TOKEN']` to it **before** `import kaggle` or
+      `KaggleApi()`. The client then uses Bearer auth.
+   2. Never set `KAGGLE_USERNAME` / `KAGGLE_KEY`, never write `~/.kaggle/kaggle.json`, never ask for
+      a `KAGGLE_USERNAME` secret. The owner name comes from the token:
+      `api.get_config_value('username')` after `api.authenticate()`.
+   3. Create vs. new version is decided by an existence check (`api.dataset_list(mine=True, ...)`),
+      not by catching every exception from `dataset_create_new`: a blanket `except` hides a 401.
+   4. The canonical cell is in docs/ENV.md "Kaggle API authentication". The precheck flags
+      `kaggle.json`, `KAGGLE_KEY` and `KAGGLE_USERNAME` in a notebook's own code as ERROR.
+   5. Submission notebooks never call the Kaggle API (internet is off); this rule is for Colab
+      build and download notebooks.
 4. **Body cells** — thin orchestration; functions >15 lines move to `src/casmi/`.
 5. Every cell must have an output even it if is just "cell 15 ran" . 
 6. If it is running an epoch or training or things that take time it needs to have a tdqm bar. For training loops no less than per 5 and no more than per 20 to where it updates. 
