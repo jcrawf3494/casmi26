@@ -97,4 +97,8 @@ request, nowhere inside the notebook. Existing notebooks are not retrofitted.
 - GPU choice: note in the header whether the notebook needs A100 (training) or runs on T4/L4
   (EDA, similarity, inference).
 - Start from `notebooks/templates/exp_template.ipynb` — copy it, don't build from scratch.
+- **Kaggle API = KGAT token (rules §1.3c).** A notebook that calls the Kaggle API/CLI sets
+  `os.environ['KAGGLE_API_TOKEN'] = userdata.get('KAGGLE_API_TOKEN')` before `import kaggle`, takes
+  the owner from `api.get_config_value('username')`, and never touches `kaggle.json`, `KAGGLE_KEY`
+  or `KAGGLE_USERNAME`. Copy the cell from docs/ENV.md "Kaggle API authentication".
 - **Two paths (rules §0.8).** CONFIG sets `external_data` (False = competition data only, True = registered external assets) and `external_assets`; Setup calls `casmi.external_pool.check_external_policy(CONFIG)` (on Kaggle pass `attached=xp.kaggle_attached()`). The template already does this.

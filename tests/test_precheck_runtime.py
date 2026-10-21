@@ -89,3 +89,15 @@ def test_stale_stamp(tmp_path):
 def test_retired_casmi_loaders(tmp_path, loader):
     errs = _errors(tmp_path, CONFIG, GUARD + "import glob\n" + loader + "\nprint(_r if '_r' in dir() else SRC)\n")
     assert any("retired" in e for e in errs)
+
+
+def test_legacy_kaggle_credentials_flagged(tmp_path):
+    bad = "import os\nos.environ['KAGGLE_KEY'] = 'x'\nprint('ok')\n"
+    errs = _errors(tmp_path, CONFIG, GUARD, bad)
+    assert any("legacy Kaggle credential" in e for e in errs)
+
+
+def test_kgat_token_auth_is_clean(tmp_path):
+    good = "import os\nos.environ['KAGGLE_API_TOKEN'] = 'x'\nprint('ok')\n"
+    errs = _errors(tmp_path, CONFIG, GUARD, good)
+    assert not any("Kaggle credential" in e for e in errs)
