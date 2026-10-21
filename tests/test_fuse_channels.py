@@ -43,3 +43,30 @@ def test_fuse_channels_tail_with_zero_slots_is_off():
 def test_fuse_channels_refuses_an_unknown_mode():
     with pytest.raises(ValueError):
         rp.fuse_channels(['CCO'], 0.9, [], ['CCC'], dict(CFG, analog_mode='both'))
+
+
+def test_exp_028_cell_01_runs_and_its_mode_is_one_the_library_implements():
+    """v2 shipped `assert analog_mode in ('off','shared','late')` with analog_mode='tail' and died on
+    Kaggle in cell 01 (J, 2026-10-21). The precheck only parses cells and no test ran one, so a CONFIG
+    that fails its own assert reached a submission. This executes cell 01 of every exp_028 notebook.
+    """
+    import json
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    books = sorted((root / 'notebooks').glob('exp_028_*.ipynb'))
+    assert books, 'no exp_028 notebook found'
+    for path in books:
+        cells = [c for c in json.loads(path.read_text(encoding='utf-8'))['cells']
+                 if c['cell_type'] == 'code']
+        config_cell = next(c for c in cells if "CONFIG = dict(" in ''.join(c['source']))
+        ns = {}
+        # cell 00 has already put the package on sys.path at runtime; here it is simply importable.
+        exec(''.join(config_cell['source']), ns)                       # the assert fires in here
+        cfg = ns['CONFIG']
+        assert cfg['analog_mode'] in rp.ANALOG_MODES, path.name
+        if cfg['analog_mode'] == 'tail':
+            assert isinstance(cfg['analog_slots'], int) and cfg['analog_slots'] >= 0, path.name
+        # and the mode the notebook ships actually reaches a branch of the function that places slots
+        out = rp.fuse_channels(['CCO', 'CCN'], 0.9, ['CCC'], ['CCCl'], dict(cfg), n=4)
+        assert out and len(out) == len(set(out)), path.name
