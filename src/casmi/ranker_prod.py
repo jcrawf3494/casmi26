@@ -179,15 +179,27 @@ def rank_molecule_ids(models, rows, pool, cfg, device='cpu', n=25, embedding=Non
         return [], 0
     mass = float(np.median(masses))
     ids = pool.window(mass, cfg['candidate_ppm'])
-    ordered = []
+    scores = None
     if len(ids):
         single, merged = embedding if embedding is not None else embed(models, rows, mass, cfg, device)
         scores = fr.two_view_scores(single, merged, pool.fps(ids))
-        ordered = [int(i) for i, _ in sorted(zip(ids.tolist(), scores),
-                                             key=lambda t: (-float(t[1]), pool.keys[t[0]]))]
+    return order_from_scores(ids, scores, pool, mass, n), int(len(ids))
+
+
+def order_from_scores(ids, scores, pool, mass, n=25):
+    """Window rows by descending score (ties by metric key), then the nearest-mass filler.
+
+    Split out of `rank_molecule_ids` so a caller that adjusts the scores before ordering — a
+    source prior, a re-weighting — builds its list exactly the way the ranker's own is built,
+    filler and tie-break included, instead of a near-copy that drifts away from it.
+    """
+    ordered = []
+    if scores is not None and len(ids):
+        ordered = [int(i) for i, _ in sorted(zip(list(ids), scores),
+                                             key=lambda t: (-float(t[1]), pool.keys[int(t[0])]))]
     seen = set(ordered)
     ordered += [int(i) for i in pool.nearest(mass, 4 * n) if int(i) not in seen]
-    return ordered, int(len(ids))
+    return ordered
 
 
 def rank_molecule(models, rows, pool, cfg, device='cpu', n=25, embedding=None):
