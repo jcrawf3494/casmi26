@@ -86,6 +86,21 @@ def library_representatives(train, exclude_keys, cfg):
     return reps.reset_index(drop=True), rep_mass, int(n_formula)
 
 
+def deployment_library(train, cfg, progress=lambda x: x):
+    """The analog library for a submission: every train structure, nothing held out.
+
+    exp_032 removed the held-out fold so propagation had to reach each answer from a different
+    molecule's spectrum; the hidden test has no fold to hold out, so here every structure keeps its
+    instrument-matched representative and a class-1 test molecule finds its own spectrum first.
+    The screening index is built in memory, since a Kaggle run has no Drive to resume it from.
+    """
+    lib = train[pd.to_numeric(train.num_peaks, errors='coerce').fillna(0) > 0]
+    reps, rep_mass, n_formula = library_representatives(lib, (), cfg)
+    rep_fp = an.fingerprints(reps, cfg['fp_bits'], cfg['fp_radius'], progress=progress)
+    index = an.signature_csr(reps, rep_mass, cfg, progress=progress)
+    return dict(reps=reps, rep_mass=rep_mass, rep_fp=rep_fp, index=index, n_formula=n_formula)
+
+
 def query_mass(rows, cfg):
     """One neutral mass per molecule: the median over its usable spectra."""
     values = np.array([an.neutral_mass(r.precursor_mz, r.adduct, cfg['adduct_shifts'])

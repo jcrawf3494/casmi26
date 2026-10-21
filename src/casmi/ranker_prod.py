@@ -215,6 +215,53 @@ def fuse_order(layer_a, layer_a_top, ranker, cfg):
     return head + tail
 
 
+ANALOG_MODES = ('off', 'tail', 'shared')
+
+
+def round_robin(lists):
+    """One item from each list in turn, carrying on with the longer ones once a list runs out."""
+    out = []
+    for i in range(max((len(x) for x in lists), default=0)):
+        out += [x[i] for x in lists if i < len(x)]
+    return out
+
+
+def fuse_channels(layer_a, layer_a_top, ranker, analog, cfg, n=25):
+    """exp_028 v2: `fuse` plus the exp_032 analog channel, placed by `cfg['analog_mode']`.
+
+    The gate and the lead are `fuse`'s, unchanged: Layer A's top 3 leading scored 0.237 against
+    0.218 alternating and 0.215 ranker first, so the analog channel never leads.
+
+    - 'off': exactly `fuse`, so the 0.237 submission is reproduced slot for slot.
+    - 'tail' (the deployed mode): `fuse` keeps the first `n - cfg['analog_slots']` slots and the
+      analog channel takes the last `analog_slots`, with `fuse`'s remainder filling anything left
+      over. `analog_slots=0` is 'off'. Appending the analog list after `fuse` without reserving
+      slots would place nothing at all — exp_028 v1 filled 400/400 molecules to 25 — so the
+      reserved count is the whole lever, and raising it is one number.
+    - 'shared': the analog list joins the alternation as a third list, after the list `fuse` puts
+      first. Only worth it if the two Layer B channels are shown to miss different molecules.
+
+    An empty analog list (no usable adduct, or the channel stopped on budget) gives `fuse`'s list.
+    """
+    mode = cfg.get('analog_mode', 'off')
+    if mode not in ANALOG_MODES:
+        raise ValueError(f'analog_mode must be one of {ANALOG_MODES}, got {mode!r}')
+    base = fuse_order(layer_a, layer_a_top, ranker, cfg)
+    if mode == 'off' or not analog:
+        return dedupe_candidates(base, max_n=n)
+    if mode == 'tail':
+        slots = int(cfg['analog_slots'])
+        if slots <= 0:
+            return dedupe_candidates(base, max_n=n)
+        kept = dedupe_candidates(base, max_n=max(n - slots, 0))
+        return dedupe_candidates(kept + list(analog) + base, max_n=n)
+    if layer_a_top is not None and layer_a_top >= cfg['fusion_tau']:
+        head, lists = list(layer_a[:cfg['fusion_lead_a']]), [ranker, analog, layer_a]
+    else:
+        head, lists = list(ranker[:cfg['fusion_lead_ranker']]), [layer_a, analog, ranker]
+    return dedupe_candidates(head + round_robin(lists), max_n=n)
+
+
 def export_dataset(out, models_state, pool, packed, meta):
     """Write the Kaggle Dataset folder exp_028 reads. `meta` must carry `external_data`."""
     import torch
