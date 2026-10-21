@@ -46,6 +46,51 @@ def query_mass(row, cfg):
 DATASET_FILES = ('single.pt', 'merged.pt', 'ranker_pool.parquet', 'ranker_pool_fps.npy',
                  'ranker_meta.json')
 
+def eval_spectra(group, cfg):
+    """The spectra one molecule is ranked from.
+
+    Default (`adduct_first` unset): the first `spectra_eval` rows, exactly as every run before
+    2026-10-21 took them, so existing bars stay comparable.
+
+    With `cfg['adduct_first']` (idea_080): the first `spectra_eval` rows whose adduct yields a
+    finite neutral mass. `rank_molecule_ids` takes the median of the usable masses and returns
+    nothing at all when none of the chosen rows has one, so a molecule whose first four spectra
+    all carry an adduct with no shift (exp_027 cell 03 lists 103 such strings) loses its whole
+    window even when a fifth spectrum could have supplied it. Falls back to the plain head when
+    no spectrum is usable, which keeps the return non-empty and the behaviour identical there.
+    """
+    n = cfg['spectra_eval']
+    if not cfg.get('adduct_first'):
+        return group.head(n)
+    usable = group[[bool(np.isfinite(query_mass(r, cfg))) for _, r in group.iterrows()]]
+    return usable.head(n) if len(usable) else group.head(n)
+
+
+def query_mass_reach(groups, keys, cfg):
+    """How many molecules get a mass window under each policy — the count idea_080 asks for.
+
+    `head_none` is what we lose today; `rescued` is what `adduct_first` would buy. Both are
+    measured on the same molecules, so the difference is the whole value of the switch and is
+    worth printing beside any bar that `adduct_first` is meant to move.
+    """
+    keys = list(keys)
+    head_none = first = rescued = 0
+    plain, picked = dict(cfg, adduct_first=False), dict(cfg, adduct_first=True)
+
+    def has_mass(frame):
+        return any(np.isfinite(query_mass(r, cfg)) for _, r in frame.iterrows())
+
+    for key in keys:
+        group = groups[key]
+        h, a = has_mass(eval_spectra(group, plain)), has_mass(eval_spectra(group, picked))
+        head_none += (not h)
+        first += (not a)
+        rescued += (a and not h)
+    return dict(molecules=len(keys), head_none=head_none,
+                adduct_first_none=first, rescued=rescued)
+
+
+
 
 def train_structures(frame, progress=lambda x: x):
     """One row per train metric key: representative SMILES and its structure mass."""
@@ -365,7 +410,7 @@ def evaluate(models, queries, groups, pool, cfg, device='cpu'):
     from .metric import mrr_at_25
     preds, answers, classes = {}, {}, {}
     for key, cls in queries:
-        rows = [r for _, r in groups[key].head(cfg['spectra_eval']).iterrows()]
+        rows = [r for _, r in eval_spectra(groups[key], cfg).iterrows()]
         preds[key], _ = rank_molecule(models, rows, pool, cfg, device)
         answers[key] = str(min(groups[key].normalized_smiles))
         classes[key] = cls
