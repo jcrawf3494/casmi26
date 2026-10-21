@@ -101,7 +101,7 @@ def source_score_gap(models, groups, keys, pool, cfg, device='cpu', progress=lam
     external = np.asarray(pool.frame.source.to_numpy() == 'external', dtype=bool)
     rows = []
     for key in progress(list(keys)):
-        spectra = [r for _, r in groups[key].head(cfg['spectra_eval']).iterrows()]
+        spectra = [r for _, r in rp.eval_spectra(groups[key], cfg).iterrows()]
         ids, scores = window_scores(models, spectra, pool, cfg, device)
         flags = external[np.asarray(ids, dtype=np.int64)] if len(ids) else np.empty(0, dtype=bool)
         rows.append(dict(canonical_key=key, window=int(len(ids)),
