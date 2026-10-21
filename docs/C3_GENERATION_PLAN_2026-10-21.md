@@ -42,6 +42,14 @@ set by the slot, not by how good the generator is:
 So a generator with **40% recall** confined to slots 11–25 with flat ordering yields m3 = 0.024, i.e.
 **+0.009 leaderboard.** Even perfect recall in slots 11–25 cannot reach m3 = 0.10.
 
+**The ordering assumption is now measured (exp_037, merged in #99).** §2's two columns were bounds
+because nothing had printed where our hits actually land. exp_037 did, on the same 900 honest
+queries: **rank 1 carries 64.8% of the score, ranks 1–2 carry 85.2%, and the whole 11–25 tail carries
+1.9%** (hit rate 0.2189, mean rank of a hit 5.12). Read with `sub-1021-1`'s −0.001, that is two
+independent measurements of the same quantity, and the project has retired tail-filling as a class of
+idea (`idea_100`). **For this track the consequence is sharp: a generated candidate that does not land
+in the top 3 buys nothing.** Stage 2's gate is therefore top-3 reach, not 25-slot coverage.
+
 **Confirmed on the hidden test, 2026-10-21.** `sub-1021-1` changed **only slots 21–25** and moved
 the leaderboard 0.237 → 0.236, so the entire tail is worth about **±0.002** and the sign of that one
 was negative. The board resolves it finely enough to see (one molecule moving from rank 21 to 22 is
@@ -86,6 +94,12 @@ Net leaderboard, flagging a fraction `f` of all molecules:
 | 0.39 | +0.010 | +0.036 | +0.063 |
 
 (at g3 = 0.30; halve g3 to 0.20 and every cell drops by roughly the amount shown for one step of π.)
+
+**What exp_037 also says in this track's favour.** Its verdict is `binding: reach` — the reach wall is
+**0.7811** of the RR budget, against 0.1074 that re-ranking can reach. 78% of the score sits on
+molecules no re-ordering can touch. For class 2 that is an argument about pools; for class 3,
+generation is the *only* reach instrument there is, because no database holds the answer by
+definition. The headline constraint in this project is the one thing this track addresses.
 
 **Two pre-registered gates fall out of this, and they are the whole plan:**
 - **Router gate: precision ≥ 0.70 on the flagged set at recall ≥ 0.30**, against the 0.39 base rate.
@@ -175,10 +189,39 @@ blocked on weight provenance and both expensive).
 | Stage | What | Hardware / cost | Elapsed | Gate (pre-registered) | Kill criterion |
 |---|---|---|---|---|---|
 | **0** | **Run `exp_020_v2` as written** (built, unrun, carries the enumerator repair — honest one-step reach under complete enumeration), **and audit exp_019's target preparation** (idea_097): if its decoder was trained or scored against stereo-bearing or arbitrary-tautomer SMILES, part of the 0.02 oracle recall is metric misalignment rather than capacity, and that must be known before anyone writes off a decoder. | Colab CPU High-RAM, ~30 min + a grep | 1 day | C3 proposal recall **≥ 0.15** at a tractable slate | <0.05 ⇒ edit-based enumeration is dead; skip to stage 3 |
-| **1** | **exp_038, the class-3 router** (idea_090), consuming PR #94's idea_091 (rank histogram) and idea_092 (cross-spectrum agreement) first — both free, and idea_092 is the confidence signal the router needs. Honest-pool CV where absence is ground truth. Plus the free LB probe: per-molecule lead order, no generation. | Colab CPU, ~1 h + 1 submission slot | 3 days | **π ≥ 0.70 at recall ≥ 0.30** vs base rate 0.39 | π < 0.55 ⇒ lead slots can never be handed over; the whole track caps at +0.009 and should be abandoned for C2 work |
+| **1** | **exp_038, the class-3 router** (idea_090) — **redesigned after exp_037, see §5b.** Labels come from the honest-pool construction (absent from train *and* COCONUT), not the exp_004 novelty strata. Blocked on exp_041 (idea_099), whose question 2 prints a `confounded` verdict by name. Plus the free LB probe: per-molecule lead order, no generation. | Colab CPU, ~1 h + 1 submission slot | 3 days | **π ≥ 0.70 at recall ≥ 0.30** vs base rate 0.39, *and* exp_041 not returning `confounded` | π < 0.55, or exp_041 `confounded` ⇒ lead slots can never be handed over; the track caps at the 1.9% tail and should be abandoned for C2 work |
 | **2** | **exp_039, virtual pool + existing ranker** (idea_098 + idea_069 at scale). One-step transformations over train ∪ COCONUT scaffolds, mass-indexed at ±5 ppm, deduped on the metric key; scored with `casmi26-ranker-b` unchanged. Honest holdout: structures removed from train pool *and* COCONUT. Also reports the generated-vs-train standardised score gap, and requires PR #88's idea_087 fingerprint fix first. | Colab CPU High-RAM for the index (1–3 h), T4 for scoring | 1 week | **g3 ≥ 0.20** MRR@3 on genuinely-absent structures | g3 < 0.10 ⇒ the ranker cannot score generated candidates; a new scorer is required, go to stage 3 |
 | **3** | **exp_040, competition-only forward model** (idea_095), trained on 2.5M train spectra, used first as a reranker over stage 2's candidates and then as a search objective. Only if stage 2 misses on *scoring* rather than on *reach*. | A100, ~2–3 weeks of build + runs | 3 weeks | beats the ranker by ≥ 0.03 g3 on the same candidates | — |
 | **4** | Deploy: `exp_028` v4 with a router-gated generated channel. Needs stage 1 **and** stage 2 passed. | Kaggle offline | 3 days | LB > 0.237 | — |
+
+### 5b. What exp_037 does to stage 1, and the distinction that saves it
+
+exp_037 found the **novelty cut is flat**: C1/C2/C3 `from_reach` 0.767 / 0.790 / 0.787. The **library
+cut is not**: hit rate runs `pluskal_ms2` 0.141 against `mona` 0.571, `riken`/`massbank` 0.532,
+`msdial` 0.519, `gnps` 0.303 — five-fold, on one pool and one ranker. Read literally that is close to
+fatal for this plan, because a router that cannot separate novelty cannot hand over lead slots, and
+without lead slots the track is capped at the 1.9% tail.
+
+**It is not fatal, and the reason is the distinction exp_031 and exp_032 already forced on this
+project.** The exp_004 novelty strata are strata of *train* structures, which COCONUT holds, so a
+"C3" row there is scaffold-novel **retrieval**, not de novo reach. **The CV contains no genuinely
+absent molecule at all.** So the flat novelty cut does not show that true class 3 is undetectable; it
+shows that the label this plan was going to train a router on **is not the thing the router needs to
+detect**. Two consequences, and the second is the load-bearing one:
+
+1. **Stage 1 cannot be validated on the exp_004 strata.** It has to take its labels from the
+   honest-pool construction — structures removed from train *and* COCONUT, with
+   `pool_cv.assert_honest` enforcing it — which is the construction stage 2 already uses. This is a
+   redesign of stage 1, not a tuning change, and it is the single most important thing exp_037 changed
+   here.
+2. **The confounding hazard is real and now has an instrument.** Even on honest labels, a router can
+   learn "this spectrum came from a poor library" and pass CV while failing a hidden test drawn from a
+   different mix. exp_041's question 2 is exactly this test and prints `confounded` by name, so stage 1
+   waits for it rather than guessing.
+
+Stated plainly: **exp_037 did not weaken the case for generation — it strengthened it (`binding:
+reach`, wall 0.7811) while invalidating the label stage 1 was going to use.** The gate is unchanged;
+what changed is what the gate is measured against.
 
 **Experiment IDs, corrected 2026-10-21.** This plan first named its stages exp_035/036/037; all three
 were already taken by other threads (exp_035 = Layer B window sweep, idea_077, PR #92; exp_036 =
@@ -224,8 +267,8 @@ unproven part and more data is not obviously the fix.
   for any `p3 > 0`.
 - `m2 = 0.196` is implied from the LB under those shares, not measured.
 - §2's tail table assumes flat or perfectly front-loaded ordering as two bounds; a real generator
-  sits between them. PR #94's idea_091 replaces the bounds with the measured histogram and should be
-  read before these numbers are quoted again. The tail's *total* value no longer rests on the
+  sits between them. **Superseded: exp_037 measured it** — rank 1 64.8%, ranks 1–2 85.2%, ranks 11–25 1.9%, so the
+  table's two columns are no longer the operative bound and the top-3 reading in §2 is. The tail's *total* value no longer rests on the
   assumption at all: `sub-1021-1` measured it at ±0.002 on the hidden test.
 - The honest-holdout construction for class 3 (remove a structure from train *and* COCONUT) is a
   *proxy*: a real class-3 molecule is absent from both because nobody has ever isolated it, whereas
