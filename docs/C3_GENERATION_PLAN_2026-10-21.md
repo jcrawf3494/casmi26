@@ -1,0 +1,209 @@
+# Class-3 generation: scouting report and costed plan
+
+Author: J · 2026-10-21 · Track owner: the C3 thread (the C2 ranking track — idea_082, idea_080,
+idea_077, idea_085 — stays with the analog-channel thread and is not touched here)
+
+Scope: class 3 is **absent from both PubChem and COCONUT** (host, 742274), so no database reaches
+it. Reported share 39% (DancingLumberjack, 742088 — unverified by us). Our m3 is exactly 0 and we
+have no machinery at all. Nothing here has been run; every number below is either arithmetic over
+numbers already in this repo, or a pre-registered bar.
+
+---
+
+## 1. What the metric actually pays, read off `src/casmi/metric.py`
+
+| Property | Consequence for generation |
+|---|---|
+| Match = exact `InChIKey14` after `RemoveStereochemistry` → tautomer canonicalize | **No partial credit.** A candidate one atom off scores the same as benzene. Fingerprint-space "closeness" is worth nothing at the metric. |
+| Stereochemistry is **stripped before** matching | We never have to get stereo right. For natural products this is a large search-space reduction that no experiment here has exploited — a polyol skeleton with 6 stereocentres is one key, not 64. Any enumerator must dedupe on the metric key, not on SMILES. |
+| Tautomers are canonicalized away | Enol/keto, lactam/lactim, and ionisation variants collapse. Same point: dedupe on the key. |
+| 25 ranked slots, `1/rank` | The slot a candidate occupies is worth as much as the candidate. See §2. |
+| >25 guesses raises `ParticipantVisibleError`; unparseable guesses merely burn a rank (verified against the v13 scorer) | A generated block is safe to append; it is **not** safe to interleave without evidence. |
+
+Conversion rate, from the recorded decomposition (`p` = 16/45/39, `m1` = 0.9306 from exp_002 v4,
+LB 0.237 from exp_028 path B ⇒ implied **m2 = 0.196**):
+
+> **+0.01 of m3 is worth +0.0039 of leaderboard. m3 = 0.10 is worth +0.039.**
+
+## 2. The binding constraint is slot allocation, not the generator
+
+This is the finding that should drive the plan, and it is pure arithmetic. If a generated list is
+appended to the **tail** of the existing 25 — the only placement that costs nothing — its ceiling is
+set by the slot, not by how good the generator is:
+
+| Placement | m3 per unit of generation recall (flat ordering) | with perfect ordering (answer always at generator-rank 1) |
+|---|---|---|
+| slots 4–25 | 0.090 | 0.250 |
+| slots 8–25 | 0.068 | 0.125 |
+| slots 11–25 | 0.059 | 0.091 |
+| slots 16–25 | 0.050 | 0.063 |
+| slots 21–25 | 0.044 | 0.048 |
+
+So a generator with **40% recall** confined to slots 11–25 with flat ordering yields m3 = 0.024, i.e.
+**+0.009 leaderboard.** Even perfect recall in slots 11–25 cannot reach m3 = 0.10.
+
+**Reconciling with PR #88, which reached the tail from the other side.** That thread's reading is
+"all 25 slots are provably wrong today for a class-3 molecule, so giving its tail to generated
+candidates costs ~0 — a far lower bar than exp_019 and exp_020 were judged against." The cost claim is
+right and worth keeping. The inference about the bar is not: cost ~0 and **value ≤ 0.059 per unit
+recall** are both true at once, so shipping a generator into the tail is safe and nearly worthless.
+The table above is what bounds it.
+
+**Consequence: the +0.039 J is aiming at is unreachable from the tail. Generated candidates have to
+take lead slots on the molecules we believe are class 3, which means a class-3 detector is a
+prerequisite, not a refinement.** That is also the direct answer to "focus on the scoring method":
+the scoring problem has two halves, and the half nobody here has built is *which molecules to score
+with the generator at all*.
+
+### 2b. What the detector has to be worth
+
+Giving a molecule's top-3 slots to the generator destroys its retrieval score. The average
+retrieval RR of a **non**-class-3 molecule is `(0.16×0.9306 + 0.45×0.196)/0.61` = **0.389**. So with
+router precision π and generator top-3 MRR `g3` on true class-3 molecules, the handover pays when
+`π·g3 > (1−π)·0.389`:
+
+| g3 (generator MRR@3 on true C3) | required router precision π | lift needed over the 0.39 base rate |
+|---|---|---|
+| 0.10 | 0.795 | 2.04× |
+| 0.15 | 0.721 | 1.85× |
+| 0.20 | 0.660 | 1.69× |
+| 0.30 | 0.564 | 1.45× |
+| 0.50 | 0.437 | 1.12× |
+
+Net leaderboard, flagging a fraction `f` of all molecules:
+
+| f | π = 0.6 | π = 0.7 | π = 0.8 |
+|---|---|---|---|
+| 0.10 | +0.003 | +0.009 | +0.016 |
+| 0.20 | +0.005 | +0.019 | +0.033 |
+| 0.39 | +0.010 | +0.036 | +0.063 |
+
+(at g3 = 0.30; halve g3 to 0.20 and every cell drops by roughly the amount shown for one step of π.)
+
+**Two pre-registered gates fall out of this, and they are the whole plan:**
+- **Router gate: precision ≥ 0.70 on the flagged set at recall ≥ 0.30**, against the 0.39 base rate.
+- **Generator gate: g3 ≥ 0.20**, MRR@3 on molecules that are genuinely absent from the pool.
+
+Below either, class-3 work cannot beat the 0.237 we already have, whatever is built.
+
+## 3. Why exp_019 and exp_020 failed — specifically, because a third attempt must not repeat them
+
+**exp_020 (one-edit graph proposals, 8/100 C3 before ranking) did not measure the mechanism; it
+measured a broken enumerator.** The audit reproduced it on a 31-atom analog with RDKit 2026.03.3:
+at `max_raw=256` the enumerator returned 264 atom-edit candidates and **zero** mass-compatible
+proposals, where complete enumeration returned 314 candidates and **28** mass-compatible ones. Early
+stopping fires *before* the bond-edit loop and *before* mass filtering, so the cap starved exactly
+the edits that can hit a target mass. Median proposals per query was 0. **8/100 is a floor on a
+defect, not an estimate of one-step reach.** `exp_020_analog-graph-edits_v2.ipynb` carries the repair
+and has never been run, so the cheapest evidence in this whole plan is already written.
+
+**exp_019 (fingerprint→SMILES decoder, empty for 300/300) failed at the decoder, not the
+conditioning.** Oracle proposal recall was 0.02 *with ground-truth fingerprints* — the decoder could
+not reconstruct a molecule from its own true fingerprint — and it saw ~30k structures at tier Better.
+That is a capacity/grammar failure. It says a learned decoder is the expensive, uncertain path and
+should not be first.
+
+## 4. Approaches we have not explored at all
+
+New idea IDs reserved in `ideas.md` as **093–097**. The metric-scouting thread opened PR #88 at the
+same time and took 087–090, so this plan's router is **their idea_090**, which both threads reached
+independently; the slot arithmetic in §2b is the bar it has to hit and is recorded against their row.
+Their `idea_087` (fingerprint the tautomer-canonical structure, not the stored SMILES) is a
+prerequisite for stage 2 here, not an independent cleanup: a generator has no reason to emit the
+tautomer the ranker learned, so the mismatch hits a generated candidate at least as hard as a pool
+one. Their `idea_089` (fill the tail for scaffold diversity) applies to whatever stage 2 produces.
+
+- **idea_093 — virtual library + the ranker we already own.** The reframing, and the reason this
+  track may be much cheaper than it looks: `casmi26-ranker-b` already scores (spectrum, structure)
+  pairs and reaches honest MRR-given-reach 0.398 (exp_031 v3). A generated structure is just a
+  structure. So **class 3 decomposes into reach × ranking exactly as class 2 does, and we already own
+  the ranking half.** Build the generated candidates *offline* into a mass-indexed virtual pool and
+  the existing fusion machinery ranks them with no new model. Risk, and it is measurable with the
+  cell exp_031 already has: the ranker scores external candidates −0.508 sd below train ones in the
+  same window, so a *generated* candidate may be discounted harder still.
+- **idea_090 — the class-3 router**, §2b. Tabular model over features every notebook already
+  computes: Layer A top similarity, ranker top score and top-1-minus-top-5 gap, ±ppm window density,
+  fraction of peaks a pool candidate explains. Trained and evaluated on the honest-pool CV, where
+  "absent from the pool" is ground truth (`casmi.pool_cv.assert_honest` already enforces the
+  invariant). **It has standalone value before any generator exists:** exp_028's three order probes
+  spanned 0.019–0.022 of leaderboard (0.237 / 0.218 / 0.215) on a *global* order, so a per-molecule
+  Layer-A-first vs ranker-first choice is a cheap LB probe that validates the router against the
+  hidden test with no generation at all.
+- **idea_094 — peak → substructure labelling, then formula-constrained reassembly.** Learn which
+  substructure each fragment subformula implies (supervised, 2.5M train spectra with known
+  structures — competition data only), then assemble the labelled substructures into a whole molecule
+  satisfying the precursor formula. A different generation paradigm from both a decoder and an edit
+  enumerator, and spectrum-driven, so unlike idea_069 it can reach a skeleton no pool neighbour has.
+- **idea_095 — a forward model as a *search objective*, not a reranker.** idea_072 proposes
+  simulating generated candidates to rerank them. The unexplored version is to make the simulator the
+  objective and run discrete search (annealing / genetic operators on the molecular graph) against the
+  observed spectrum under a fixed formula. This is the bold option. It is also the only one that pays
+  even if class 3 fails, because the same simulator reranks class-2 slates.
+- **idea_096 — transductive use of the test set.** The test is ~400 natural-product molecules,
+  probably from a handful of organisms, so **test molecules are biosynthetic relatives of each
+  other.** If two test molecules differ by exactly 162.0528 Da (hexose) or 14.0157 (CH2), each is a
+  structural hypothesis for the other, and a class-1 or class-2 molecule we solve becomes a seed for
+  a class-3 neighbour. Uses only the test *input*, no labels, costs nothing, and nothing in the
+  ledger does it.
+- **Stereo/tautomer collapse** (§1) is not a separate idea but a correction to apply everywhere: any
+  enumerator must dedupe on the metric key, and exp_020-style enumerators that spend their cap on
+  stereoisomers are wasting it.
+
+Already in the ledger and still live: idea_069 (biosynthetic-neighbourhood generation at scale with a
+mass index — the correct version of exp_020), idea_070 (localise the mass shift from the spectrum,
+which turns "which analog" into "which position"), idea_071 (retrain the decoder on COCONUT
+structures), idea_072 (forward-model reranking), idea_011 / idea_030 (DiffMS, test-time LM — both
+blocked on weight provenance and both expensive).
+
+## 5. Costed plan
+
+| Stage | What | Hardware / cost | Elapsed | Gate (pre-registered) | Kill criterion |
+|---|---|---|---|---|---|
+| **0** | **Run `exp_020_v2` as written** (built, unrun, carries the enumerator repair — honest one-step reach under complete enumeration), **and audit exp_019's target preparation** (idea_097): if its decoder was trained or scored against stereo-bearing or arbitrary-tautomer SMILES, part of the 0.02 oracle recall is metric misalignment rather than capacity, and that must be known before anyone writes off a decoder. | Colab CPU High-RAM, ~30 min + a grep | 1 day | C3 proposal recall **≥ 0.15** at a tractable slate | <0.05 ⇒ edit-based enumeration is dead; skip to stage 3 |
+| **1** | **exp_035, the class-3 router** (idea_090). Features already computed; honest-pool CV where absence is ground truth. Plus the free LB probe: per-molecule lead order, no generation. | Colab CPU, ~1 h + 1 submission slot | 3 days | **π ≥ 0.70 at recall ≥ 0.30** vs base rate 0.39 | π < 0.55 ⇒ lead slots can never be handed over; the whole track caps at +0.009 and should be abandoned for C2 work |
+| **2** | **exp_036, virtual pool + existing ranker** (idea_093 + idea_069 at scale). One-step transformations over train ∪ COCONUT scaffolds, mass-indexed at ±5 ppm, deduped on the metric key; scored with `casmi26-ranker-b` unchanged. Honest holdout: structures removed from train pool *and* COCONUT. Also reports the generated-vs-train standardised score gap, and requires PR #88's idea_087 fingerprint fix first. | Colab CPU High-RAM for the index (1–3 h), T4 for scoring | 1 week | **g3 ≥ 0.20** MRR@3 on genuinely-absent structures | g3 < 0.10 ⇒ the ranker cannot score generated candidates; a new scorer is required, go to stage 3 |
+| **3** | **exp_037, competition-only forward model** (idea_095), trained on 2.5M train spectra, used first as a reranker over stage 2's candidates and then as a search objective. Only if stage 2 misses on *scoring* rather than on *reach*. | A100, ~2–3 weeks of build + runs | 3 weeks | beats the ranker by ≥ 0.03 g3 on the same candidates | — |
+| **4** | Deploy: `exp_028` v4 with a router-gated generated channel. Needs stage 1 **and** stage 2 passed. | Kaggle offline | 3 days | LB > 0.237 | — |
+
+Parked unless something above fails and time allows: idea_094 (peak→substructure, ~2 weeks, high
+variance), idea_096 (transductive seeds, ~2 days, bolt-on to stage 2's seed set), idea_071 (decoder
+retrain — exp_019's oracle recall of 0.02 says fix the decoder before scaling its data).
+
+Against the 8 weeks to 14 December: stages 0–2 land inside three weeks, leaving one submission-bearing
+deployment and slack. Stage 3 fits only if stage 2 fails for the specific reason stage 3 addresses.
+
+## 6. Recommendation
+
+**Run stage 0 and stage 1 first, and do not write a generator until stage 1 reports.** Reasons:
+
+1. §2 is arithmetic, not opinion: without a router, *any* generator is capped near +0.009, which is
+   less than the C2 track's cheapest open item. A generator built before the router could be
+   excellent and still worth nothing.
+2. Stage 1 is the cheapest decisive measurement in the plan (CPU hours, features we already compute)
+   and it has a leaderboard probe that costs one slot and needs no generation.
+3. Stage 0 costs half a day and retires the "exp_020 says generation gets 8%" number, which is a
+   floor on a defect the audit reproduced, not a measurement.
+4. Stage 2 reuses trained weights instead of training anything, so the expensive part of the track is
+   deferred until two cheap gates have passed.
+
+What would make me change this: if stage 1 returns π well above 0.80, the handover pays at
+`g3` as low as 0.10 and it becomes worth running stage 2 and stage 3 in parallel rather than in
+sequence.
+
+**Not recommended now:** a graph-diffusion or SMILES-LM generator (idea_011 / idea_030) as the first
+move. Both are weeks of work for an unmeasured gate, both sit behind weight-provenance questions, and
+exp_019 says our own decoder could not invert a *ground-truth* fingerprint, so capacity is the
+unproven part and more data is not obviously the fix.
+
+## 7. What is assumed, and what would break this
+
+- The 16/45/39 shares are a forum figure we have never verified. Every number in §1 and §2 scales
+  with `p3`; the *ordering* of the plan does not, because the router-before-generator argument holds
+  for any `p3 > 0`.
+- `m2 = 0.196` is implied from the LB under those shares, not measured.
+- §2's tail table assumes flat or perfectly front-loaded ordering as two bounds; a real generator
+  sits between them.
+- The honest-holdout construction for class 3 (remove a structure from train *and* COCONUT) is a
+  *proxy*: a real class-3 molecule is absent from both because nobody has ever isolated it, whereas
+  ours is absent because we deleted it. It is the best proxy available and it is the same construction
+  exp_029/031/032 already use, but it probably flatters reach.

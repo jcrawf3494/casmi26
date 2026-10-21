@@ -318,18 +318,58 @@ def load_dataset(folder, device='cpu'):
     return models, pool, meta
 
 
-def selection_queries(groups, novelty, cfg, rng):
-    """Held-out molecules used to pick the checkpoint: up to `select_per_class` per class."""
+def selection_queries(groups, novelty, cfg, rng, libraries=None):
+    """Held-out molecules used to pick the checkpoint: up to `select_per_class` per class.
+
+    With `cfg['library_floor']` and `libraries` (idea_082), each class first takes up to
+    `library_floor` molecules from every library named in `cfg['headline_libraries']`, and the
+    remainder of the class budget is drawn at random from what is left, exactly as before.
+
+    Why the floor exists: sampling uniformly within a class lets the mix follow train's library
+    sizes, and train is not the test. exp_032 v2's 900 queries came out 467 `pluskal_ms2` and 433
+    `gnps` against 5 `enveda-np-examples` — the only library matching the test's instrument and
+    chemistry — so every bar set on that mix is set on chemistry the hidden test does not contain.
+    That is the same pessimism that made exp_030 forecast 0.19 against a 0.237 leaderboard.
+
+    Without `library_floor` the behaviour, and the rng draw sequence, are exactly what they were,
+    so an existing split still reproduces bit for bit.
+    """
     by_class = {}
     for key in sorted(groups):
         by_class.setdefault(novelty.get(key, 'C?'), []).append(key)
+    floor = int(cfg.get('library_floor') or 0)
+    headline = list(cfg.get('headline_libraries') or ())
     chosen = []
     for cls in sorted(by_class):
         keys = by_class[cls]
-        if len(keys) > cfg['select_per_class']:
-            keys = sorted(rng.choice(keys, cfg['select_per_class'], replace=False).tolist())
+        budget = cfg['select_per_class']
+        if floor and headline and libraries is not None:
+            taken = []
+            for lib in headline:                      # sorted by the caller's priority, not by name
+                pool = [k for k in keys if lib in (libraries.get(k) or ()) and k not in set(taken)]
+                if len(pool) > floor:
+                    pool = sorted(rng.choice(pool, floor, replace=False).tolist())
+                taken += pool
+                if len(taken) >= budget:
+                    break
+            taken = taken[:budget]
+            rest = [k for k in keys if k not in set(taken)]
+            if len(rest) > budget - len(taken):
+                rest = sorted(rng.choice(rest, budget - len(taken), replace=False).tolist())
+            keys = sorted(set(taken) | set(rest))
+        elif len(keys) > budget:
+            keys = sorted(rng.choice(keys, budget, replace=False).tolist())
         chosen += [(k, cls) for k in keys]
     return chosen
+
+
+def library_mix(queries, libraries):
+    """How many chosen molecules each library contributed — print it beside any bar."""
+    counts = {}
+    for key, _ in queries:
+        for lib in (libraries.get(key) or ('(none)',)):
+            counts[lib] = counts.get(lib, 0) + 1
+    return dict(sorted(counts.items(), key=lambda kv: (-kv[1], kv[0])))
 
 
 def evaluate(models, queries, groups, pool, cfg, device='cpu'):
