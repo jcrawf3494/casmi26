@@ -93,3 +93,21 @@ def test_runtime_projection_scales_by_spectra_not_molecules():
     assert out['seconds_per_query'] == pytest.approx(4.0)
     assert out['projected_hours'] == pytest.approx(4.0 * 375 / 3600)
     assert ap.runtime_projection(10.0, 0)['projected_hours'] is None
+
+
+def test_deployment_library_keeps_every_structure_and_drops_empty_spectra():
+    train = pd.DataFrame({'ckey': ['A', 'A', 'B', 'C'],
+                          'normalized_smiles': ['CCO', 'CCO', 'CCN', 'CCC'],
+                          'molecular_formula': ['C2H6O', 'C2H6O', 'C2H7N', 'C3H8'],
+                          'precursor_mz': [47.049, 47.049, 46.065, 45.070],
+                          'adduct': ['[M+H]+'] * 4,
+                          'instrument_type': ['QTOF', 'timsTOF', 'timsTOF', 'timsTOF'],
+                          'num_peaks': [3, 2, 2, 0],
+                          'ms2_mzs': [[29.0, 31.0, 45.0], [29.0, 31.0], [30.0, 44.0], []],
+                          'ms2_normalized_intensities': [[1.0, .5, .2], [1.0, .5], [1.0, .3], []]})
+    cfg = dict(instrument='timsTOF', adduct_shifts={'[M+H]+': (1.007276, 1)}, fp_bits=256,
+               fp_radius=2, screen_peaks=8, screen_bin_da=0.5, max_fragment_mz=100.)
+    lib = ap.deployment_library(train, cfg)
+    assert lib['reps'].ckey.tolist() == ['A', 'B']           # C has no peaks; nothing held out
+    assert lib['reps'].instrument_type.tolist() == ['timsTOF', 'timsTOF']
+    assert lib['index'].shape[0] == 2 and len(lib['rep_fp']) == 2 and lib['n_formula'] == 2

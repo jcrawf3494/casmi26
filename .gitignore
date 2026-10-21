@@ -24,3 +24,4 @@ ckpts/
 # (experiments/ and executed_experiments/ themselves are not ignored,
 #  so their text files commit normally; the *.parquet/ckpt rules still
 #  block any heavy files that land in them)
+src/casmi.egg-info/
