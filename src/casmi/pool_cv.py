@@ -148,7 +148,7 @@ def rank_holdout(models, groups, keys, pool, cfg, device='cpu', progress=lambda 
     """Ranked predictions and the true answer for each held-out molecule."""
     predictions, answers, windows = {}, {}, {}
     for key in progress(list(keys)):
-        rows = [r for _, r in groups[key].head(cfg['spectra_eval']).iterrows()]
+        rows = [r for _, r in rp.eval_spectra(groups[key], cfg).iterrows()]
         predictions[key], windows[key] = rp.rank_molecule(models, rows, pool, cfg, device)
         answers[key] = str(min(groups[key].normalized_smiles))
     return predictions, answers, windows
