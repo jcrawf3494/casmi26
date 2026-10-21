@@ -165,8 +165,14 @@ def embed(models, rows, mass, cfg, device='cpu'):
     return single, merged
 
 
-def rank_molecule_ids(models, rows, pool, cfg, device='cpu', n=25):
-    """Pool row indices in ranked order (window by score, then nearest-mass filler) and the window size."""
+def rank_molecule_ids(models, rows, pool, cfg, device='cpu', n=25, embedding=None):
+    """Pool row indices in ranked order (window by score, then nearest-mass filler) and the window size.
+
+    `embedding` is the `(single, merged)` pair `embed` would produce. It depends on the spectra and
+    the query mass but not on `candidate_ppm`, so a caller sweeping the window (exp_035) passes it
+    in once instead of paying for the same forward pass per setting. Left out, it is computed here
+    and the behaviour is exactly as before.
+    """
     masses = [query_mass(r, cfg) for r in rows]
     masses = [m for m in masses if np.isfinite(m)]
     if not masses:
@@ -175,7 +181,7 @@ def rank_molecule_ids(models, rows, pool, cfg, device='cpu', n=25):
     ids = pool.window(mass, cfg['candidate_ppm'])
     ordered = []
     if len(ids):
-        single, merged = embed(models, rows, mass, cfg, device)
+        single, merged = embedding if embedding is not None else embed(models, rows, mass, cfg, device)
         scores = fr.two_view_scores(single, merged, pool.fps(ids))
         ordered = [int(i) for i, _ in sorted(zip(ids.tolist(), scores),
                                              key=lambda t: (-float(t[1]), pool.keys[t[0]]))]
@@ -184,9 +190,9 @@ def rank_molecule_ids(models, rows, pool, cfg, device='cpu', n=25):
     return ordered, int(len(ids))
 
 
-def rank_molecule(models, rows, pool, cfg, device='cpu', n=25):
+def rank_molecule(models, rows, pool, cfg, device='cpu', n=25, embedding=None):
     """Ranked SMILES (up to `n`, deduped by metric key) and the window size for one molecule."""
-    ordered, window = rank_molecule_ids(models, rows, pool, cfg, device, n)
+    ordered, window = rank_molecule_ids(models, rows, pool, cfg, device, n, embedding)
     return dedupe_candidates([pool.smiles[i] for i in ordered], max_n=n), window
 
 
