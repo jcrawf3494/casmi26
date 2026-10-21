@@ -42,6 +42,13 @@ set by the slot, not by how good the generator is:
 So a generator with **40% recall** confined to slots 11–25 with flat ordering yields m3 = 0.024, i.e.
 **+0.009 leaderboard.** Even perfect recall in slots 11–25 cannot reach m3 = 0.10.
 
+**Confirmed on the hidden test, 2026-10-21.** `sub-1021-1` changed **only slots 21–25** and moved
+the leaderboard 0.237 → 0.236, so the entire tail is worth about **±0.002** and the sign of that one
+was negative. The board resolves it finely enough to see (one molecule moving from rank 21 to 22 is
+0.0022), so this is a measurement, not noise swamping a real effect. The table above predicted slots
+21–25 at m3 ≤ 0.044 per unit recall; the leaderboard now says the same thing directly. **§2 is no
+longer only arithmetic — tail placement is measured to be nearly worthless on the real test set.**
+
 **Reconciling with PR #88, which reached the tail from the other side.** That thread's reading is
 "all 25 slots are provably wrong today for a class-3 molecule, so giving its tail to generated
 candidates costs ~0 — a far lower bar than exp_019 and exp_020 were judged against." The cost claim is
@@ -113,7 +120,7 @@ prerequisite for stage 2 here, not an independent cleanup: a generator has no re
 tautomer the ranker learned, so the mismatch hits a generated candidate at least as hard as a pool
 one. Their `idea_089` (fill the tail for scaffold diversity) applies to whatever stage 2 produces.
 
-- **idea_093 — virtual library + the ranker we already own.** The reframing, and the reason this
+- **idea_098 — virtual library + the ranker we already own.** The reframing, and the reason this
   track may be much cheaper than it looks: `casmi26-ranker-b` already scores (spectrum, structure)
   pairs and reaches honest MRR-given-reach 0.398 (exp_031 v3). A generated structure is just a
   structure. So **class 3 decomposes into reach × ranking exactly as class 2 does, and we already own
@@ -121,6 +128,14 @@ one. Their `idea_089` (fill the tail for scaffold diversity) applies to whatever
   the existing fusion machinery ranks them with no new model. Risk, and it is measurable with the
   cell exp_031 already has: the ranker scores external candidates −0.508 sd below train ones in the
   same window, so a *generated* candidate may be discounted harder still.
+- **Two free diagnostics now sit in front of this plan (PR #94's idea_091 and idea_092), and both
+  should run before stage 1 is interpreted.** `idea_091` prints the rank histogram of our hits, which
+  **replaces §2's flat-vs-perfect ordering bounds with the measured distribution** — the single
+  cheapest way to tighten every number in this document, and it needs no compute because exp_031 v3
+  and exp_032 v2 already saved per-molecule reciprocal ranks. `idea_092` (cross-spectrum agreement) is
+  the confidence signal the router is missing: exp_028's gate routed 400/400 molecules identically, so
+  the project has no working confidence signal at all, and a router built without one is unlikely to
+  clear the π ≥ 0.70 gate. **Stage 1 should consume both rather than rediscover them.**
 - **idea_090 — the class-3 router**, §2b. Tabular model over features every notebook already
   computes: Layer A top similarity, ranker top score and top-1-minus-top-5 gap, ±ppm window density,
   fraction of peaks a pool candidate explains. Trained and evaluated on the honest-pool CV, where
@@ -160,10 +175,17 @@ blocked on weight provenance and both expensive).
 | Stage | What | Hardware / cost | Elapsed | Gate (pre-registered) | Kill criterion |
 |---|---|---|---|---|---|
 | **0** | **Run `exp_020_v2` as written** (built, unrun, carries the enumerator repair — honest one-step reach under complete enumeration), **and audit exp_019's target preparation** (idea_097): if its decoder was trained or scored against stereo-bearing or arbitrary-tautomer SMILES, part of the 0.02 oracle recall is metric misalignment rather than capacity, and that must be known before anyone writes off a decoder. | Colab CPU High-RAM, ~30 min + a grep | 1 day | C3 proposal recall **≥ 0.15** at a tractable slate | <0.05 ⇒ edit-based enumeration is dead; skip to stage 3 |
-| **1** | **exp_035, the class-3 router** (idea_090). Features already computed; honest-pool CV where absence is ground truth. Plus the free LB probe: per-molecule lead order, no generation. | Colab CPU, ~1 h + 1 submission slot | 3 days | **π ≥ 0.70 at recall ≥ 0.30** vs base rate 0.39 | π < 0.55 ⇒ lead slots can never be handed over; the whole track caps at +0.009 and should be abandoned for C2 work |
-| **2** | **exp_036, virtual pool + existing ranker** (idea_093 + idea_069 at scale). One-step transformations over train ∪ COCONUT scaffolds, mass-indexed at ±5 ppm, deduped on the metric key; scored with `casmi26-ranker-b` unchanged. Honest holdout: structures removed from train pool *and* COCONUT. Also reports the generated-vs-train standardised score gap, and requires PR #88's idea_087 fingerprint fix first. | Colab CPU High-RAM for the index (1–3 h), T4 for scoring | 1 week | **g3 ≥ 0.20** MRR@3 on genuinely-absent structures | g3 < 0.10 ⇒ the ranker cannot score generated candidates; a new scorer is required, go to stage 3 |
-| **3** | **exp_037, competition-only forward model** (idea_095), trained on 2.5M train spectra, used first as a reranker over stage 2's candidates and then as a search objective. Only if stage 2 misses on *scoring* rather than on *reach*. | A100, ~2–3 weeks of build + runs | 3 weeks | beats the ranker by ≥ 0.03 g3 on the same candidates | — |
+| **1** | **exp_038, the class-3 router** (idea_090), consuming PR #94's idea_091 (rank histogram) and idea_092 (cross-spectrum agreement) first — both free, and idea_092 is the confidence signal the router needs. Honest-pool CV where absence is ground truth. Plus the free LB probe: per-molecule lead order, no generation. | Colab CPU, ~1 h + 1 submission slot | 3 days | **π ≥ 0.70 at recall ≥ 0.30** vs base rate 0.39 | π < 0.55 ⇒ lead slots can never be handed over; the whole track caps at +0.009 and should be abandoned for C2 work |
+| **2** | **exp_039, virtual pool + existing ranker** (idea_098 + idea_069 at scale). One-step transformations over train ∪ COCONUT scaffolds, mass-indexed at ±5 ppm, deduped on the metric key; scored with `casmi26-ranker-b` unchanged. Honest holdout: structures removed from train pool *and* COCONUT. Also reports the generated-vs-train standardised score gap, and requires PR #88's idea_087 fingerprint fix first. | Colab CPU High-RAM for the index (1–3 h), T4 for scoring | 1 week | **g3 ≥ 0.20** MRR@3 on genuinely-absent structures | g3 < 0.10 ⇒ the ranker cannot score generated candidates; a new scorer is required, go to stage 3 |
+| **3** | **exp_040, competition-only forward model** (idea_095), trained on 2.5M train spectra, used first as a reranker over stage 2's candidates and then as a search objective. Only if stage 2 misses on *scoring* rather than on *reach*. | A100, ~2–3 weeks of build + runs | 3 weeks | beats the ranker by ≥ 0.03 g3 on the same candidates | — |
 | **4** | Deploy: `exp_028` v4 with a router-gated generated channel. Needs stage 1 **and** stage 2 passed. | Kaggle offline | 3 days | LB > 0.237 | — |
+
+**Experiment IDs, corrected 2026-10-21.** This plan first named its stages exp_035/036/037; all three
+were already taken by other threads (exp_035 = Layer B window sweep, idea_077, PR #92; exp_036 =
+source prior at inference, idea_085, PR #93; exp_037 = rank histogram, idea_091, merged on main). The
+stages here are **exp_038, exp_039, exp_040**. Same lesson as the ledger IDs: with several threads
+working one repo, an ID is free only when `origin/main` *and* the open PRs both say so, checked
+immediately before the push.
 
 Parked unless something above fails and time allows: idea_094 (peak→substructure, ~2 weeks, high
 variance), idea_096 (transductive seeds, ~2 days, bolt-on to stage 2's seed set), idea_071 (decoder
@@ -202,7 +224,9 @@ unproven part and more data is not obviously the fix.
   for any `p3 > 0`.
 - `m2 = 0.196` is implied from the LB under those shares, not measured.
 - §2's tail table assumes flat or perfectly front-loaded ordering as two bounds; a real generator
-  sits between them.
+  sits between them. PR #94's idea_091 replaces the bounds with the measured histogram and should be
+  read before these numbers are quoted again. The tail's *total* value no longer rests on the
+  assumption at all: `sub-1021-1` measured it at ±0.002 on the hidden test.
 - The honest-holdout construction for class 3 (remove a structure from train *and* COCONUT) is a
   *proxy*: a real class-3 molecule is absent from both because nobody has ever isolated it, whereas
   ours is absent because we deleted it. It is the best proxy available and it is the same construction
