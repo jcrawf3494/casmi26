@@ -189,12 +189,12 @@ blocked on weight provenance and both expensive).
 | Stage | What | Hardware / cost | Elapsed | Gate (pre-registered) | Kill criterion |
 |---|---|---|---|---|---|
 | **0** | **Run `exp_020_v2` as written** (built, unrun, carries the enumerator repair — honest one-step reach under complete enumeration), **and audit exp_019's target preparation** (idea_097): if its decoder was trained or scored against stereo-bearing or arbitrary-tautomer SMILES, part of the 0.02 oracle recall is metric misalignment rather than capacity, and that must be known before anyone writes off a decoder. | Colab CPU High-RAM, ~30 min + a grep | 1 day | C3 proposal recall **≥ 0.15** at a tractable slate | <0.05 ⇒ edit-based enumeration is dead; skip to stage 3 |
-| **1** | **exp_038, the class-3 router** (idea_090) — **redesigned after exp_037, see §5b.** Labels come from the honest-pool construction (absent from train *and* COCONUT), not the exp_004 novelty strata. Blocked on exp_041 (idea_099), whose question 2 prints a `confounded` verdict by name. Plus the free LB probe: per-molecule lead order, no generation. | Colab CPU, ~1 h + 1 submission slot | 3 days | **π ≥ 0.70 at recall ≥ 0.30** vs base rate 0.39, *and* exp_041 not returning `confounded` | π < 0.55, or exp_041 `confounded` ⇒ lead slots can never be handed over; the track caps at the 1.9% tail and should be abandoned for C2 work |
+| **1** | **exp_038, the class-3 router** (idea_090) — **BLOCKED on a decision, see §5b.** exp_041 showed both candidate labels (exp_004 strata and #100's honest-pool holdout) are novelty-blind, so the gate is not currently measurable. Needs either a harness where the label does something, or `enveda-180` with the drug-like domain caveat. The free LB probe (per-molecule lead order, no generation) is unaffected and can still run. | TBD — no longer the 1 h as priced | — | **π ≥ 0.70 at recall ≥ 0.30** on a label that is not novelty-blind | no such label obtainable ⇒ lead slots cannot be handed over, the track caps at the 1.9% tail, and the effort belongs on the C2 pool |
 | **2** | **exp_039, virtual pool + existing ranker** (idea_098 + idea_069 at scale). One-step transformations over train ∪ COCONUT scaffolds, mass-indexed at ±5 ppm, deduped on the metric key; scored with `casmi26-ranker-b` unchanged. Honest holdout: structures removed from train pool *and* COCONUT. Also reports the generated-vs-train standardised score gap, and requires PR #88's idea_087 fingerprint fix first. | Colab CPU High-RAM for the index (1–3 h), T4 for scoring | 1 week | **g3 ≥ 0.20** MRR@3 on genuinely-absent structures | g3 < 0.10 ⇒ the ranker cannot score generated candidates; a new scorer is required, go to stage 3 |
 | **3** | **exp_040, competition-only forward model** (idea_095), trained on 2.5M train spectra, used first as a reranker over stage 2's candidates and then as a search objective. Only if stage 2 misses on *scoring* rather than on *reach*. | A100, ~2–3 weeks of build + runs | 3 weeks | beats the ranker by ≥ 0.03 g3 on the same candidates | — |
 | **4** | Deploy: `exp_028` v4 with a router-gated generated channel. Needs stage 1 **and** stage 2 passed. | Kaggle offline | 3 days | LB > 0.237 | — |
 
-### 5b. What exp_037 does to stage 1, and the distinction that saves it
+### 5b. What exp_037 and exp_041 do to stage 1 — the label problem
 
 exp_037 found the **novelty cut is flat**: C1/C2/C3 `from_reach` 0.767 / 0.790 / 0.787. The **library
 cut is not**: hit rate runs `pluskal_ms2` 0.141 against `mona` 0.571, `riken`/`massbank` 0.532,
@@ -202,8 +202,23 @@ cut is not**: hit rate runs `pluskal_ms2` 0.141 against `mona` 0.571, `riken`/`m
 fatal for this plan, because a router that cannot separate novelty cannot hand over lead slots, and
 without lead slots the track is capped at the 1.9% tail.
 
-**It is not fatal, and the reason is the distinction exp_031 and exp_032 already forced on this
-project.** The exp_004 novelty strata are strata of *train* structures, which COCONUT holds, so a
+**Corrected 2026-10-22 by exp_041 (#101), including a correction to the fix this plan shipped in
+#100.** My reading below — that the exp_004 strata are strata of *train* structures — reached the
+right conclusion by the weaker route. exp_041's audit gives the decisive mechanism: **the word
+`novelty` does not appear in `pool_cv.py` or `analog_pool.py` at all.** `restrict_pool` and
+`honest_frame` remove **every** held-out structure identically, whatever its exp_004 label, so the
+label has no operational effect on the pool, the window or the scoring. exp_037's flat cut was
+therefore "close to a tautology rather than a result", and the residual +0.061 gap is a sampling
+difference between three arbitrary subsets of fold 4. exp_041 is explicit for this track: *"Do not
+size a router on it."* It also confirms `confounded` is **false**, so the hazard §5b was built around
+did not materialise — that specific worry is retired.
+
+**And the fix in #100 does not survive the same audit.** #100 relabelled stage 1 onto the honest-pool
+construction. But the honest pool makes a held-out structure unreachable *by uniform deletion* — the
+very property exp_041 shows carries no novelty signal. Swapping exp_004 labels for honest-pool labels
+swaps one novelty-blind label for another. **Stage 1 as currently written cannot be validated.**
+
+**The original reading, kept because it is still true and still the weaker of the two:** The exp_004 novelty strata are strata of *train* structures, which COCONUT holds, so a
 "C3" row there is scaffold-novel **retrieval**, not de novo reach. **The CV contains no genuinely
 absent molecule at all.** So the flat novelty cut does not show that true class 3 is undetectable; it
 shows that the label this plan was going to train a router on **is not the thing the router needs to
@@ -218,6 +233,40 @@ detect**. Two consequences, and the second is the load-bearing one:
    learn "this spectrum came from a poor library" and pass CV while failing a hidden test drawn from a
    different mix. exp_041's question 2 is exactly this test and prints `confounded` by name, so stage 1
    waits for it rather than guessing.
+
+#### The label problem, stated plainly
+
+A class-3 router needs a population of molecules that are **genuinely absent from the pool**. We have
+three candidates and none is adequate as things stand:
+
+| Candidate label | Why it fails |
+|---|---|
+| exp_004 novelty strata | Novelty-blind harness: the label has no operational effect (exp_041). Two experiments have now reported a novelty cut that could not have shown anything. |
+| Honest-pool holdout (#100's fix) | Unreachable by *uniform deletion*, applied identically regardless of label — novelty-blind in the same way. |
+| `enveda-180` (0/15 reachable, exp_041) | Genuinely unreachable **by nature** rather than by our deletion, so the only real candidate — but it is **drug-like**, and the hidden class 3 is NP-like. A router validated there may not transfer, which is the idea_082 domain-shift problem in a new place. |
+
+So the honest position is that **the π ≥ 0.70 gate may not be measurable with anything in hand**, and
+by §2's arithmetic a track without lead slots caps at the 1.9% tail. Three ways forward, in the order
+I would take them:
+
+1. **Build a harness where the label does something** — exp_041's own recommendation, and the only
+   option that produces a clean number. Costs more than the 1 h stage 1 was priced at.
+2. **Use `enveda-180` with per-library validation and the domain caveat recorded**, treating a pass as
+   suggestive rather than decisive. Cheap, and honest if labelled as such.
+3. **Drop the lead-slot handover**, accept the tail cap, and redirect the track's remaining effort to
+   the C2 pool work that exp_041's POOL verdict favours.
+
+This is a decision for J, not one I should take by picking a stage design.
+
+#### One thing that moved the track's way
+
+exp_041's verdict is **POOL**: coverage spans **4.61×** across libraries (`pluskal_ms2` 0.176 to
+`mona` 0.810) while ranking-given-reach spans only **1.32×** (0.667 to 0.879). That names the cause of
+exp_037's 0.781 reach wall — it is a reach problem, not a ranking one — and reach for class 3 is what
+generation is for. exp_041 also notes that **every reach bar in this project is pessimistic**, because
+the NP-like libraries are the well-covered ones and our query mixes are dominated by the poorly
+covered ones. Stage 2's `g3 ≥ 0.20` would therefore be measured against a harness that understates
+test reach, in the same direction as exp_030's 0.19 forecast against a 0.237 board.
 
 Stated plainly: **exp_037 did not weaken the case for generation — it strengthened it (`binding:
 reach`, wall 0.7811) while invalidating the label stage 1 was going to use.** The gate is unchanged;
