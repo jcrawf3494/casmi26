@@ -29,6 +29,21 @@ Measured numbers, printed by the exp_031 v3 run (`executed_experiments/exp_031/r
 
 **900 of 9,383 eligible = 9.6%.** The other 8,483 are available, labelled, and unused.
 
+**Only the last step has no scientific reason.** The held-out fold is a holdout. The report half
+is exp_027's checkpoint selection, and scoring on the other half would be leakage. The
+`enveda-180` exclusion is a deliberate chemistry choice. `select_per_class: 300` is none of those
+— it is a runtime budget, and `best_overrides` already sets it to `10**9` at `tier='Best'`.
+(Observation from the CV-coverage thread's audit.)
+
+**And how the cap is lifted matters.** Raising `select_per_class` keeps the current 900 **inside**
+the new set molecule for molecule — `selection_queries` samples only when a class has more keys
+than the budget, so a budget above the class size returns every key — and every head-to-head
+against an existing run stays comparable. `library_floor` (idea_082) does not have that property:
+it draws from the rng to fill each library's floor, so it returns a different set and would force
+re-running exp_031 v3 and exp_032 v2 just to compare against them. Verified both ways against
+`ranker_prod.selection_queries`. **So fix the count by raising the cap, and fix the mix by
+weighting at read time (`pool_cv.library_mrr` already does this), not by re-drawing.**
+
 ## 3. What the C1/C2/C3 labels actually are
 
 They are **not** the competition's novelty classes. They are exp_004's synthetic strata over train
@@ -44,8 +59,27 @@ the competition's class 3 (absent from both PubChem and COCONUT, confirmed by th
 `exp_031`/`exp_032` notebooks carried a header line claiming C3 was zero by construction; that was
 wrong and was corrected at v3/v4.
 
-The 300-per-class cap also **equalises** the three classes, which is not their natural ratio. That
-matters less than it sounds: exp_037 found the reach wall flat across them (0.767 / 0.790 / 0.787).
+### The strata distort the sample and buy nothing for it
+
+Two problems, and together they mean a novelty cut over this harness measures nothing.
+
+**The 300-per-class cap forces 33/33/33 onto a population exp_004 built as 75/15/10**
+(`c2_fraction=0.15`, `c3_fraction=0.10`; exp_004's own run reports the C3 holdout at 27,423
+structures, 10.0% of 274,186). So **C3 is oversampled about 3.3× and C2 about 2.2×** in every bar
+set on the 900. A further wrinkle from the same cell: 13,874 keys (5%) are acyclic and therefore
+never C3-eligible, so the C3 stratum is ring-containing structures only.
+
+**And the label has no operational effect.** The word `novelty` appears in neither `pool_cv.py`
+nor `analog_pool.py`: `restrict_pool` and `honest_frame` strip **every** held-out structure from
+the train side and keep it only where COCONUT independently holds it, identically whatever its
+class. A C1 query and a C3 query are treated the same way by the pool, the window and the scorer.
+
+So there is no mechanism for the strata to differ, which makes **exp_037's flat novelty cut
+(0.767 / 0.790 / 0.787) close to a tautology rather than a result**, and exp_041's C1−C2 gap a
+difference between the chemistry of three arbitrary subsets. Either build a harness in which the
+label changes the pool, or cut by something the pipeline can actually see — the library cut, for
+one, moves five-fold. Recorded as `idea_102`. (Both points found by the CV-coverage thread's
+audit; the pool code is confirmed here.)
 
 ## 4. The candidate pool
 
@@ -125,8 +159,29 @@ scaling makes the golden library thick enough to carry a bar on its own.
 So the two fixes are independent and should not be confused:
 
 - **More molecules** (tier `Best`) → tighter intervals. Cheap, ~2–5 GPU-hours, no new code.
-- **idea_082's `library_floor`** → a mix closer to the test's chemistry. Also built, also off,
-  and it breaks comparability with exp_031 v3 / exp_032 v2 when switched on.
+- **The mix** → a chemistry closer to the test's, by **read-time weighting**:
+  `pool_cv.library_mrr` takes a `weights` map and re-weights the libraries inside a number
+  already computed, so it costs nothing and keeps every existing run comparable.
+
+**`library_floor` is not the instrument for the mix problem we have, and the reason is
+structural.** The floor only reallocates a class's budget *among* the headline libraries, in the
+branch that fires when a class holds more keys than the budget. Lift the cap above the class size
+and `taken` is still capped at `floor` per headline library, but `rest` then picks up everything
+not already in `taken` — so the union is every key, exactly as the plain path returns. **Raising
+the cap makes `library_floor` a no-op on the chosen set:** it cannot add a molecule the lifted cap
+has not already taken. Verified:
+
+```
+lifted cap, no floor  : 500      binding cap, identical set: False
+lifted cap, with floor: 500      identical set: True
+```
+
+(It still consumes the rng differently, so it is not free to leave switched on.) The floor earns
+its place in exactly one case: a run that deliberately keeps a binding budget — to stay short
+while still forcing the thin libraries in — and that is accepted as not comparable with exp_031
+v3 or exp_032 v2. Everywhere else it borrows confidence the data does not have:
+`enveda-np-examples` has perhaps 25 candidates in the report half even at full scale, and a floor
+does not create molecules.
 
 ## 7. What is genuinely off-limits
 
