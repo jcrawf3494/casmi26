@@ -189,7 +189,7 @@ blocked on weight provenance and both expensive).
 | Stage | What | Hardware / cost | Elapsed | Gate (pre-registered) | Kill criterion |
 |---|---|---|---|---|---|
 | **0** | **Run `exp_020_v2` as written** (built, unrun, carries the enumerator repair — honest one-step reach under complete enumeration), **and audit exp_019's target preparation** (idea_097): if its decoder was trained or scored against stereo-bearing or arbitrary-tautomer SMILES, part of the 0.02 oracle recall is metric misalignment rather than capacity, and that must be known before anyone writes off a decoder. | Colab CPU High-RAM, ~30 min + a grep | 1 day | C3 proposal recall **≥ 0.15** at a tractable slate | <0.05 ⇒ edit-based enumeration is dead; skip to stage 3 |
-| **1** | **exp_038, the class-3 router** (idea_090) — **BLOCKED on a decision, see §5b.** exp_041 showed both candidate labels (exp_004 strata and #100's honest-pool holdout) are novelty-blind, so the gate is not currently measurable. Recommended label is `enveda-180` pool failure (~182,889 naturally pool-absent structures, instrument-matched); see §5b. The free LB probe (per-molecule lead order, no generation) is unaffected and can still run. | TBD — no longer the 1 h as priced | — | **π ≥ 0.70 at recall ≥ 0.30** on a label that is not novelty-blind | no such label obtainable ⇒ lead slots cannot be handed over, the track caps at the 1.9% tail, and the effort belongs on the C2 pool |
+| **1** | **exp_038, the pool-failure router** (idea_090) — **BUILT 2026-10-22, label decided by J (§5b option 1).** `src/casmi/router.py` + `notebooks/exp_038_pool-failure-router.ipynb`: logistic router on deployable query features, trained to predict pool failure (answer absent from the full train + COCONUT pool), with `enveda-180` supplying the pool-absent chemistry. Primary arm is a **library holdout** (train on some libraries, evaluate on others) so the number is cross-library transfer, not random CV; a leave-one-library-out table and a within-library permutation null sit under it. Refuses a holdout-restricted pool, and drops any feature constant on the instrument-matched libraries, so exp_041's two failure modes cannot recur. | Colab CPU, ~15 min | 1 day | **π ≥ 0.70 at recall ≥ 0.30**, lift ≥ 1.8, beating the permutation null, on a held-out library | precision interval entirely under 0.70 ⇒ lead slots cannot be handed over, the track caps at the 1.9% tail, and the effort belongs on the C2 pool |
 | **2** | **exp_039, virtual pool + existing ranker** (idea_098 + idea_069 at scale). One-step transformations over train ∪ COCONUT scaffolds, mass-indexed at ±5 ppm, deduped on the metric key; scored with `casmi26-ranker-b` unchanged. Honest holdout: structures removed from train pool *and* COCONUT. Also reports the generated-vs-train standardised score gap, and requires PR #88's idea_087 fingerprint fix first. | Colab CPU High-RAM for the index (1–3 h), T4 for scoring | 1 week | **g3 ≥ 0.20** MRR@3 on genuinely-absent structures | g3 < 0.10 ⇒ the ranker cannot score generated candidates; a new scorer is required, go to stage 3 |
 | **3** | **exp_040, competition-only forward model** (idea_095), trained on 2.5M train spectra, used first as a reranker over stage 2's candidates and then as a search objective. Only if stage 2 misses on *scoring* rather than on *reach*. | A100, ~2–3 weeks of build + runs | 3 weeks | beats the ranker by ≥ 0.03 g3 on the same candidates | — |
 | **4** | Deploy: `exp_028` v4 with a router-gated generated channel. Needs stage 1 **and** stage 2 passed. | Kaggle offline | 3 days | LB > 0.237 | — |
@@ -267,6 +267,19 @@ So the three ways forward, now in the order I would take them:
    C2 pool work that exp_041's POOL verdict favours.
 
 Option 1 is a recommendation, not a decision taken: it changes what stage 1 measures, so it is J's.
+
+**Decided 2026-10-22: J chose option 1.** Stage 1 is built as `exp_038` on the pool-failure label,
+with the drug-like/NP-like domain shift recorded as a caveat the run cannot close, not as a hidden
+risk. `src/casmi/router.py` makes the two exp_041 failure modes impossible to repeat by construction:
+`pool_failure_labels` refuses any pool small enough to have been holdout-restricted (so absence is
+always natural, never deletion-made), and `deployable_features` drops any feature without spread on
+the instrument-matched libraries (so a CV-only signal like `timstof_share` cannot reach the fit). The
+primary arm is `library_holdout`, and the gate is PASS only if the precision interval's whole lower
+bound clears 0.70 at recall ≥ 0.30 with lift ≥ 1.8, beating a within-library permutation null; KILL
+if the interval is entirely under 0.70. The honest limit, stated so the result is read right: our
+pool-failure positives are drug-like (`enveda-180`) and `enveda-np-examples` is 0.983 covered, so
+there is no held NP-like pool-failure set to evaluate on — a PASS is cross-library transfer among the
+libraries we have, and whether it survives to NP-like test chemistry is an LB question, not a CV one.
 
 #### One thing that moved the track's way
 
