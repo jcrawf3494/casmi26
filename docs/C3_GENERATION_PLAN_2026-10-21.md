@@ -189,7 +189,7 @@ blocked on weight provenance and both expensive).
 | Stage | What | Hardware / cost | Elapsed | Gate (pre-registered) | Kill criterion |
 |---|---|---|---|---|---|
 | **0** | **Run `exp_020_v2` as written** (built, unrun, carries the enumerator repair — honest one-step reach under complete enumeration), **and audit exp_019's target preparation** (idea_097): if its decoder was trained or scored against stereo-bearing or arbitrary-tautomer SMILES, part of the 0.02 oracle recall is metric misalignment rather than capacity, and that must be known before anyone writes off a decoder. | Colab CPU High-RAM, ~30 min + a grep | 1 day | C3 proposal recall **≥ 0.15** at a tractable slate | <0.05 ⇒ edit-based enumeration is dead; skip to stage 3 |
-| **1** | **exp_038, the class-3 router** (idea_090) — **BLOCKED on a decision, see §5b.** exp_041 showed both candidate labels (exp_004 strata and #100's honest-pool holdout) are novelty-blind, so the gate is not currently measurable. Needs either a harness where the label does something, or `enveda-180` with the drug-like domain caveat. The free LB probe (per-molecule lead order, no generation) is unaffected and can still run. | TBD — no longer the 1 h as priced | — | **π ≥ 0.70 at recall ≥ 0.30** on a label that is not novelty-blind | no such label obtainable ⇒ lead slots cannot be handed over, the track caps at the 1.9% tail, and the effort belongs on the C2 pool |
+| **1** | **exp_038, the class-3 router** (idea_090) — **BLOCKED on a decision, see §5b.** exp_041 showed both candidate labels (exp_004 strata and #100's honest-pool holdout) are novelty-blind, so the gate is not currently measurable. Recommended label is `enveda-180` pool failure (~182,889 naturally pool-absent structures, instrument-matched); see §5b. The free LB probe (per-molecule lead order, no generation) is unaffected and can still run. | TBD — no longer the 1 h as priced | — | **π ≥ 0.70 at recall ≥ 0.30** on a label that is not novelty-blind | no such label obtainable ⇒ lead slots cannot be handed over, the track caps at the 1.9% tail, and the effort belongs on the C2 pool |
 | **2** | **exp_039, virtual pool + existing ranker** (idea_098 + idea_069 at scale). One-step transformations over train ∪ COCONUT scaffolds, mass-indexed at ±5 ppm, deduped on the metric key; scored with `casmi26-ranker-b` unchanged. Honest holdout: structures removed from train pool *and* COCONUT. Also reports the generated-vs-train standardised score gap, and requires PR #88's idea_087 fingerprint fix first. | Colab CPU High-RAM for the index (1–3 h), T4 for scoring | 1 week | **g3 ≥ 0.20** MRR@3 on genuinely-absent structures | g3 < 0.10 ⇒ the ranker cannot score generated candidates; a new scorer is required, go to stage 3 |
 | **3** | **exp_040, competition-only forward model** (idea_095), trained on 2.5M train spectra, used first as a reranker over stage 2's candidates and then as a search objective. Only if stage 2 misses on *scoring* rather than on *reach*. | A100, ~2–3 weeks of build + runs | 3 weeks | beats the ranker by ≥ 0.03 g3 on the same candidates | — |
 | **4** | Deploy: `exp_028` v4 with a router-gated generated channel. Needs stage 1 **and** stage 2 passed. | Kaggle offline | 3 days | LB > 0.237 | — |
@@ -243,20 +243,30 @@ three candidates and none is adequate as things stand:
 |---|---|
 | exp_004 novelty strata | Novelty-blind harness: the label has no operational effect (exp_041). Two experiments have now reported a novelty cut that could not have shown anything. |
 | Honest-pool holdout (#100's fix) | Unreachable by *uniform deletion*, applied identically regardless of label — novelty-blind in the same way. |
-| `enveda-180` (0/15 reachable, exp_041) | Genuinely unreachable **by nature** rather than by our deletion, so the only real candidate — but it is **drug-like**, and the hidden class 3 is NP-like. A router validated there may not transfer, which is the idea_082 domain-shift problem in a new place. |
+| `enveda-180` | Genuinely unreachable **by nature** rather than by our deletion, so the only real candidate. **Not a small one:** COCONUT holds 50 of its 182,939 structures (exp_005 v2), so ~182,889 are naturally pool-absent, on the **same instrument as the test**. The 0/15 in exp_041 is how many reached its query sample, not the population. Its real limitation is chemical: it is **drug-like** and almost certainly PubChem-present, so it differs from true class 3 in chemistry and in PubChem status. |
 
-So the honest position is that **the π ≥ 0.70 gate may not be measurable with anything in hand**, and
-by §2's arithmetic a track without lead slots caps at the 1.9% tail. Three ways forward, in the order
-I would take them:
+#### The reframe that makes one option work
 
-1. **Build a harness where the label does something** — exp_041's own recommendation, and the only
-   option that produces a clean number. Costs more than the 1 h stage 1 was priced at.
-2. **Use `enveda-180` with per-library validation and the domain caveat recorded**, treating a pass as
-   suggestive rather than decisive. Cheap, and honest if labelled as such.
-3. **Drop the lead-slot handover**, accept the tail cap, and redirect the track's remaining effort to
-   the C2 pool work that exp_041's POOL verdict favours.
+The router does not need to predict the competition's *class 3*. It needs to predict **whether our
+deployment pool will fail on this molecule** — and our pool is train ∪ COCONUT, with no PubChem in it.
+Pool failure, not official class, is the operational quantity, and it is the one a lead-slot decision
+actually turns on. That distinction matters because `enveda-180` exhibits pool failure **naturally, at
+scale, on the test's own instrument**, which no deletion-based harness can.
 
-This is a decision for J, not one I should take by picking a stage design.
+So the three ways forward, now in the order I would take them:
+
+1. **Use `enveda-180` as the pool-failure label**, with per-library validation and the chemistry
+   caveat recorded. ~182,889 naturally pool-absent structures, instrument-matched, no new harness.
+   Its weakness is nameable and testable rather than hidden: train on drug-like pool failure, deploy
+   on NP-like pool failure. **Recommended.**
+2. **Build a harness where the exp_004 label does something** — exp_041's own recommendation. Worth
+   stating its ceiling honestly: a harness built by deleting structures we hold can only ever
+   *simulate* absence, and the thing we need to detect is absence by nature. It buys a cleaner
+   number on a less relevant quantity, and costs more than the 1 h stage 1 was priced at.
+3. **Drop the lead-slot handover**, accept the 1.9% tail cap, and redirect the track's effort to the
+   C2 pool work that exp_041's POOL verdict favours.
+
+Option 1 is a recommendation, not a decision taken: it changes what stage 1 measures, so it is J's.
 
 #### One thing that moved the track's way
 
