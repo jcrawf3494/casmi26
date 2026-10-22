@@ -34,7 +34,7 @@ def test_a_restricted_pool_is_refused_not_labelled():
     A fold-restricted or holdout-restricted pool is far smaller than the real one, so the floor
     catches the mistake at the point where the label is built rather than in the verdict.
     """
-    with pytest.raises(ValueError, match='holdout-restricted'):
+    with pytest.raises(ValueError, match='restricted pool'):
         rt.pool_failure_labels(['A', 'B'], {'A'})
 
 

@@ -61,18 +61,24 @@ MIN_STRATUM = 30
 def pool_failure_labels(keys, pool_keys, min_pool=MIN_POOL_KEYS):
     """One row per molecule: `canonical_key` and `pool_failure`, from natural pool absence.
 
-    `pool_keys` must be the **whole** deployment pool's metric keys -- train structures plus
-    COCONUT, with no fold or holdout removed. Deleting structures we hold is what made the exp_004
-    and honest-pool labels novelty-blind (exp_041), so a pool small enough to have been restricted
-    is refused rather than quietly labelled.
+    `pool_keys` must be **COCONUT's** metric keys -- the only part of the train + COCONUT
+    deployment pool that can reach a molecule the model was never trained on. A genuine test
+    molecule is never among the training structures (the competition holds every test structure
+    out), so retrieval reaches it only if COCONUT holds it; the train side of the pool is
+    irrelevant to a novel molecule. Do NOT pass the full union (train + COCONUT) pool: its train
+    structures include the query molecules themselves, which makes the label self-referential --
+    almost everything comes out reachable and the fit has one class (found running exp_038 v1).
+    COCONUT absence is a natural property of a structure, not something we create by deleting rows,
+    so it does not reintroduce exp_041's novelty-blindness; the floor below refuses a pool small
+    enough to have been fold- or holdout-restricted.
     """
     pool = set(pool_keys)
     if len(pool) < min_pool:
         raise ValueError(
             f'pool_keys holds {len(pool):,} keys, under the {min_pool:,} floor: this looks like a '
-            'holdout-restricted pool. The pool-failure label must come from the full train + '
-            'COCONUT pool, because absence created by our own deletion carries no novelty signal '
-            '(exp_041). Pass the unrestricted pool.')
+            'restricted pool. The label must come from the full COCONUT pool, because absence '
+            'created by our own deletion carries no novelty signal (exp_041), and a novel molecule '
+            'is reachable only through COCONUT. Pass COCONUT, not a restricted pool.')
     keys = pd.Index(pd.unique(pd.Series(list(keys), dtype=object)))
     return pd.DataFrame({'canonical_key': keys,
                          'pool_failure': (~keys.isin(pool)).astype(int)})
