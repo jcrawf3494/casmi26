@@ -332,10 +332,15 @@ def router_verdict(primary, null, precision_bar=0.70, recall_bar=0.30, lift_bar=
     """
     p, ci = primary.get('precision'), primary.get('ci95')
     recall, lift = primary.get('recall'), primary.get('lift')
+    p95 = (null or {}).get('p95')
+    bars = dict(precision_bar=precision_bar, recall_bar=recall_bar, lift_bar=lift_bar, null_p95=p95)
+    # Every return carries the same keys, so a reader (cell 08's METRICS, a later arm) never has to
+    # guess whether the fit happened: on the no-fit path the checks are all False, not absent.
     if p is None or ci is None:
         return dict(verdict='INCONCLUSIVE', note=primary.get('reason') or
-                    'the primary arm produced no precision to judge')
-    p95 = (null or {}).get('p95')
+                    'the primary arm produced no precision to judge',
+                    checks=dict(recall_reached=False, interval_clears_bar=False,
+                                lift_clears_bar=False, beats_null=False), **bars)
     checks = dict(
         recall_reached=bool(recall is not None and recall >= recall_bar - 1e-9),
         interval_clears_bar=bool(ci[0] >= precision_bar),
@@ -355,5 +360,4 @@ def router_verdict(primary, null, precision_bar=0.70, recall_bar=0.30, lift_bar=
             f'precision {p:.3f} CI [{ci[0]:.3f}, {ci[1]:.3f}] straddles the {precision_bar} bar'
             + ('' if checks['beats_null'] else '; and it does not beat the permutation null')
             + ('' if checks['recall_reached'] else f'; and recall {recall} never reached {recall_bar}'))
-    return dict(verdict=verdict, note=note, checks=checks, precision_bar=precision_bar,
-                recall_bar=recall_bar, lift_bar=lift_bar, null_p95=p95)
+    return dict(verdict=verdict, note=note, checks=checks, **bars)
