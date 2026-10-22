@@ -34,7 +34,7 @@ def test_a_restricted_pool_is_refused_not_labelled():
     A fold-restricted or holdout-restricted pool is far smaller than the real one, so the floor
     catches the mistake at the point where the label is built rather than in the verdict.
     """
-    with pytest.raises(ValueError, match='holdout-restricted'):
+    with pytest.raises(ValueError, match='restricted pool'):
         rt.pool_failure_labels(['A', 'B'], {'A'})
 
 
@@ -179,6 +179,17 @@ def test_pass_needs_the_whole_interval_above_the_bar():
     assert near['verdict'] == 'INCONCLUSIVE'
 
 
+def test_a_no_fit_primary_arm_still_returns_the_full_verdict_shape():
+    """The crash J hit in cell 08: router_verdict's no-fit path must carry `checks` and the bars,
+    so a reader never indexes a key that is present only on success."""
+    nofit = dict(precision=None, ci95=None, reason='the primary arm did not fit: no evaluation molecules')
+    v = rt.router_verdict(nofit, None)
+    assert v['verdict'] == 'INCONCLUSIVE'
+    assert set(v) >= {'checks', 'precision_bar', 'recall_bar', 'lift_bar', 'null_p95'}
+    assert v['checks'] == dict(recall_reached=False, interval_clears_bar=False,
+                               lift_clears_bar=False, beats_null=False)
+
+
 def test_kill_is_reserved_for_an_interval_entirely_under_the_bar():
     v = rt.router_verdict(_primary(0.35, 0.28, 0.44), dict(p95=0.3))
     assert v['verdict'] == 'KILL' and '1.9% tail' in v['note']
@@ -222,6 +233,16 @@ def test_the_library_holdout_trains_and_evaluates_on_disjoint_libraries():
     assert res['n_eval'] == 240 and res['n_train'] == 240
     assert res['precision'] is not None and res['net'] is not None
     assert set(res['coefficients']) == {'_intercept', 'median_num_peaks', 'median_precursor_mz'}
+
+
+def test_a_degenerate_holdout_says_which_condition_failed_not_a_generic_reason():
+    """The crash J hit was a None train_base_rate; the arm must name why it did not fit."""
+    panel = _panel()
+    # A holdout naming a library absent from the panel leaves no evaluation molecules.
+    res = rt.library_holdout(panel, ['not_a_real_library'], ['median_num_peaks'])
+    assert res['precision'] is None and res['n_eval'] == 0
+    assert 'no evaluation molecules' in res['reason']
+    assert res.get('train_base_rate') is None     # the field the print must not format blindly
 
 
 def test_lolo_flags_small_libraries_rather_than_dropping_them():
