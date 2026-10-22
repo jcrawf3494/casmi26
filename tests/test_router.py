@@ -224,6 +224,16 @@ def test_the_library_holdout_trains_and_evaluates_on_disjoint_libraries():
     assert set(res['coefficients']) == {'_intercept', 'median_num_peaks', 'median_precursor_mz'}
 
 
+def test_a_degenerate_holdout_says_which_condition_failed_not_a_generic_reason():
+    """The crash J hit was a None train_base_rate; the arm must name why it did not fit."""
+    panel = _panel()
+    # A holdout naming a library absent from the panel leaves no evaluation molecules.
+    res = rt.library_holdout(panel, ['not_a_real_library'], ['median_num_peaks'])
+    assert res['precision'] is None and res['n_eval'] == 0
+    assert 'no evaluation molecules' in res['reason']
+    assert res.get('train_base_rate') is None     # the field the print must not format blindly
+
+
 def test_lolo_flags_small_libraries_rather_than_dropping_them():
     panel = pd.concat([_panel(), pd.DataFrame([
         dict(canonical_key=f'tiny-{i}', library='tiny', pool_failure=i % 2,

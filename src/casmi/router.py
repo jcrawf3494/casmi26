@@ -256,10 +256,15 @@ def library_holdout(frame, holdout_libraries, features, label='pool_failure', st
     held = frame[frame[stratum].astype(str).isin(list(holdout_libraries))]
     train = frame[~frame[stratum].astype(str).isin(list(holdout_libraries))]
     if not len(held) or not len(train) or train[label].nunique() < 2:
+        why = ('no evaluation molecules — the holdout libraries are absent from the panel, or all '
+               'their molecules were dropped for crossing more than one library' if not len(held)
+               else 'no training molecules — the holdout took every library' if not len(train)
+               else f'the training side has one class only (all pool_failure='
+                     f'{int(train[label].iloc[0])}), so there is nothing to separate')
         return dict(arm='library_holdout', n_train=int(len(train)), n_eval=int(len(held)),
-                    precision=None, ci95=None, reason=(
-                        'the holdout left no training molecules, no evaluation molecules, or only '
-                        'one class to fit on'))
+                    train_failures=int(pd.to_numeric(train[label]).sum()) if len(train) else 0,
+                    precision=None, ci95=None,
+                    reason=f'the primary arm did not fit: {why}')
     score, w = fit_and_score(train, held, features, label, l2=l2)
     res = precision_at_recall(held[label].to_numpy(float), score, target_recall, g3=g3)
     return dict(res, arm='library_holdout', n_train=int(len(train)), n_eval=int(len(held)),
