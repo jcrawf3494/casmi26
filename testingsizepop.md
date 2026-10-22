@@ -66,6 +66,12 @@ molecules. This has already cost us a forecast: exp_030 predicted 0.19 and the b
 - C2 is **oversampled ~2.2×**
 - C1 is **under-represented ~2.25×**
 
+And the stratum being oversampled is not even the stratum it is named after. exp_004's own
+`results.md` records that **13,874 keys (5%) are acyclic and therefore never C3-eligible**, because
+the C3 holdout works on Murcko-scaffold components. So the C3 third of every query set is drawn from
+ring-containing structures only. That compounds the distortion rather than offsetting it.
+(Confirmed from exp_004's results.md by the Analog channel thread.)
+
 And the label buys nothing in return. In the honest-pool harness, `analog_pool.honest_frame` (and
 `pool_cv.restrict_pool`) remove **every** held-out structure from the train side **regardless of its
 novelty class** — the word `novelty` does not appear in `pool_cv.py` or `analog_pool.py` at all
@@ -165,6 +171,19 @@ nothing already measured is invalidated and every head-to-head stays comparable.
 exp_031 v3 and exp_032 v2 would have to be re-run just to compare against the new numbers.
 
 **Fix the mix by weighting at read time, not by re-drawing.**
+
+There is a sharper reason not to reach for `library_floor` here, and it settles the question rather
+than trading off against it: **the floor is only an instrument while the cap binds.**
+`selection_queries` reallocates the class budget across the headline libraries only when a class has
+more keys than the budget; once `select_per_class` exceeds the class size, the floor path takes
+every key, exactly as the plain path does. So if we lift the cap, `library_floor` becomes a **no-op
+on the chosen set** — it cannot add a molecule that lifting the cap has not already taken. It would
+still consume the rng differently, so it is not free to leave switched on.
+
+The floor is therefore the right instrument in exactly one situation: a scored run that is *not*
+meant to be comparable with exp_031 v3 or exp_032 v2 and that keeps a binding budget on purpose, for
+instance to hold a run short while still forcing the thin libraries in. It is not the instrument for
+the mix problem we actually have.
 
 And be honest about the limit: **no re-sampling of fold 4 fixes `enveda-np-examples`.** The report
 half holds roughly 25 of them, full stop. Only rotating the report fold accumulates that library,
