@@ -159,14 +159,29 @@ scaling makes the golden library thick enough to carry a bar on its own.
 So the two fixes are independent and should not be confused:
 
 - **More molecules** (tier `Best`) → tighter intervals. Cheap, ~2–5 GPU-hours, no new code.
-- **The mix** → a chemistry closer to the test's. Two ways to get it, and they are not
-  equivalent. **Read-time weighting** (`pool_cv.library_mrr` takes a `weights` map) re-weights
-  the libraries in a number already computed, so it costs nothing and keeps every existing run
-  comparable. **idea_082's `library_floor`** re-draws the query set, which changes the rng
-  sequence and breaks comparability with exp_031 v3 and exp_032 v2. Prefer the first unless the
-  thin libraries need more *molecules* rather than more *weight* — and `enveda-np-examples` has
-  only ~25 candidates in the report half even at full scale, so weighting is usually the honest
-  option and a floor is usually borrowing confidence the data does not have.
+- **The mix** → a chemistry closer to the test's, by **read-time weighting**:
+  `pool_cv.library_mrr` takes a `weights` map and re-weights the libraries inside a number
+  already computed, so it costs nothing and keeps every existing run comparable.
+
+**`library_floor` is not the instrument for the mix problem we have, and the reason is
+structural.** The floor only reallocates a class's budget *among* the headline libraries, in the
+branch that fires when a class holds more keys than the budget. Lift the cap above the class size
+and `taken` is still capped at `floor` per headline library, but `rest` then picks up everything
+not already in `taken` — so the union is every key, exactly as the plain path returns. **Raising
+the cap makes `library_floor` a no-op on the chosen set:** it cannot add a molecule the lifted cap
+has not already taken. Verified:
+
+```
+lifted cap, no floor  : 500      binding cap, identical set: False
+lifted cap, with floor: 500      identical set: True
+```
+
+(It still consumes the rng differently, so it is not free to leave switched on.) The floor earns
+its place in exactly one case: a run that deliberately keeps a binding budget — to stay short
+while still forcing the thin libraries in — and that is accepted as not comparable with exp_031
+v3 or exp_032 v2. Everywhere else it borrows confidence the data does not have:
+`enveda-np-examples` has perhaps 25 candidates in the report half even at full scale, and a floor
+does not create molecules.
 
 ## 7. What is genuinely off-limits
 
