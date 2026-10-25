@@ -393,14 +393,15 @@ def check_casmi_stamp(nb, cells) -> list:
         out.append(("WARNING", 1, 0, "cannot verify cell 00 against src/casmi/ (repo not found)",
                     "run the precheck from inside the repo"))
         return out
-    got = stamp.stamped_hash(nb)
-    want = stamp.code_hash(stamp.package_files(_REPO_ROOT / "src" / "casmi"))
-    if got is None:
+    if stamp.stamped_hash(nb) is None:
         out.append(("ERROR", 1, 0, "notebook imports casmi but has no stamped cell 00",
-                    "run `python -m casmi.stamp <notebook>` (rules.md §1.3b)"))
-    elif got != want:
-        out.append(("ERROR", 1, 0,
-                    f"cell 00 holds casmi version {got} but src/casmi/ is {want} — stale code copy",
+                    "run `python -m casmi.stamp --minimal <notebook>` (rules.md §1.3b)"))
+        return out
+    # `staleness` knows which modules THIS cell 00 carries, so a slim notebook is checked against
+    # its own module set and against its own imports, and a whole-package one against the package.
+    why = stamp.staleness(nb, stamp.package_files(_REPO_ROOT / "src" / "casmi"))
+    if why:
+        out.append(("ERROR", 1, 0, f"stale code copy — {why}",
                     "re-run `python -m casmi.stamp <notebook>` and commit it with the code change"))
     return out
 

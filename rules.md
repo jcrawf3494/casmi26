@@ -128,13 +128,28 @@
    manual re-upload after every code change.)
    1. `src/casmi/` in GitHub is the only place shared code is edited and tested.
    2. Every notebook that imports `casmi` has a generated **cell 00** (first code cell) written
-      by `python -m casmi.stamp <notebook>`. It holds the full text of `src/casmi/*.py`, writes it
-      to the VM's local disk and puts it on `sys.path`. Nothing is read from Drive `src/` or a
-      `casmi26-repo` Dataset; both are retired.
+      by `python -m casmi.stamp <notebook>`. It holds the text of the `src/casmi/*.py` modules the
+      notebook needs, writes them to the VM's local disk and puts that on `sys.path`. Nothing is
+      read from Drive `src/` or a `casmi26-repo` Dataset; both are retired.
+   2a. **Every notebook authored from 2026-10-25 on is stamped `--minimal`** (J: the whole-package
+      copy had reached ~740 KB per notebook, most of it modules the notebook never touches). The
+      minimal cell carries only the modules the notebook's own cells import, plus whatever those
+      modules import themselves, resolved by `casmi.stamp.notebook_closure`. Import another module
+      in a cell and **re-stamp**, or it will not be on disk at run time. `src/casmi/README.md` is
+      the generated inventory of what exists and which notebooks carry what; regenerate it with
+      `python -m casmi.stamp --readme`, which every stamping run also does.
+   2b. Notebooks authored before 2026-10-25 keep their whole-package cell 00 and are **not**
+      converted (J, 2026-10-25: do not go back and update older notebooks). Cell 00 records its own
+      mode and file list, so both kinds coexist and `python -m casmi.stamp <notebook>` without a
+      flag keeps a notebook in the mode it is already in — it never silently converts one.
    3. Never edit cell 00 by hand. A change to `src/casmi/` re-stamps every notebook that will be
-      run again, in the same PR. Notebooks not being re-run are re-stamped when next revised.
-   4. The precheck fails a notebook with no cell 00, a cell 00 whose version differs from
-      `src/casmi/`, or any leftover Drive-`src/` / `casmi26-repo` loader.
+      run again, in the same PR. Notebooks not being re-run are re-stamped when next revised. A
+      minimal notebook only goes stale when a module **it carries** changes, so adding a new module
+      no longer re-stamps the whole repo.
+   4. The precheck fails a notebook with no cell 00, a cell 00 whose version no longer matches the
+      modules it carries, a module it carries that `src/casmi/` no longer has, a cell that imports
+      a module cell 00 does **not** carry, or any leftover Drive-`src/` / `casmi26-repo` loader.
+      `casmi.stamp.staleness` is the one implementation of all five; `--check` prints them.
    5. Re-stamping alone does not bump the notebook's `_vN` (the notebook's own cells did not
       change); log it in the Changelog only when it ships a behaviour change the run depends on.
 3c. **Kaggle API authentication — KGAT access token only, never kaggle.json.** (Added 2026-10-21

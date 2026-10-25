@@ -60,6 +60,11 @@ Key ledgers: `ideas.md` (§3b), `scored_notebooks.md` (§7), `resources_index.md
 2. Shared code lives in `src/casmi/` and is changed only there. Every notebook carries a generated copy of it in
    **cell 00**: after any change to `src/casmi/`, run `python -m casmi.stamp <notebooks>` and commit the
    re-stamped notebooks in the same PR (rules.md §1.3b). The precheck fails a missing or stale cell 00.
+   **Stamp every NEW notebook `--minimal`** so cell 00 carries only the modules it imports, not all
+   of `src/casmi/` (decided 2026-10-25). Notebooks written before that keep the whole-package copy
+   and are not converted; a re-stamp without the flag keeps a notebook in its current mode.
+   `src/casmi/README.md` is the generated module inventory — read it to see what else is available,
+   add the import, and re-stamp.
 3. Open the notebook in Colab or Kaggle and run it. Nothing to sync: code comes from cell 00, data and outputs
    stay on Drive (Colab) or attached Datasets / `/kaggle/working` (Kaggle).
 4. Download the executed notebook into `executed_experiments/` for review and archiving once the run is complete.

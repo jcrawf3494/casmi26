@@ -37,9 +37,13 @@ request, nowhere inside the notebook. Existing notebooks are not retrofitted.
 
 ## Mandatory cell structure (in this order)
 - **Cell 00 (between the header and Config) — stamped casmi code (generated).** Never write or edit it by hand. After creating
-   the notebook, and after any change to `src/casmi/`, run `python -m casmi.stamp <notebook>`
-   (rules.md §1.3b). It is the only source of `casmi` at runtime: no Drive `src/`, no
-   `casmi26-repo` Dataset.
+   the notebook, and after any change to `src/casmi/`, run
+   `python -m casmi.stamp --minimal <notebook>` (rules.md §1.3b). It is the only source of `casmi`
+   at runtime: no Drive `src/`, no `casmi26-repo` Dataset. `--minimal` is required on every new
+   notebook: cell 00 then carries only the modules the notebook's cells import, plus what those
+   import themselves, instead of all ~42 modules (~740 KB). **Add an import, re-stamp** — a module
+   cell 00 does not carry is not on disk at run time, and the precheck says so by name.
+   `src/casmi/README.md` is the generated inventory of every module and what it is for.
 1. **Header (markdown).** Experiment ID, date, author, one-sentence hypothesis,
    inputs (data + upstream exp IDs), expected outputs, and an empty `Verdict:` line
    to fill in after the run.

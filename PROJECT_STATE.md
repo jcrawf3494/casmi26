@@ -345,6 +345,18 @@ Layered ensemble, fused per molecule, always fill 25 slots, dedupe by InChIKey14
 | exp_016 | ran 2026-10-13 | idea_051: pool-density ladder — exp_014 analog propagation vs exp_015 learned ranker vs spectrum-blind mass, on ONE shared fold-1 query set and ONE shared slate per (mode,K), grown from the natural ±10 ppm window to 1,024 structures, no fallback filler for anyone | **SUPPORTED — the ranker is the Layer B channel.** C2 ranker−analog: +0.0967 at mass K=1024, +0.1271 at formula K=64 (largest usable rungs), tie band ±0.010, 292 C2 queries. 45.0 min on an A100. |
 
 ## 6. Decisions log
+- **2026-10-25 (J): cell 00 carries only the modules a notebook imports (rules.md §1.3b.2a).**
+  The whole-package copy had reached ~740 KB per notebook over 42 modules, most of them untouched
+  by any given notebook. `python -m casmi.stamp --minimal` now resolves the notebook's own imports
+  and their transitive closure and carries only those (~16 modules, ~260 KB on exp_046/047/048 when
+  measured). Required on every NEW notebook; **older notebooks are not converted** and a re-stamp
+  without the flag keeps a notebook in the mode it is already in. Cell 00 records its own mode and
+  file list, so `staleness` judges a slim notebook against the modules IT carries — adding a module
+  to `src/casmi/` no longer re-stamps the whole repo — and separately against its own imports, which
+  is the one new failure mode: a cell that imports a module cell 00 never wrote is reported by name
+  rather than dying with a `ModuleNotFoundError` on Kaggle. `src/casmi/README.md` is the generated
+  inventory of what exists, since a notebook no longer carries the answer. J, on exp_046/047/048
+  specifically: leave them on the whole-package stamp; the slim stamp starts with the next notebook.
 - **2026-10-25 (J): be more aggressive, and stop treating reach as the single wall.** J, on seeing a
   0.237 prediction against a public board at 0.70: "Why are we doing things that are not helping us gain
   on the leaderboard. Wasting time on things like this will cost us the competition." The board arithmetic
