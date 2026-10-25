@@ -1,0 +1,39 @@
+{
+  "exp_id": "exp_048",
+  "slug": "pool-dilution",
+  "revision": "v1",
+  "runs_on": "colab",
+  "seed": 42,
+  "tier": "Better",
+  "external_data": true,
+  "external_assets": [
+    "coconut"
+  ],
+  "ranker_dataset": "casmi26-ranker-b",
+  "external_dataset": "casmi26-coconut-pool",
+  "dependency_pins": [
+    "rdkit==2026.03.3",
+    "pyarrow==21.0.0",
+    "tqdm==4.67.1"
+  ],
+  "heldout_fold": 4,
+  "max_queries": 900,
+  "smoke_queries": 20,
+  "candidate_ppm": 20,
+  "n_slots": 25,
+  "pad_mode": "nearest",
+  "dilution_factors": [
+    1.0,
+    2.0,
+    4.0,
+    8.0,
+    16.0
+  ],
+  "target_window": 3000,
+  "current_coverage": 0.269,
+  "target_coverage": 0.6,
+  "gain_bar": 0.02,
+  "decision_min_queries": 300,
+  "bootstrap_draws": 2000,
+  "tqdm_miniters": 10
+}

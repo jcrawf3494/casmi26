@@ -54,5 +54,14 @@ def test_stamped_cell_makes_casmi_importable_without_the_repo(tmp_path):
 def test_awkward_source_text_round_trips(tmp_path):
     files = {"tricky.py": "S = '''a \"b\" \\\\n c'''\nT = 'é ✓'\n", "__init__.py": ""}
     ns = {}
-    exec(stamp.render_cell(files), ns)
-    assert ns["CASMI_FILES"] == files
+    # Cell 00 deletes every `casmi*` entry from sys.modules and puts its own copy at sys.path[0]
+    # (render_cell), which is right inside a notebook and poison in-process: without this restore
+    # every later test imports the two-file package above instead of src/casmi/.
+    saved_path, saved_modules = list(sys.path), dict(sys.modules)
+    try:
+        exec(stamp.render_cell(files), ns)
+        assert ns["CASMI_FILES"] == files
+    finally:
+        sys.path[:] = saved_path
+        sys.modules.clear()
+        sys.modules.update(saved_modules)
