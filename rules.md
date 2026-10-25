@@ -40,6 +40,29 @@
    input, so its result is provably competition-only; a path-B run refuses any asset missing from
    `REGISTERED_ASSETS`. Path-A outputs never feed a path-B artifact and vice versa unless the consuming
    notebook is path B. Plan: `docs/TWO_PATH_PLAN_2026-10-18.md`.
+9. **NO HASHING, DIGESTS, CHECKSUMS OR ENCRYPTION OF OUR OWN FILES AND RUNS**
+   (decided 2026-10-25 by J). No agent adds hashing, content digesting, checksumming,
+   fingerprinting or encryption of data files, model files, run directories, artifacts or
+   notebook outputs. Concretely banned: `hashlib` over any file we read or write, SHA/MD5
+   "content identity" or "input identity" records, run directories named by a content digest,
+   assertions that an upstream run's digests still match, and `print('hashing', ...)` passes
+   over inputs. **Instead:** name a run directory `ckpts/<exp_id>/<revision>/<YYYYMMDD-HHMM>`,
+   record input **paths** in `run_identity.json`, and verify an upstream run by its path —
+   plus size and mtime if a check is genuinely wanted. **This is not open to re-argument on
+   reproducibility, provenance or run-identity grounds:** if an agent believes a run cannot be
+   identified without a digest, it says so in the thread and stops, and J decides. Already
+   executed notebooks are left exactly as they are — this rule does not trigger a re-stamp or a
+   `_vN` bump of anything that has already run (same treatment as §0.4 and the 2026-10-13
+   author decision).
+   **Three carve-outs, because the competition and §1.3b define them, and nothing else:**
+   (a) `InChIKey14` in `casmi.metric` — the competition metric is scored on it;
+   (b) Morgan / count fingerprints in the rankers — model features, not integrity checks;
+   (c) the two **code-version stamps**: the 12-character version `casmi.stamp` writes into cell 00,
+   whose removal would break the §1.3b staleness check the precheck depends on, and
+   `external_pool.key_fingerprint`, which stamps the metric function's source plus the RDKit version
+   into `canonical_keys.meta.json` and every `ranker_meta.json` already on Drive and in the Kaggle
+   Datasets. None of the three reads a data file's contents for provenance, which is what this rule
+   is about: (a) and (b) are chemistry, (c) stamps our own source code.
 
 ---
 

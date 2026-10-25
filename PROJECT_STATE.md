@@ -285,6 +285,29 @@ Layered ensemble, fused per molecule, always fill 25 slots, dedupe by InChIKey14
 | exp_016 | ran 2026-10-13 | idea_051: pool-density ladder — exp_014 analog propagation vs exp_015 learned ranker vs spectrum-blind mass, on ONE shared fold-1 query set and ONE shared slate per (mode,K), grown from the natural ±10 ppm window to 1,024 structures, no fallback filler for anyone | **SUPPORTED — the ranker is the Layer B channel.** C2 ranker−analog: +0.0967 at mass K=1024, +0.1271 at formula K=64 (largest usable rungs), tie band ±0.010, 292 C2 queries. 45.0 min on an A100. |
 
 ## 6. Decisions log
+- **2026-10-25 (J): NO HASHING, DIGESTS, CHECKSUMS OR ENCRYPTION (rules.md §0.9, CLAUDE.md).**
+  The exp_043/044/045 batch introduced `next72.make_run`/`asset_inputs`, which read every input
+  file to build SHA-256 "content identity" records, named run folders by the resulting digest and
+  printed a `hashing <label> <path>` line per input; `verify_training_split` re-hashed exp_027's
+  `run_identity.json` to authenticate `source_stamp`, and exp_044 cell 03 asserted every upstream
+  digest still matched. J had ruled this out before and ruled it out again on seeing the exp_043 and
+  exp_045 run logs. Runs are now named `ckpts/<exp_id>/<revision>/<YYYYMMDD-HHMM>`, `run_identity.json`
+  records input **paths**, and an upstream run is verified by path. Stripped from `src/casmi/next72.py`
+  and exp_044 cell 03 in the same PR. **Not open to re-argument on reproducibility or run-identity
+  grounds** — an agent that thinks a run needs a digest raises it and stops. Carve-outs, only three:
+  `InChIKey14` (the metric is scored on it), Morgan fingerprints (model features), and the cell-00
+  code version from `casmi.stamp` (§1.3b's staleness check). Already executed notebooks — exp_043 v2,
+  exp_045 v1 and everything older — are left exactly as they are, including their existing
+  digest-named run folders on Drive, so `ckpts/exp_043/v2/d88496e5cd6ac9efc6c5` stays readable and
+  exp_044 still finds it by glob.
+  **One known instance left in `src/casmi/`, deliberately, pending J's call:**
+  `ranking_probe.spectrum_digest` SHA-256s a spectrum's sorted peak arrays as an exact-duplicate
+  key — the C1 duplicate guard, so a copied spectrum cannot sit in both the query and the
+  reference half. It is a dedup key, not a provenance record, and the raw sorted bytes would do
+  the same job without hashing; the reason it was not changed here is that `split_spectra` orders
+  the halves by that digest string, so swapping the key reshuffles which spectrum becomes the
+  query and the completed exp_043 v2 run that exp_044 consumes would no longer reproduce. Change
+  it the next time exp_043 is revised, not before.
 - 2026-09-30: Layered ensemble architecture (A/B/C + fusion). Dedupe by InChIKey14; always 25 slots.
 - 2026-09-30: Dev on Colab (A100 for training; T4/L4 for EDA/inference), checkpoints to Drive, submission assets versioned as Kaggle Datasets as soon as built.
 - 2026-10-07 (J): **Competition data only for now.** exp_005 (candidate database, COCONUT + PubChem) is built but **ON HOLD** — external augmentation is deferred and revisited later only if competition-data-only layers fall short. The COCONUT licence call is therefore **deferred, not pending** (§7).
