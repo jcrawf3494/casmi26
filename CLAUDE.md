@@ -13,6 +13,15 @@ Key ledgers: `ideas.md` (§3b), `scored_notebooks.md` (§7), `resources_index.md
 - **NO MERGES by agents.** Claude and any other AI agent only push to a branch and open or update a pull request. Never merge a PR, push directly to `main`, or enable auto-merge, even when asked to "push to GitHub". J reviews and merges every PR (decided 2026-10-10).
 - **NO COMPETITOR WEIGHTS.** Never use weights, checkpoints, embeddings, precomputed predictions or candidate lists from other competitors' notebooks, Datasets or repos. Their code is read for ideas only; we reimplement and train our own (rules.md §0.7, §9.6; decided 2026-10-11).
 - RDKit pinned at **2026.03.3** everywhere (matches the competition metric).
+- **NO HASHING OR ENCRYPTION.** Never add hashing, content digests, checksums, fingerprinting
+  or encryption of data files, model files, run directories, artifacts or notebook outputs —
+  no `hashlib` over files, no digest-named run folders, no digest-match assertions, no
+  `print('hashing', ...)` passes. Name runs `ckpts/<exp_id>/<revision>/<YYYYMMDD-HHMM>` and
+  record input paths. Not open to re-argument on reproducibility or run-identity grounds: raise
+  it and stop instead (rules.md §0.9; decided 2026-10-25). Carve-outs, only these three:
+  `InChIKey14` (the competition metric), Morgan fingerprints (model features), and the two
+  code-version stamps — `casmi.stamp`'s cell-00 version (§1.3b) and `external_pool.key_fingerprint`.
+  Already executed notebooks are left as they are.
 - Kaggle submission notebooks run with **internet DISABLED, <= 9h runtime**. All weights/DBs
   must come from attached Kaggle Datasets. Never add a download call to a submission path.
 - Predictions are per **molecule**, not per spectrum. Always aggregate across a molecule's spectra.

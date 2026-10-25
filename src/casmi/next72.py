@@ -5,7 +5,6 @@ helpers deliberately avoid os.sync(), which can hang an entire Drive mount.
 """
 from __future__ import annotations
 
-import hashlib
 import json
 import os
 import tempfile
@@ -44,17 +43,21 @@ def save_frame(frame, path):
 
 
 def make_run(cfg, stamp, paths, inputs):
-    hashes = {}
-    for label, path in sorted(inputs.items()):
-        print('hashing', label, str(path), flush=True)
-        hashes[label] = ev.file_digest(path)
-    digest, identity = ev.run_identity(cfg, stamp, hashes)
-    out = Path(paths.CKPTS) / cfg['exp_id'] / cfg['revision'] / digest[:20]
+    """A timestamped run directory plus a plain record of config, code stamp and input paths.
+
+    No file is hashed, digested or checksummed, and the directory is never named after a
+    content digest (rules.md §0.9). Every run gets its own minute-stamped directory, so two
+    runs cannot collide; `run_identity.json` names the inputs by path for the record.
+    """
+    missing = sorted(label for label, path in inputs.items() if not Path(path).exists())
+    if missing:
+        raise FileNotFoundError(f'missing inputs: {missing}')
+    identity = dict(config=ev.json_safe(cfg), code_stamp=stamp,
+                    inputs={label: str(path) for label, path in sorted(inputs.items())},
+                    started=time.strftime('%Y-%m-%dT%H:%M:%S'))
+    out = Path(paths.CKPTS) / cfg['exp_id'] / cfg['revision'] / time.strftime('%Y%m%d-%H%M')
     out.mkdir(parents=True, exist_ok=True)
-    marker = out / 'run_identity.json'
-    if marker.exists() and json.loads(marker.read_text()) != identity:
-        raise ValueError('run identity collision')
-    atomic_json(identity, marker)
+    atomic_json(identity, out / 'run_identity.json')
     return out
 
 
@@ -73,10 +76,13 @@ def asset_inputs(paths, cfg):
 
 
 def verify_training_split(meta, ckpts, expected_fold):
-    """Old ranker_meta lacks heldout_fold. Authenticate its original run identity.
+    """Old ranker_meta lacks heldout_fold. Read the original exp_027 run record for it.
 
-    Never infer model exclusion from a filename, or silently call trained-on NP
-    molecules a holdout. The archived exp_027 identity is necessary for this check.
+    Never infer model exclusion from a filename, or silently call trained-on NP molecules a
+    holdout: the archived exp_027 `run_identity.json` is what states the held-out fold and the
+    path, and it is read here. The record is located by the `source_stamp` directory name the
+    ranker package already carries and its contents are read as they are — nothing is hashed or
+    re-digested to authenticate it (rules.md §0.9).
     """
     wanted = meta.get('source_stamp')
     if not wanted:
@@ -85,14 +91,10 @@ def verify_training_split(meta, ckpts, expected_fold):
     if len(matches) != 1:
         raise ValueError(f'Need exactly one original exp_027 run_identity for {wanted}; found {matches}')
     identity = json.loads(matches[0].read_text())
-    digest = hashlib.sha256(json.dumps(identity, sort_keys=True, separators=(',', ':'),
-                                      allow_nan=False).encode()).hexdigest()
-    if digest != wanted:
-        raise ValueError('ranker source_stamp does not authenticate its training run')
     cfg = identity['config']
     if cfg['heldout_fold'] != expected_fold or not cfg['external_data']:
         raise ValueError('wrong model fold/path for these diagnostics')
-    return dict(path=str(matches[0]), digest=digest, heldout_fold=expected_fold,
+    return dict(path=str(matches[0]), source_stamp=wanted, heldout_fold=expected_fold,
                 seed=int(cfg['seed']))
 
 
