@@ -1,5 +1,65 @@
 # CASMI 2026 — PROJECT STATE
 
+## The board sits at 0.70 and we predict 0.237 — three experiments on the two headrooms (2026-10-25)
+- **J: "we need more aggressive ideas than that. The leaderboard is sitting at .7."** What follows is the
+  arithmetic that turned that into a build order, then the three experiments it bought. Nothing here is a
+  run; all three are built and unexecuted.
+- **Where our 0.237 goes, read off the board.** Using the recorded (and still **UNVERIFIED**, §9 — it comes
+  from a competitor forum post) class decomposition `MRR = 0.16·m1 + 0.45·m2 + 0.39·m3`, and exp_010's
+  measured C1 of 0.9306, class 1 contributes `0.16 × 0.9306 = 0.1489` of a 0.237 prediction. The remaining
+  **0.0881** has to come out of m2 and m3. With m3 = 0 that is m2 = 0.0881 / 0.45 = **0.196**, and since
+  exp_029 measured m2 as `coverage × MRR-given-reach` with ranking-given-reach at **0.4156**, the test-side
+  coverage this implies is **0.196 / 0.4156 = 0.471**. Allowing some de-novo credit lowers it: 0.429 at
+  m3 = 0.02, 0.367 at 0.05, **0.263 at 0.10**.
+- **That kills the "reach is the wall" framing.** On the implied test reach, perfect ranking is worth
+  **+0.124** (m2 → 0.45 × 0.471 = 0.212) and perfect reach at today's ranking is worth **+0.099**
+  (m2 → 0.45 × 0.4156 = 0.187). The two headrooms are the same size. exp_029's 0.269 coverage and the
+  0.78 reach wall we had been quoting are a property of **our CV query mix**, not of the hidden test, and
+  were being read as a ceiling they do not establish. Both levers get work; neither is "the" wall.
+- **A leader at 0.70 is not compatible with those shares and retrieval alone.** Retrieval-only (m3 = 0)
+  caps at `0.16 + 0.45 = 0.61`. Reaching 0.70 needs m3 ≈ `(0.70 − 0.61)/0.39 = 0.23` on top of a perfect
+  m1 and m2 — or the 16/45/39 shares are wrong. Either way the number is a reason to **verify the shares**
+  (§9 open question) and to stop treating Layer C as optional. Recorded as an inference from an unverified
+  input, not a finding.
+- **What the audit before building found, and what it ruled out:**
+  - **PubChem whole was already priced and it was not useful.** `pubchem_slice` records two teams gaining
+    +0.001 to +0.002 from adding all 120M structures: thousands of candidates per mass window and the
+    ranker drowns. exp_043 v2 says the same from our side — the ranker's same-formula advantage is largest
+    where there are few competitors. So a bigger pool is **not** on the build list as an act of faith.
+  - **The contrastive encoder (exp_013) is blocked but its peak transformer is not.** `encoder.py` is
+    written and exp_013 is gated on exp_012's cross-instrument key census (1,812 honest keys against a
+    5,000 minimum). That gate blocks the **InfoNCE framing**, not the architecture, so the transformer is
+    reused under a supervised objective instead of sitting unrun.
+- **exp_046 — supervised fingerprint prediction (idea_113, `src/casmi/fp_predictor.py`).** MIST-style: a
+  peak transformer reads the spectrum and predicts the Morgan fingerprint directly (per-bit BCE), then
+  candidates in the window are scored by Bernoulli log-likelihood or cosine against the predicted bits.
+  Tokens carry the precursor as token 0 and sin/cos of both m/z **and neutral loss**. This attacks the
+  **ranking** headroom, which the arithmetic above says is the larger of the two. Pre-registered gate:
+  beat exp_027's **0.4156** ranking-given-reach by **+0.05** on exp_029's honest pool, same queries, same
+  fingerprint space (`assert_same_fingerprint_space` refuses a mismatch). A100.
+- **exp_047 — the formula filter, with an oracle arm (idea_114, `src/casmi/formula_window.py`).** Every
+  Layer B run so far drew candidates from a ±ppm **mass** window, which admits every wrong formula whose
+  mass lands there. Three arms, one scorer, one query set: `mass` (today), `oracle` (window restricted to
+  the **true** formula — a **ceiling, never deployable**), `predicted` (restricted to a formula model's
+  top-k). Read the oracle first: it prices the entire formula lever in minutes on CPU without training
+  anything, and if the ceiling is small then exp_018 does not need re-running at all. Verdicts are reported
+  as two separate fields, `verdict_ceiling` and `verdict_deployable`, so the oracle can never be quoted as
+  a result.
+- **exp_048 — price pool dilution before building one (idea_115, `src/casmi/pool_dilution.py`).** Instead
+  of building a 120M-structure pool and finding out, pad each query's real window with mass-nearest pool
+  rows at 1×/2×/4×/… and measure MRR against window size. The answer is never removed, so the arms stay
+  paired and the only thing that changes is how many wrong candidates the scorer must beat. `fit_decay`
+  gives MRR lost per doubling, `project` extrapolates to a target density **and reports how many doublings
+  past the data it reached**, and `decide` passes only if `target_coverage × projected_ranking` beats
+  today's product by the bar. **It is a projection, labelled one in the output:** SUPPORTED means the build
+  is worth its days, never that the gain is real. Explicitly gated behind exp_046 — a scorer that cannot
+  hold rank under density makes the answer moot.
+- **Built, tested, not run.** Three modules in `src/casmi/`, 61 new tests passing
+  (`tests/test_fp_predictor.py`, `test_formula_window.py`, `test_pool_dilution.py`), three 10-cell
+  notebooks stamped `78f997640de9`, all precheck clean (0 errors / 0 warnings). Both new experiments that
+  score a candidate list use `fusion_gate.reciprocal_rank` on canonical keys, not `metric.reciprocal_rank`
+  on SMILES, because the pool's keys **are** the metric's keys.
+
 ## PR #114 review fixes — 2026-10-25
 - **Review of the merged 72-hour batch (PR #114) found five gaps; all fixed on `claude/project-thread-g9c19i`.** Nothing was run; no results change.
   1. **Main was red on two non-torch tests.** The new modules moved the package hash without re-stamping exp_017 v3 / exp_020 v2 / exp_021 v3 (the PR #107 stamp debt again), and `test_fuse_channels`'s exp_028 cell-01 guard searched for `CONFIG = dict(` while v4 writes `CONFIG = {`, so the test that exists because v2 died on Kaggle in cell 01 no longer covered the notebook going to Kaggle. Seven notebooks re-stamped (`021abdbf384a`); the guard now matches both forms and runs cell 01 with only the torch statements removed, asserts included. v4's CONFIG passes it (`analog_mode='off'`).
@@ -285,6 +345,13 @@ Layered ensemble, fused per molecule, always fill 25 slots, dedupe by InChIKey14
 | exp_016 | ran 2026-10-13 | idea_051: pool-density ladder — exp_014 analog propagation vs exp_015 learned ranker vs spectrum-blind mass, on ONE shared fold-1 query set and ONE shared slate per (mode,K), grown from the natural ±10 ppm window to 1,024 structures, no fallback filler for anyone | **SUPPORTED — the ranker is the Layer B channel.** C2 ranker−analog: +0.0967 at mass K=1024, +0.1271 at formula K=64 (largest usable rungs), tie band ±0.010, 292 C2 queries. 45.0 min on an A100. |
 
 ## 6. Decisions log
+- **2026-10-25 (J): be more aggressive, and stop treating reach as the single wall.** J, on seeing a
+  0.237 prediction against a public board at 0.70: "Why are we doing things that are not helping us gain
+  on the leaderboard. Wasting time on things like this will cost us the competition." The board arithmetic
+  at the top of this file shows the ranking headroom (+0.124) and the reach headroom (+0.099) are the same
+  size, so the 0.78 CV reach wall we had been quoting is a query-mix artifact and not a ceiling. Standing
+  direction: **work both levers, price a lever before building it, and do not spend days on a pool whose
+  published outcome is +0.001.** Registered as idea_113/114/115 and built as exp_046/047/048.
 - **2026-10-25 (J): NO HASHING, DIGESTS, CHECKSUMS OR ENCRYPTION (rules.md §0.9, CLAUDE.md).**
   The exp_043/044/045 batch introduced `next72.make_run`/`asset_inputs`, which read every input
   file to build SHA-256 "content identity" records, named run folders by the resulting digest and
@@ -650,6 +717,15 @@ Layered ensemble, fused per molecule, always fill 25 slots, dedupe by InChIKey14
   representations of 246k structures). New shared code: `src/casmi/ladder.py` (+9 tests). Requires
   `ckpts/exp_015/{single,merged}_best.ckpt` on Drive and reuses `ckpts/exp_014/screen.npz` read-only.
 - **NEW (2026-10-11):** Run exp_014 first after confirming the exp_004 v3 canonical cache; then run exp_015. Both must report C1/C2/C3/all and candidate recall. C3 is unreachable under the train-only pool by construction; log the limitation. Use executed results before adding experiments.csv entries.
+- **NEW (2026-10-25): verify the 16/45/39 class shares.** They are the input to every headroom number
+  in this file and they come from a competitor forum post, never from the host. A public board at 0.70
+  is arithmetically incompatible with them under retrieval alone (the retrieval-only cap is 0.61), so
+  either de-novo is carrying ~0.23 of a leading score or the shares are wrong. Until this is settled,
+  quote the implied test reach as a **range** (0.26 at m3 = 0.10 to 0.47 at m3 = 0), never a point.
+- **NEW (2026-10-25): run order for exp_046/047/048.** exp_047 first — CPU, minutes, and its oracle arm
+  prices the whole formula lever before anything is trained. Then exp_046 on an A100 against the 0.4156
+  ranking-given-reach bar. exp_048 **only after exp_046 reports**, since its decision is a property of
+  the scorer under test; running it against today's ranker answers a question we are trying to replace.
 
 ## 10. Reading list
 MassSpecGym (NeurIPS'24) · DreaMS (Nat Biotech'25) · MIST + MIST-CF (Goldman'23) · DiffMS (Bohde'25) · FlowMS'26 · MARLIN'26 · MS-BART'25 · MSAnchor (AAAI'26) · FRIGID'26 · ICEBERG/SCARF (forward simulation rerank) · spectral entropy (Li, Nat Methods'21) · survey: "De Novo Structure Prediction from Tandem MS" (2026) · Spec2Vec / MS2DeepScore
