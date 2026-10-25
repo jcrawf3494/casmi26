@@ -1,0 +1,43 @@
+{
+  "runs_on": "colab",
+  "seed": 42,
+  "tier": "Better",
+  "revision": "v1",
+  "external_data": true,
+  "external_assets": [
+    "coconut"
+  ],
+  "ranker_dataset": "casmi26-ranker-b",
+  "external_dataset": "casmi26-coconut-pool",
+  "np_library": "enveda-np-examples",
+  "dependency_pins": [
+    "rdkit==2026.03.3",
+    "pyarrow==21.0.0",
+    "tqdm==4.67.1"
+  ],
+  "tqdm_miniters": 10,
+  "archive_timeout_s": 45,
+  "bootstrap_draws": 2000,
+  "decision_min_np": 60,
+  "exp_id": "exp_044",
+  "slug": "repair-feasibility",
+  "diagnostics_run": null,
+  "operators": [
+    "switch",
+    "legacy"
+  ],
+  "repair_seeds": 16,
+  "search_depth": 2,
+  "beam_width": 16,
+  "search_evaluations": 2048,
+  "search_seconds": 30.0,
+  "switch_attempts": 10000,
+  "switch_unique": 256,
+  "expansion_seconds": 2.0,
+  "include_h": true,
+  "local_paths": 4,
+  "local_endpoints": 8,
+  "relative_block": 4096,
+  "smoke_queries": 5,
+  "gain_bar": 0.02
+}

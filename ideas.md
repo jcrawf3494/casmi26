@@ -1,4 +1,11 @@
 # ideas.md — Idea Ledger (CASMI 2026)
+
+### Next 72-hour notebook reservations — 2026-10-25
+| ID | Idea | Added | Status | Valid? | Why | Revisit when |
+|---|---|---|---|---|---|---|
+| idea_104 | Same-formula discrimination and actual C1/C2/C3 pool/reference interventions | 10-25 | built, not executed → exp_043 | unknown | Measure the missing prior cost side and compare non-singleton ranking against capped random/blind orders. Keep small NP samples explicit; no hidden-share forecast. | Review executed exp_043 before scorer/repair expansion |
+| idea_105 | Bounded formula-preserving switches versus legacy edits, local geometry and nearest-relative witnesses | 10-25 | built, not executed → exp_044 | unknown | Separate prediction-input reach from truth-seeded oracle diagnostics; record budget censoring and never call Tanimoto edit distance. | After exp_043 supplies frozen queries and embeddings |
+| idea_106 | Fresh paired CE/adduct conditioning with all NP identities excluded from supervision | 10-25 | built, not executed → exp_045 | unknown | Evaluate the full NP library with clean, identically sized fresh controls; a one-seed pilot funds stronger isomer scoring without replacing production. | Run independently on A100 High-RAM, then expand only on measured lift |
 > Every idea lands here the moment it exists. Ideas are NEVER deleted — status changes,
 > reasons accumulate. `Why` is mandatory for valid AND invalid. Every `no`/`blocked` idea
 > gets a `Revisit when`, and all `not-executed`/`blocked` entries are re-read at the first

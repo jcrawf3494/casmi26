@@ -1,0 +1,65 @@
+{
+  "runs_on": "colab",
+  "seed": 42,
+  "tier": "Better",
+  "revision": "v1",
+  "external_data": true,
+  "external_assets": [
+    "coconut"
+  ],
+  "ranker_dataset": "casmi26-ranker-b",
+  "external_dataset": "casmi26-coconut-pool",
+  "np_library": "enveda-np-examples",
+  "dependency_pins": [
+    "rdkit==2026.03.3",
+    "pyarrow==21.0.0",
+    "tqdm==4.67.1"
+  ],
+  "tqdm_miniters": 10,
+  "archive_timeout_s": 45,
+  "bootstrap_draws": 2000,
+  "decision_min_np": 60,
+  "exp_id": "exp_043",
+  "slug": "ranking-feasibility",
+  "heldout_fold": 4,
+  "support_libraries": [
+    "mona",
+    "riken",
+    "msdial",
+    "gnps",
+    "pluskal_ms2"
+  ],
+  "support_per_library": 60,
+  "prior_lam": 1.0,
+  "repair_seeds": 16,
+  "timing_probe_queries": 10,
+  "isomer_size_bins": [
+    [
+      "2-5",
+      2,
+      5
+    ],
+    [
+      "6-10",
+      6,
+      10
+    ],
+    [
+      "11-25",
+      11,
+      25
+    ],
+    [
+      "26+",
+      26,
+      1000000000
+    ]
+  ],
+  "library_ppm": 20.0,
+  "library_top_peaks": 128,
+  "library_frag_tol": 0.02,
+  "fusion_tau": 0.7,
+  "fusion_lead_a": 3,
+  "fusion_lead_ranker": 3,
+  "smoke_support_per_library": 5
+}
