@@ -49,6 +49,69 @@
 - **exp_034 v1 ran (2026-10-21): INCONCLUSIVE at the gate, decisive in practice — propagation gets NO lead slots in exp_028.** The join of exp_031 v3's and exp_032 v2's per-molecule reports (same 900 queries, identity checked molecule for molecule) gives hits of ranker 197 · analog 183 · **both 174 · only-ranker 23 · only-analog 9** · neither 694. Means: ranker 0.1115 · analog 0.1028 · mass-only 0.0538 · oracle 0.1356. Oracle minus ranker **+0.0241, CI [0.0169, 0.0320]** straddles the +0.020 bar, so the gate cannot call it — but at most 9 of the 21.7 RR points the oracle gains are molecules propagation alone finds, so **≥58% of the ceiling is per-molecule re-ordering no implementable rule can do**. Propagation adds 1.0% of the query set and loses to the ranker on every class, worst on C2 (0.0879 vs 0.1019). **Submission setting: keep τ 0.7 / lead_a 3 / lead_ranker 3 and append the analog list last**, filling only slots the other two leave empty after dedupe; interleaving spends slots worth 0.019–0.022 on the leaderboard (exp_028's own order runs) against ~0.0006 honest MRR of unique value. **matchms offline (exp_011 / idea_084) comes off the critical path again** — nothing on the leaderboard path needs it until the channel earns slots. Review: `executed_experiments/exp_034/results.md`.
 - **One thing could reopen that decision (idea_086, built at exp_034 v2, not run):** the unique-hit rate is measured over a query mix of 467 `pluskal_ms2` and 433 `gnps` against 5 `enveda-np-examples`, and exp_032 showed propagation reaching 0.24–0.29 on the NP-ish libraries against 0.065 on pluskal_ms2. If the 9 unique molecules concentrate in the chemistry the test actually has, the channel is worth more than 1%. v2 adds a per-library table over the same `mix_report.parquet`: Colab CPU, ~2 min, no new computation.
 
+## exp_035 and exp_036 ran — one window closes, one prior earns a probe — 2026-10-25
+
+- **exp_035 ran (Colab GPU, 12.7 min, 900 queries): REJECTED, the Layer B window stays at ±10 ppm,
+  and idea_077 closes.** Paired 5 vs 10 ppm **+0.00338 CI [−0.00006, 0.00692]** (C1 +0.00400 / C2
+  +0.00272 / C3 +0.00340); 3 vs 10 ppm −0.00231 CI [−0.00960, 0.00416]; base (10 ppm)
+  C1/C2/C3/all 0.1215/0.1033/0.1111/**0.1120**, reproducing exp_031 v3's 0.1115 on the same harness.
+  Not one interval reaches the +0.020 bar, and 5 ppm's lower bound sits a hair below zero so it does
+  not even make INCONCLUSIVE.
+- **What makes it worth more than a closed idea: both halves of exp_024's trade came out where
+  exp_024 put them, and the thing that failed is the conversion between them.** Median slate 43 → 24
+  (−44%, against exp_024's −39%), in-window rate on reachable answers 0.877 → 0.853 with the
+  nearest-mass filler rescuing 4. So exp_024's recall and slate numbers were right. **exp_016's
+  −0.069 MRR-per-doubling slope was not**: it turned this 0.84-of-a-halving slate cut into a
+  predicted ~+0.058, and the measurement is about **20× smaller**. That slope does not transfer from
+  exp_016's answer-inserted synthetic slates to a real external pool — exactly what §11 warned in
+  October — so this run retires the chain of reasoning, not just the one idea. The mechanism is
+  plain: dropping 19 of 43 candidates buys nothing when the learned two-view ranker already scored
+  them below the answer, which no mass-only slate-density model can represent.
+- **exp_036 ran (Colab GPU, 12.8 min, same 900 queries): SUPPORTED at the gate — best `lam` +1.0,
+  +0.03642 CI [0.02661, 0.04783] — and it buys the exp_028 path-B leaderboard probe ONLY, not the
+  A100 retrain.** On the external-answer stratum lam +1.0 is **+0.06799 CI [0.04956, 0.08800]**
+  (n=252), MRR-given-reach 0.39984 → 0.46783, +17% relative.
+- **The direction is the real finding and it is unambiguous: the ranker's learned −0.508 sd discount
+  on external candidates has the wrong SIGN for external-only answers, not merely the wrong size.**
+  Every negative `lam` loses monotonically; the optimum is a *premium* of at least +1.0 sd, about
+  twice what would merely cancel the discount.
+- **But the +0.036 is not a board forecast, and three things have to travel with it.** (1) The
+  train-answer stratum a positive `lam` **hurts** contributed **zero molecules, and structurally
+  could not contribute any** — `pool_cv.restrict_pool` drops `HELD − EXTERNAL` and relabels
+  `HELD ∩ EXTERNAL` as `external`, and the queries come from `HELD`, so a query's answer is always
+  external-or-absent. `sp.reweight` dropped it as documented (`dropped: ["train"]`), which also
+  renormalised external's weight 0.45 → 0.536, a 19% inflation of the only stratum that gains.
+  (2) Absent rows score 0 at every `lam`, so the headline is arithmetically `0.06799 × 0.535714 =
+  0.036425` — one stratum, not a mix; the stratified mix-weighted bootstrap carries no information
+  about the trade it was built to price. (3) Holding train at its stated 0.16, the board estimate is
+  `0.0306 + 0.16·d_train`: it clears the bar only if `d_train > −0.066` and stays positive only if
+  `d_train > −0.191`. Neither is measured, and **the gain's mechanism is the loss's mechanism** — a
+  window is ~⅔ external rows, so the premium wins by demoting the ~⅓ train-sourced decoys, the same
+  operation that would bury a train-sourced answer. `lam` +1.0 is also the grid edge (steps
+  +0.0256 / +0.0205 / +0.0161 / +0.0057), so the optimum is unbracketed, and the 16/45/39 split is
+  competitor-reported and unverified.
+- **This leaves a real gap next to exp_031 v3, worth stating plainly.** exp_031 found the arm
+  *carrying* the −0.508 discount beats flat path A by +0.085 on this same pool; exp_036 says push
+  past zero to a +1.0 premium. Not a contradiction — exp_031 compared two differently-trained
+  rankers, a whole-model property — but **both were measured on a population with no train-sourced
+  answers, so neither prices the discount's actual job**, which is protecting exactly those
+  molecules. That is the gap, and it is why the retrain stays unfunded.
+- **Recording defect in exp_035 (reporting only, the gate is unaffected).** Cell 08's per-library
+  split came back empty for all three arms: the call site pre-split `libraries` into lists and
+  `pc.library_mrr` splits again, so the explode dropped the whole frame. **The idea_082 per-library
+  floor check did not run**, so exp_035's headline cannot be read as a floor for
+  `enveda-np-examples` chemistry the way its header promised. One-line fix (pass `ROWS` unchanged);
+  not worth a `_v2` run on its own given REJECTED.
+- **Next, in order.** (1) Probe `lam = 1.0` on the leaderboard from exp_028 path B — one CONFIG
+  line, read against 0.237, and it is the right instrument for a sharper reason than cost: **the
+  hidden test contains the train-answer stratum this harness forbids**, so the probe measures the
+  one term the CV cannot. (2) Only if the probe holds does the idea_085 retrain earn an A100.
+  (3) If the cost side is wanted from CV before spending a submission slot, it needs a different
+  pool construction — hold out a query's *spectra* while leaving its *structure* on the train side
+  of the pool — which is a new experiment, not an exp_036 `_v2`. (4) The window needs nothing: no
+  probe, no retrain, nothing to package. Reach is still the binding term (exp_029 v2: coverage
+  0.269 × MRR-given-reach 0.4156), which is what exp_042 is queued to price.
+
 ## The coverage census is built, and the repo is reconciled — 2026-10-25
 
 - **exp_042 is built and waiting on a run: `notebooks/exp_042_coverage-census.ipynb` (idea_101, Colab CPU, ~10 min, no model, no spectra, nothing new attached).** It measures the term exp_029 and exp_041 both named as binding, on all labelled structures instead of 900, using `casmi.coverage_census` (built 2026-10-22 in PR #107 and parked until exp_029 made reach the ceiling). The identity it rests on: under the exp_029/031/032 construction the deployment pool is train minus the held-out fold plus the external source as it is, and holding a fold out removes exactly those structures' own keys, so `reachable(key) ⇔ key ∈ COCONUT` — a set membership, independent of which fold was held out, so no ranker, no spectra and no mass window are involved.
