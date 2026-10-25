@@ -1,0 +1,66 @@
+{
+  "runs_on": "colab",
+  "seed": 42,
+  "tier": "Better",
+  "revision": "v1",
+  "external_data": true,
+  "external_assets": [
+    "coconut"
+  ],
+  "ranker_dataset": "casmi26-ranker-b",
+  "external_dataset": "casmi26-coconut-pool",
+  "np_library": "enveda-np-examples",
+  "dependency_pins": [
+    "rdkit==2026.03.3",
+    "pyarrow==21.0.0",
+    "tqdm==4.67.1"
+  ],
+  "tqdm_miniters": 10,
+  "archive_timeout_s": 45,
+  "bootstrap_draws": 2000,
+  "decision_min_np": 60,
+  "exp_id": "exp_045",
+  "slug": "metadata-ranker-pilot",
+  "train_folds": [
+    0,
+    1,
+    2
+  ],
+  "calibration_fold": 3,
+  "calibration_libraries": [
+    "mona",
+    "riken",
+    "msdial"
+  ],
+  "calibration_per_library": 60,
+  "adducts": [
+    "[M+H]+",
+    "[M-H]-",
+    "[M+Na]+",
+    "[M+K]+",
+    "[M+NH4]+",
+    "[M+Cl]-",
+    "[M+CH2O2-H]-",
+    "[M+C2H4O2-H]-",
+    "[M-H2O+H]+",
+    "[M-H2O-H]-",
+    "[M-2H2O+H]+",
+    "[M+2H]2+"
+  ],
+  "ce_scale_ev": 100.0,
+  "ce_clip_ev": 300.0,
+  "batch_size": 64,
+  "n_decoys": 63,
+  "steps": 4000,
+  "hidden": 1024,
+  "dropout": 0.1,
+  "lr": 0.0002,
+  "weight_decay": 0.01,
+  "grad_clip": 1.0,
+  "validate_every": 500,
+  "timing_steps": 50,
+  "smoke_train_keys": 3000,
+  "smoke_calibration_keys": 12,
+  "smoke_steps": 100,
+  "gain_bar": 0.02
+}
