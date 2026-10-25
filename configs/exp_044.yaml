@@ -2,7 +2,7 @@
   "runs_on": "colab",
   "seed": 42,
   "tier": "Better",
-  "revision": "v1",
+  "revision": "v2",
   "external_data": true,
   "external_assets": [
     "coconut"
@@ -20,7 +20,7 @@
   "bootstrap_draws": 2000,
   "decision_min_np": 60,
   "exp_id": "exp_044",
-  "slug": "repair-feasibility",
+  "slug": "repair-feasibility_v2",
   "diagnostics_run": null,
   "operators": [
     "switch",
@@ -39,5 +39,26 @@
   "local_endpoints": 8,
   "relative_block": 4096,
   "smoke_queries": 5,
-  "gain_bar": 0.02
+  "gain_bar": 0.02,
+  "ladder_queries": 48,
+  "budget_ladder": [
+    [
+      1,
+      16,
+      512,
+      10.0
+    ],
+    [
+      2,
+      16,
+      2048,
+      30.0
+    ],
+    [
+      3,
+      32,
+      6144,
+      90.0
+    ]
+  ]
 }
