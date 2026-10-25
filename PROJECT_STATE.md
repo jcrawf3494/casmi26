@@ -1,8 +1,19 @@
 # CASMI 2026 — PROJECT STATE
 
+## PR #114 review fixes — 2026-10-25
+- **Review of the merged 72-hour batch (PR #114) found five gaps; all fixed on `claude/project-thread-g9c19i`.** Nothing was run; no results change.
+  1. **Main was red on two non-torch tests.** The new modules moved the package hash without re-stamping exp_017 v3 / exp_020 v2 / exp_021 v3 (the PR #107 stamp debt again), and `test_fuse_channels`'s exp_028 cell-01 guard searched for `CONFIG = dict(` while v4 writes `CONFIG = {`, so the test that exists because v2 died on Kaggle in cell 01 no longer covered the notebook going to Kaggle. Seven notebooks re-stamped (`021abdbf384a`); the guard now matches both forms and runs cell 01 with only the torch statements removed, asserts included. v4's CONFIG passes it (`analog_mode='off'`).
+  2. **exp_044 → v2: budget that reaches its depth, plus a ladder.** v1's beam let 16 seeds × up to 256 switches spend the whole 2,048-evaluation budget at depth 1, so the nominal depth-2 search never reached depth 2 and late seeds were never expanded. Evaluations and seconds are now split over remaining depths with round-robin across the frontier, `*_depth_reached` is reported, and new cell 05 runs a depth/beam ladder (1/16/512/10 s, 2/16/2,048/30 s, 3/32/6,144/90 s) on 48 seeded NP queries: recall, MRR@3, censoring and seconds per molecule. Worst case +~1.7 h.
+  3. **Seeded move order.** 2-switch bond pairs (and legacy edits) were visited in atom-index order with a 256-unique cap, so a truncated expansion was a biased prefix that under-explored bonds on high-index atoms. Both now use a per-molecule seeded permutation (`repair_probe.molecule_rng`).
+  4. **exp_043 → v2: a real spectrum-blind baseline.** v1's "blind" order sorted same-formula isomers by mass then key; they tie on mass, so it was a second random order. It is now a Morgan-bit prevalence log-likelihood over the honest pool's train side (`ranking_probe.prevalence_weights`); the old order stays as `keyorder_rr`, and `blind_vs_random` plus per-size `vs_blind` are reported. exp_044 v2 reads exp_043 v2.
+  5. **Ledger.** The 72-hour table moved below the ledger preamble, idea_104/105 record their v2 changes, and the surviving ideas from the research-direction review are registered as **idea_107–112** (peak–graph scorer, exp_019 audit + mass-shell decoding, own COCONUT structure prior, PubChem isomers as training negatives, the deferred large virtual pool, glycoside specialists deprioritized), with a note on the FRIGID correction and the rank-1–2 requirement for generated answers.
+- **Tests:** 352 pass, 4 skip; the 12 failures are all `ModuleNotFoundError: torch` in this container. New `tests/test_next72_repairs.py` covers the three code fixes. All seven re-stamped notebooks pass the precheck with 0 errors / 0 warnings.
+- **Still open, not part of this fix:** exp_042's executed record (results.md row, `experiments.csv` row, executed copy) is not on main yet.
+- **Run order unchanged:** exp_028 v4 dry run and exp_043 v2 first (exp_045 independently), then exp_044 v2 on the completed exp_043 v2 run.
+
 ## Next 72 hours — built, awaiting execution (2026-10-25)
 - Target remains **0.7 MRR@25**; this batch measures the next ranking/repair route and does not establish feasibility. J's exp_042 outputs confirm 236/240 NP-example structures in COCONUT, with both agreement checks passing. This is structure coverage on that library, not a hidden-test estimate.
-- Plan and exact inputs: [next 72 hours](docs/NEXT_72_HOURS_2026-10-25.md). Built **exp_028 v4**, **exp_043**, **exp_044**, **exp_045**, with reusable helpers and source stamps. All unexecuted; no results or scoreboard entries added.
+- Plan and exact inputs: [next 72 hours](docs/NEXT_72_HOURS_2026-10-25.md). Built **exp_028 v4**, **exp_043** (now v2), **exp_044** (now v2), **exp_045**, with reusable helpers and source stamps. All unexecuted; no results or scoreboard entries added.
 - exp_028 v4 wires the +1.0 source prior into in-window scoring, shares embeddings with the zero-prior baseline, disables analogs and validates full 25-slot outputs. It defaults to dry run; scored filename requires exact dataset versions, reviewed CV record and a predicted LB. Attach competition, casmi26-wheels, casmi26-exp004-keys including metadata, and casmi26-ranker-b (already contains both weights and the COCONUT union pool).
 - exp_043 measures same-formula ranking versus capped random/blind orders, formula seed coverage, fingerprint mismatch and a real spectrum-holdout retained-answer cost control. Original exp_027 training identity is required to authenticate model exclusion. Small NP report sample remains explicit.
 - exp_044 follows exp_043 with bounded formula-preserving switches versus legacy edits, local score geometry and oracle nearest-relative/path diagnostics. Censored searches are not impossibility claims; truth-seeded diagnostics remain separate from prediction-input search.
@@ -112,8 +123,8 @@
   floor check did not run**, so exp_035's headline cannot be read as a floor for
   `enveda-np-examples` chemistry the way its header promised. One-line fix (pass `ROWS` unchanged);
   not worth a `_v2` run on its own given REJECTED.
-- **Next, in order.** (1) Probe `lam = 1.0` on the leaderboard from exp_028 path B — one CONFIG
-  line, read against 0.237, and it is the right instrument for a sharper reason than cost: **the
+- **Next, in order.** (1) Probe `lam = 1.0` on the leaderboard from exp_028 path B — ~~one CONFIG
+  line~~ (corrected 10-25: exp_028 v3 never called the prior, so the probe needed exp_028 v4, which wires `apply_prior` into in-window scoring), read against 0.237, and it is the right instrument for a sharper reason than cost: **the
   hidden test contains the train-answer stratum this harness forbids**, so the probe measures the
   one term the CV cannot. (2) Only if the probe holds does the idea_085 retrain earn an A100.
   (3) If the cost side is wanted from CV before spending a submission slot, it needs a different

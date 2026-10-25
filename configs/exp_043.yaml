@@ -2,7 +2,7 @@
   "runs_on": "colab",
   "seed": 42,
   "tier": "Better",
-  "revision": "v1",
+  "revision": "v2",
   "external_data": true,
   "external_assets": [
     "coconut"
@@ -20,7 +20,7 @@
   "bootstrap_draws": 2000,
   "decision_min_np": 60,
   "exp_id": "exp_043",
-  "slug": "ranking-feasibility",
+  "slug": "ranking-feasibility_v2",
   "heldout_fold": 4,
   "support_libraries": [
     "mona",

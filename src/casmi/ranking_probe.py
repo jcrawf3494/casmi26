@@ -31,7 +31,26 @@ def split_spectra(group):
     return group.loc[ids[0::2]], group.loc[ids[1::2]]
 
 
-def same_formula_row(key, truth, ids, scores, pool, bits, radius):
+def prevalence_weights(pool, block=32768, smoothing=1.):
+    """Spectrum-blind structure prior: per-bit log-odds of Morgan-bit prevalence over the pool's
+    TRAIN-side structures (the honest pool already excludes the held-out fold, so no answer leaks).
+
+    `fps @ weights` is the log-likelihood of a fingerprint under independent bit prevalence, up to a
+    constant shared by every candidate, i.e. "how typical of known chemistry is this structure".
+    It is the spectrum-blind baseline for same-formula ordering. Equal-formula isomers tie on exact
+    mass, so a mass-then-key order is only a second random order and cannot serve as one.
+    """
+    rows = np.flatnonzero(pool.frame.source.to_numpy() == 'train')
+    if not len(rows):
+        raise ValueError('prevalence prior needs train-side structures in the pool')
+    counts = np.zeros(pool.bits, dtype=np.float64)
+    for start in range(0, len(rows), block):
+        counts += pool.fps(rows[start:start + block]).sum(0)
+    p = (counts + smoothing) / (len(rows) + 2 * smoothing)
+    return np.log(p / (1 - p)).astype(np.float32)
+
+
+def same_formula_row(key, truth, ids, scores, pool, bits, radius, prior_weights=None):
     target = n72.formula(truth)
     keep = [j for j, i in enumerate(ids) if n72.formula(pool.smiles[int(i)]) == target]
     same = np.asarray([int(ids[j]) for j in keep], dtype=int)
@@ -48,13 +67,19 @@ def same_formula_row(key, truth, ids, scores, pool, bits, radius):
         collisions = int(np.all(fingerprints == target_fp, axis=1).sum()) if n else 0
         canon_fp = fr.make_fps([n72.canonical_smiles(pool.smiles[true_idx])], bits, radius)[0]
         changed = bool(not np.array_equal(target_fp, canon_fp))
-    blind = sorted(same, key=lambda i: (abs(pool.mass[i] - pool.mass[true_idx])
-                                       if true_idx is not None else 0., pool.keys[i]))
-    # Equal-formula exact masses tie; use canonical key as the explicit spectrum-blind order.
+    # Equal-formula exact masses tie, so this falls through to canonical-key order: a fixed
+    # arbitrary order, kept only as a second random control (v1 called it the blind baseline).
+    keyorder = sorted(same, key=lambda i: pool.keys[i])
+    if prior_weights is not None and n:
+        prior = fingerprints @ prior_weights
+        blind = [int(i) for i, _ in sorted(zip(same, prior), key=lambda p: (-float(p[1]), pool.keys[p[0]]))]
+    else:
+        blind = keyorder
     row = dict(canonical_key=key, formula=target, n_isomers=n, answer_present=answer,
                rr=n72.key_rr([pool.keys[i] for i, _ in order], key),
                random_rr=n72.random_mrr(n) if answer else 0.,
                blind_rr=n72.key_rr([pool.keys[i] for i in blind], key),
+               keyorder_rr=n72.key_rr([pool.keys[i] for i in keyorder], key),
                fp_collision_count=collisions, true_fp_changes_after_canonicalization=changed)
     return row
 
@@ -76,6 +101,7 @@ def score_cohort(models, inflated, frame, cohort, held, external_keys, cfg, rcfg
         if len(selected):
             groups[key] = selected
     answers = {k: str(min(groups[k].normalized_smiles)) for k in keys}
+    prior_weights = prevalence_weights(honest)
     arm_rows, formula_rows, cache, arrays = [], [], [], {}
     started = time.perf_counter()
     cohort_at = cohort.set_index('canonical_key')
@@ -99,7 +125,8 @@ def score_cohort(models, inflated, frame, cohort, held, external_keys, cfg, rcfg
                                      reachable=key in pool.at, predictions=values))
         ids = honest.window(mass, rcfg['candidate_ppm']) if masses else np.empty(0, int)
         scores = fr.two_view_scores(*embedding, honest.fps(ids)) if len(ids) else np.empty(0)
-        probe = same_formula_row(key, answers[key], ids, scores, honest, rcfg['fp_bits'], rcfg['fp_radius'])
+        probe = same_formula_row(key, answers[key], ids, scores, honest, rcfg['fp_bits'], rcfg['fp_radius'],
+                                 prior_weights)
         ordered = sorted(zip(ids, scores), key=lambda x: (-float(x[1]), honest.keys[int(x[0])]))
         seed_ids = [int(i) for i, _ in ordered[:cfg['repair_seeds']]]
         probe['start_formula_coverage'] = n72.formula(answers[key]) in {
@@ -179,12 +206,15 @@ def summarize(arms, formula_rows, cohort, cfg):
             set(cohort.loc[cohort.is_np, 'canonical_key']))])]:
         metrics['same_formula'][name] = dict(n=len(selected),
             vs_random=n72.interval(selected.rr, selected.random_rr, cfg['seed'], cfg['bootstrap_draws']),
-            vs_blind=n72.interval(selected.rr, selected.blind_rr, cfg['seed'], cfg['bootstrap_draws']))
+            vs_blind=n72.interval(selected.rr, selected.blind_rr, cfg['seed'], cfg['bootstrap_draws']),
+            blind_vs_random=n72.interval(selected.blind_rr, selected.random_rr, cfg['seed'],
+                                         cfg['bootstrap_draws']))
     metrics['same_formula_size_groups'] = []
     for name, lo, hi in cfg['isomer_size_bins']:
         part = use[(use.n_isomers >= lo) & (use.n_isomers <= hi)]
         metrics['same_formula_size_groups'].append(dict(group=name, n=len(part),
-            vs_random=n72.interval(part.rr, part.random_rr, cfg['seed'], cfg['bootstrap_draws'])))
+            vs_random=n72.interval(part.rr, part.random_rr, cfg['seed'], cfg['bootstrap_draws']),
+            vs_blind=n72.interval(part.rr, part.blind_rr, cfg['seed'], cfg['bootstrap_draws'])))
     metrics['np_count'] = int(cohort.is_np.sum())
     metrics['small_np'] = metrics['np_count'] < cfg['decision_min_np']
     metrics['generation_mrr'] = None
