@@ -43,3 +43,44 @@
   needs no new computation (idea_086).
 - Next: do not package matchms for this channel yet (exp_011 comes off the critical path again,
   idea_084 parked); run exp_034 v2 for the per-library split, and put the next effort into reach.
+
+---
+
+# exp_034 v2 executed review — 2026-10-24
+
+- Author: J · notebook `exp_034_channel-disagreement_v2__20261024-1853.ipynb` · casmi stamp
+  `177b0e50e90b` · Colab CPU, tier Better, **1.3 min** · artifacts
+  `ckpts/exp_034/v2/85d0b617e301fc48a6d7`.
+- Execution: 7 code cells, counts 1–7, in order, no errors. Same two upstream reports as v1
+  (`exp_031/v3/2729b8480cf59a9e1e15`, `exp_032/v2/36a0e44334b7e1055116`), molecule-for-molecule
+  identity checked in cell 04. Nothing recomputed.
+- Eligibility: nothing new — our own exp_031/exp_032 outputs over competition data (§5 exemption),
+  COCONUT CC0 / CC BY 4.0 host-cleared 743234, our own exp_027 weights. No NIST, no competitor assets.
+
+## Verdict: INCONCLUSIVE at the gate (unchanged), and **idea_086's reopening condition FAILS**
+- The ceiling is identical to v1: oracle minus the ranker **+0.02408 CI [0.01689, 0.03202]**
+  against the +0.020 bar, n=900 — straddling. Channel means: ranker 0.1115, analog 0.1028,
+  mass-only 0.0538, oracle 0.1356. Per class the oracle gain is C1 +0.0299, **C2 +0.0180**,
+  C3 +0.0243, so the class retrieval actually serves is the one below the bar.
+- Hit overlap is unchanged: 197 ranker, 183 analog, **174 both, 23 only-ranker, 9 only-analog**,
+  694 neither. Per molecule the better channel is a **tie for 757 of 900** (ranker 87, analog 56).
+- **The new per-library table answers idea_086 against the channel.** The 9 unique-analog molecules
+  do *not* sit in the test's chemistry: `enveda-np-examples` has **only-analog 0, rate 0.000**
+  against 0.018 over every library. The highest unique-analog rates are `msdial` 0.0519,
+  `mona` 0.0476 and `riken` 0.0390 — the mid-coverage libraries, not the NP-like one.
+- On the reachable molecules alone the ceiling is +0.0860 CI [0.0613, 0.1131], n=252, but that is
+  conditioned on reach; the deployable ceiling over all 900 is the +0.024.
+
+## Decision this drives
+**v1's decision stands and is now closed rather than provisional:** no lead slots for analog
+propagation in exp_028, `analog_mode='tail'`, `analog_slots=5`. With idea_100 (tail retired after
+`sub-1021-1` moved the board −0.001 on slots 21–25), the honest statement is that this channel is
+worth approximately nothing in its current placement, and no fusion rule is worth writing.
+
+Read with exp_029 v2 the same day, it is the same conclusion from a second direction: the two
+channels agree on 174 of their 206 union hits, so disagreement is not the lever — **reach is**
+(coverage 0.269 against MRR-given-reach 0.4156).
+
+## Next action
+Close idea_086. Do not package matchms for this channel (exp_011 stays off the critical path,
+idea_084 parked). Put the effort into reach.

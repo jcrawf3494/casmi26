@@ -157,3 +157,54 @@ verdict, which reads only saved columns.
    used again, and note in the harness that a novelty cut over a novelty-blind pool measures the
    strata's chemistry rather than novelty. Two experiments have now reported a novelty cut that
    could not have shown anything else.
+
+---
+
+# exp_041 v2 executed review — 2026-10-24
+
+- Author: J · notebook `exp_041_query-profile_v2__20261024-0301.ipynb` · casmi stamp
+  `177b0e50e90b` (the repo's v2 code) · key fingerprint `2979db353f27` · Colab CPU, tier Better,
+  1.8 min, pandas 2.2.3, RDKit 2026.03.3.
+- **Naming:** `CONFIG['revision']` was never bumped past `v1`, so the run archived itself as
+  `exp_041_query-profile_v1__20261024-0301.ipynb` under `ckpts/exp_041/v1/76fd0b664c6b1990eede`.
+  The code is the v2 notebook — the stamp proves it, and cell 08 exists only in v2 — so the file
+  is stored here under its real version.
+- Execution: 10 code cells, counts 1–10, in order, no errors. Same panel as v1: 900 molecules,
+  1,448 (molecule, library) rows, 11 libraries, hit rate 0.2189 / reachable 0.2800 / MRR 0.1115.
+- All three v1 repairs took effect: `base_peak_share` (1,448 rows) and `mean_collision_energy`
+  (825) are measured, `n_spectra_available` replaces the capped `n_spectra`, and the new cell 08
+  control ran.
+
+## Verdict: POOL (unchanged) · NOVELTY-REAL (label oversells it)
+- **Question 1 — POOL, identical to v1.** Coverage spans **4.61x** across the 7 libraries above
+  the size floor (`pluskal_ms2` 0.176 to `mona` 0.810) against **1.32x** for hit-given-reach.
+- **Question 2 — the only surviving gap is C1 − C2**, +0.0612 standardised, CI [0.0032, 0.1156].
+  C1 − C3 is +0.0094 CI [−0.0449, 0.0631] and C2 − C3 is −0.0528 CI [−0.1074, 0.0041]: both
+  straddle zero, so **C3 separates from nothing**. `confounded` is false, as in v1. The gate only
+  requires the interval to exclude zero and the point estimate to clear 0.020, which is weaker
+  than the project's standing whole-interval rule — under that rule the gap would not clear.
+- **Question 3 — four features clear the bar holding library fixed:** `timstof_share` −0.2234
+  CI [−0.2506, −0.1952], `n_adducts` +0.2059, `n_spectra_available` +0.2056, `base_peak_share`
+  −0.0492. `mean_collision_energy` (+0.0517, CI straddles) and `median_precursor_mz` do not;
+  `median_num_peaks` is the one flagged **confounded** (0.0303 crude → 0.0093 standardised);
+  `n_spectra` and `usable_adduct_share` are constant and unmeasurable.
+
+## The new cell 08 is the result that matters
+Every feature that moves the hit moves **reachability** at least as much — `share_via_reach`
+1.77 (`base_peak_share`), 1.24 (`n_spectra_available`), 1.23 (`timstof_share`), 1.03
+(`n_adducts`). The notebook's own line: *"0 features move the hit by more than their effect on
+reach explains — on this query set every measured feature is a database signal, not a spectrum
+one."* idea_099's premise does not survive it.
+
+It also explains exp_038 mechanically: a router built on these features predicts pool membership,
+pool membership tracks library, and exp_038's precision tracked the held-out library's base rate
+at Spearman 0.955. Two runs, one mechanism.
+
+## Decision this drives
+The spectrum-side track closes rather than merely failing to clear a bar: idea_099 becomes
+`no`, and the lever stays the candidate pool. The two features v1's schema bug hid both came back
+small, so that bug cost nothing substantive.
+
+## Next action
+No spectrum-selection build. Still no `exp_027/**/ranker_meta.json` on Drive, so `spectra_eval=8`
+is unconfirmed for a third consecutive run.
