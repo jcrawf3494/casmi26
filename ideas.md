@@ -264,3 +264,11 @@ MARLIN warm-starts from FRIGID, so before quoting either as evidence, confirm wh
 produced it. Under the unverified 16/45/39 mix, 0.7 needs per-class MRR around 0.95 / 0.90 / 0.40;
 a generated answer that starts at rank 4 is capped at 0.25, so generated candidates must be able to
 earn ranks 1–2 (idea_100).
+
+## Local wildcard work imported on 2026-10-27
+
+Historical snapshots use a local experiment/idea namespace. Their `idea_107` referred to Molecular Sudoku and does not replace the existing idea_107 peak–graph pilot above. The following entry maps that local work into this ledger. Earlier idea_063 evidence and the distinct metric-loss proposal in idea_093 remain intact.
+
+| ID | Idea | Added | Status | Valid? | Why | Revisit when |
+|---|---|---|---|---|---|---|
+| idea_116 | Molecular Sudoku: own continuous-peak/graph scorer, legal bounded chemistry and input-only molecular-network coupling; controlled hard-negative follow-ups | 2026-10-27 | executed → local wildcard046 v1/v2/v3 and049 v1/v2;050 running,051 draft | unknown | Final frozen ensemble with independent library lead1/gen-off gives NP C1/C2 .615088/.311452. Revised049 makes real subsets (3.3% identical, teacher gap+2.85 raw) but hard C2 .303431 vs random .304393; paired CI excludes the +.02 scaling target. C3 generation remains weak and ranking-only C3 has zero reach. NP is iterative development; no hidden score or established .7 route. See docs/WILDCARD_RESEARCH_UPDATE_2026-10-27.md | Review050 evidence and051 reach; revisit mining only with new representation/evidence or a better-matched calibration population. Future versions follow current no-hashing rules; preserve executed snapshots |

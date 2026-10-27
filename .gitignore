@@ -25,3 +25,23 @@ ckpts/
 #  so their text files commit normally; the *.parquet/ckpt rules still
 #  block any heavy files that land in them)
 src/casmi.egg-info/
+
+# Local publication workspaces, dependency caches and authoring fixtures
+.publish_next72/
+__codex_parallel/
+.pytest_cache/
+.ipynb_checkpoints/
+.smoke_cache/
+.shape_fix_check/
+.pytest_tmp*/
+
+# Literal credential patterns (comments must be on their own lines)
+kaggle.json
+access_token
+.env.*
+!.env.example
+
+# Training arrays and graph-cache binaries stay on Drive
+*.npy
+*.npz
+*.bin
