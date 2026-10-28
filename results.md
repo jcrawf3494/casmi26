@@ -63,3 +63,9 @@ These local experiment numbers are separate from GitHub's existing 046–048. Se
 - [exp_046 wildcard v3 finishing, 2026-10-26](wildcard_finish_20261026/results.md): calibrated C1/C2/C3 0.610798/0.294953/0.002443; C2 +0.032613 with positive paired CI versus v2 database. Final checkpoint ensemble improves standalone ranking; generation remains weak. No hidden score.
 
 - [exp_046 wildcard v2 recovery, 2026-10-26](wildcard_recovery_20261026/results.md): corrected database C1/C2 MRR 0.619089/0.262340; generation adds deleted-C3 0.002334 with small retrieval costs. Keep database control; no established 0.7 route. Distinct from GitHub's separately numbered fingerprint experiment.
+
+## 2026-10-28 — forward results and submission preparation
+- [050 original](large_gain_20261026/results_exp_050.md) and [050v2 corrected replay](forward_finish_20261027/results.md): supported ranking gain versus final046; learned intensities not uniquely established versus tuned uniform control.
+- [0.244 champion review](next72_20261025/results.md): user-reported score from exp028v4 prior arm.
+- [exp052/053 comparison build](submission_comparison_20261028/README.md): unexecuted export/inference, no new score.
+- [References and qualified rules review](references.md): public0.477 is a competitor result, not our experiment.

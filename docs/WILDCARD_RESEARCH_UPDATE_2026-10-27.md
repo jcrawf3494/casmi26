@@ -1,5 +1,7 @@
 # Wildcard research handoff — 2026-10-27
 
+**Update2026-10-28:** PR119 is merged. 050v1/v2 have completed; [v2 results](../forward_finish_20261027/results.md). Current leaderboard champion is0.244 from028v4. Use [new exp052/053](../submission_comparison_20261028/README.md) for deployment; historical047 remains retired. Statements below describe the earlier handoff.
+
 This PR brings the local wildcard research, notebook sources, plans and reviewed results into the current repository. The earlier [72-hour plan](NEXT_72_HOURS_2026-10-25.md) is already on main. No leaderboard submission or new hidden score accompanies this update.
 
 ## Current decision
