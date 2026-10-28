@@ -1,0 +1,55 @@
+{
+  "exp_id": "exp_050",
+  "revision": "v2-evidence-replay",
+  "runs_on": "colab",
+  "seed": 42,
+  "timezone": "America/New_York",
+  "external_data": true,
+  "external_assets": [
+    "coconut"
+  ],
+  "source_relative": "exp_050/v1/af4c7e22cf2a87c59957",
+  "parent_relative": "exp_046/v1/3ba983f5e4cfe47c2996",
+  "expected_source_version": "8f6128791aec",
+  "final_seeds": [
+    42,
+    1337
+  ],
+  "dependency_pins": [
+    "rdkit==2026.03.3",
+    "pyarrow==21.0.0",
+    "tqdm==4.67.1"
+  ],
+  "deterministic": true,
+  "float32_matmul_precision": "highest",
+  "slots": 25,
+  "read_batch_rows": 32768,
+  "minimum_queries": 12,
+  "inverse_batch": 256,
+  "forward_batch": 64,
+  "library_ppm": 20.0,
+  "library_candidates": 25,
+  "fusion_tau": 0.7,
+  "fusion_lead_ranker": 3,
+  "library_leads": [
+    0,
+    1,
+    3
+  ],
+  "anchor_library_lead": 1,
+  "score_std_floor": 0.05,
+  "mixture_grid": [
+    0.0,
+    0.25,
+    0.5,
+    0.75,
+    1.0
+  ],
+  "fixed_forward_weight": 0.25,
+  "uniform_background_probability": 0.5,
+  "max_c1_regret": 0.005,
+  "bootstrap_draws": 2000,
+  "legacy_replay_mrr_tolerance": 0.002,
+  "archive_timeout_s": 30,
+  "tqdm_miniters": 10
+}
