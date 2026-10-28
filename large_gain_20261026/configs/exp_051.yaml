@@ -1,0 +1,157 @@
+{
+  "exp_id": "exp_051",
+  "slug": "scaffold-fragment-assembly",
+  "revision": "v1",
+  "runs_on": "colab",
+  "seed": 42,
+  "tier": "Best",
+  "deterministic": true,
+  "float32_matmul_precision": "highest",
+  "external_data": true,
+  "external_assets": [
+    "coconut"
+  ],
+  "target_mrr": 0.7,
+  "parent_relative": "exp_046/v1/3ba983f5e4cfe47c2996",
+  "expected_seeds": [
+    42,
+    1337
+  ],
+  "dependency_pins": [
+    "rdkit==2026.03.3",
+    "pyarrow==21.0.0",
+    "tqdm==4.67.1"
+  ],
+  "slots": 25,
+  "candidate_ppm": 10.0,
+  "candidate_batch": 256,
+  "minimum_candidate_batch": 32,
+  "query_cache_size": 8,
+  "precision": "fp32",
+  "fp32_parity_atol": 0.001,
+  "precision_probe_queries": 4,
+  "precision_probe_candidates": 128,
+  "probe_min_candidates": 25,
+  "bf16_top1_agreement": 1.0,
+  "bf16_top25_overlap": 0.98,
+  "bf16_score_atol": 0.05,
+  "metadata_backend": "pandas",
+  "cudf_probe_rows": 100000,
+  "cudf_speed_ratio": 0.9,
+  "copy_block_bytes": 8388608,
+  "screen_per_view": 128,
+  "library_candidates": 16,
+  "wide_mass_da": 200.0,
+  "wide_seeds": 0,
+  "own_seeds": 0,
+  "neighbor_seeds": 0,
+  "seed_library_threshold": 0.7,
+  "seed_library_count": 2,
+  "proposal_workers": 1,
+  "edit_seconds": 0.4,
+  "edit_attempts": 1500,
+  "edit_products": 24,
+  "switch_attempts": 600,
+  "switch_products": 16,
+  "parent_seconds": 2.0,
+  "bridge_mass_paths": 3,
+  "bridge_per_mass": 2,
+  "bridge_intermediates": 4,
+  "bridge_parents_per_source": 1,
+  "products_per_source_route": 32,
+  "fallback_scan": 10000,
+  "score_std_floor": 0.05,
+  "scorer_variants": [
+    "0",
+    "1",
+    "ensemble"
+  ],
+  "fusion_variants": [
+    "ranker",
+    "production"
+  ],
+  "generation_variants": [
+    "direct",
+    "bridge"
+  ],
+  "network_weight_grid": [
+    0.0,
+    0.5
+  ],
+  "generated_offset_grid": [
+    0.0,
+    -1.0,
+    -2.0
+  ],
+  "max_generation_regret": 0.005,
+  "min_generated_calibration_hits": 3,
+  "min_policy_queries": 12,
+  "fusion_tau": 0.7,
+  "fusion_lead_a": 3,
+  "fusion_lead_ranker": 3,
+  "message_rounds": 8,
+  "message_cap": 0.75,
+  "message_damping": 0.5,
+  "bootstrap_draws": 2000,
+  "archive_timeout_s": 30,
+  "tqdm_miniters": 10,
+  "scenario_shares": {
+    "UNVERIFIED_16_45_39": {
+      "C1": 0.16,
+      "C2": 0.45,
+      "C3": 0.39
+    },
+    "sensitivity_20_40_40": {
+      "C1": 0.2,
+      "C2": 0.4,
+      "C3": 0.4
+    },
+    "sensitivity_10_35_55": {
+      "C1": 0.1,
+      "C2": 0.35,
+      "C3": 0.55
+    }
+  },
+  "minimum_c2_gain": 0.02,
+  "max_atoms": 200,
+  "assembly_bank_train_keys": 30000,
+  "assembly_bank_max_fragments": 50000,
+  "assembly_bank_checkpoint_every": 1000,
+  "assembly_parent_provenance_cap": 4,
+  "assembly_single_cuts": 12,
+  "assembly_double_cuts": 16,
+  "assembly_min_piece_atoms": 2,
+  "assembly_max_piece_atoms": 80,
+  "assembly_evidence_peaks": 64,
+  "assembly_evidence_batch": 4096,
+  "assembly_hydrogen_shifts": [
+    -2,
+    -1,
+    0,
+    1,
+    2
+  ],
+  "assembly_fragment_ppm": 10.0,
+  "assembly_fragment_da": 0.01,
+  "assembly_neutral_loss_weight": 0.5,
+  "assembly_frequency_weight": 0.01,
+  "assembly_terminal_seeds": 512,
+  "assembly_centre_seeds": 32,
+  "assembly_partners_per_mass": 16,
+  "assembly_search_seconds": 4.0,
+  "assembly_max_joins": 1500,
+  "assembly_products_per_route": 64,
+  "assembly_relative_mass_da": 200.0,
+  "assembly_edit_seeds": 4,
+  "assembly_generated_offsets": [
+    0.0,
+    -1.0,
+    -2.0
+  ],
+  "assembly_fusion_grid": [
+    "ranker",
+    "production"
+  ],
+  "assembly_max_regret": 0.005,
+  "assembly_min_calibration_hits": 3
+}

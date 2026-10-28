@@ -7,6 +7,10 @@ Kaggle: enveda-CASMI26-molecule-id-mass-spectra · Metric: MRR@25 (InChIKey14) �
 2. `CLAUDE.md` — always-on rules for Claude Code.
 3. `.claude/skills/` — notebook-authoring + kaggle-submission rulebooks (auto-loaded by Claude Code).
 
+## Wildcard research update — 2026-10-27
+
+[Notebook index, reviewed results and next steps](docs/WILDCARD_RESEARCH_UPDATE_2026-10-27.md). Includes completed wildcard and hard-negative runs, the running forward-spectrum experiment, and the fragment-assembly draft. The current baseline remains frozen final wildcard weights; no new leaderboard score is claimed.
+
 ## One-time setup
 ```bash
 git init && git add -A && git commit -m "exp_000: scaffold"
