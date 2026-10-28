@@ -43,5 +43,6 @@
   "gain_bar": 0.05,
   "decision_min_queries": 300,
   "bootstrap_draws": 2000,
-  "tqdm_miniters": 10
+  "tqdm_miniters": 10,
+  "archive_timeout_s": 45
 }
