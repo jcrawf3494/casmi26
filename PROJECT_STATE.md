@@ -39,6 +39,22 @@
 - A10080GB195.2min (~3h15m), source8f6128791aecmatches authored package; visible training/report outputs complete, no unhandled error outputs. All nine execution counts are null, so fresh execution order cannot be established. Results archive succeeded but automatic notebook-copy failed with handled NoneType TypeError; user download preserves outputs. Run `exp_050/v1/af4c7e22cf2a87c59957`; keep best/resume checkpoints, fragment bank and scores. No retraining needed for archive/evaluation fixes.
 - Review updates local ledgers only; no new notebook, training, file/run hashing, commit, push, upload, merge or submission. PR119's earlier snapshot is unchanged by this local review.
 
+## exp_046/047/048 cannot archive their own run — fixed before any of them is run — 2026-10-28
+- `next72.finish` (the final LOG & ARCHIVE cell) reads `cfg['archive_timeout_s']`, and the CONFIG cells of
+  **exp_046**, **exp_047** and **exp_048** never defined it, so all three would have raised `KeyError:
+  'archive_timeout_s'` in the last cell — after the full run, before `results.md` or the executed notebook
+  were written. Added `'archive_timeout_s': 45` to the three notebook CONFIG cells and to
+  `configs/exp_046.yaml`, `configs/exp_047.yaml`, `configs/exp_048.yaml`, matching exp_043/044/045.
+- **exp_028 v4 is NOT affected**, contrary to a first reading: it has its own final cell and never calls
+  `next72.finish`. The `cfg['archive_timeout_s']` occurrence in it is inside the cell-00 source copy only.
+- Nothing was run. No `src/casmi/` change, so no re-stamp: the three notebooks keep stamp `78f997640de9`.
+  Precheck 0 errors / 0 warnings on all three; tests 423 pass, 7 skip, with the same 12 failures and one
+  collection error that this container always has for the missing `torch`.
+- **Still open:** no executed record exists on main for exp_042, exp_043 v2, exp_044 v2, exp_045, or the
+  GitHub-track exp_046 / exp_047 / exp_048 — no `experiments.csv` rows, no `executed_experiments/`
+  folders, no open PRs. The `exp_046` and `exp_050` rows that `experiments.csv` does carry are the **local
+  wildcard namespace**, a different experiment from the fingerprint predictor. Runs reported in chat are
+  not recorded anywhere in the repo.
 
 ## Local wildcard research published for review — 2026-10-27
 - Branch `codex/wildcard-research-update`, based on current GitHub main. [Handoff and notebook index](docs/WILDCARD_RESEARCH_UPDATE_2026-10-27.md) collects original/recovered/finished wildcard, 049 v1/v2, running 050 and unrun 051. Prior next-72-hours work is already on main; it is not duplicated.
