@@ -1,0 +1,36 @@
+{
+  "seed": 42,
+  "timezone": "America/New_York",
+  "external_data": true,
+  "external_assets": [
+    "coconut"
+  ],
+  "read_batch_rows": 32768,
+  "tqdm_miniters": 10,
+  "archive_timeout_s": 30,
+  "exp_id": "exp_053",
+  "revision": "v1-forward-comparison",
+  "runs_on": "kaggle",
+  "input_root": "/kaggle/input",
+  "own_datasets": [
+    "casmi26-forward-comparison-v1",
+    "casmi26-wheels"
+  ],
+  "dataset_versions": {},
+  "write_submission": false,
+  "require_gpu": true,
+  "inverse_batch": 64,
+  "forward_batch": 8,
+  "library_ppm": 20.0,
+  "library_candidates": 25,
+  "library_cache_size": 30000,
+  "fusion_tau": 0.7,
+  "fusion_lead_ranker": 3,
+  "score_std_floor": 0.05,
+  "uniform_background_probability": 0.5,
+  "stop_after_hours": 7.5,
+  "timing_every": 10,
+  "slots": 25,
+  "predicted_lb": 0.27,
+  "forecast_note": "Subjective planning guess only; broad 0.20-0.35 range, not a calibrated interval. Champion .244; no matched superiority established."
+}

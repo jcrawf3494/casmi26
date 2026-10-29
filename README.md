@@ -30,3 +30,7 @@ experiments/      experiments.csv — one row per experiment
 configs/          one yaml per experiment
 .claude/skills/   rules Claude Code follows when writing notebooks/submissions
 ```
+
+## Current comparison submission — 2026-10-28
+
+[Export and Kaggle run order](submission_comparison_20261028/README.md). Current champion0.244; completed050v2 research is now packaged for comparison, unexecuted. [References and rules review](references.md).

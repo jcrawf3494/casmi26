@@ -1,0 +1,204 @@
+"""CPU packaging of our existing weights; no retraining, upload, or competition submit."""
+from pathlib import Path
+import datetime as dt
+import os
+import shutil
+import time
+import zipfile
+from zoneinfo import ZoneInfo
+import numpy as np
+import pandas as pd
+from . import forward_finish as ff, inverse_model as im, forward_model as fm
+
+
+def copy_atomic(source, target):
+    target = Path(target)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    temporary = target.with_name(target.name + '.partial')
+    shutil.copyfile(source, temporary)
+    os.replace(temporary, target)
+
+
+def open_export(paths, cfg, stamp):
+    parent = ff.inside(paths.CKPTS, cfg['parent_relative'])
+    source = ff.inside(paths.CKPTS, cfg['source_relative'])
+    replay = ff.inside(paths.CKPTS, cfg['replay_relative'])
+    original = parent / 'casmi26-wildcard-sudoku'
+    old = ff.read_json(original / 'wildcard_meta.json')
+    source_id = ff.read_json(source / 'run_identity.json')
+    replay_id = ff.read_json(replay / 'run_identity.json')
+    selected = ff.read_json(replay / 'selected_policy.json')
+    if source_id['code_stamp'] != cfg['expected_source_version'] or source_id['config']['exp_id'] != 'exp_050':
+        raise ValueError('Expected the completed original 050 model')
+    if source_id['config']['parent_relative'] != cfg['parent_relative']:
+        raise ValueError('050 was trained against a different parent')
+    if replay_id['config']['source_relative'] != cfg['source_relative'] or replay_id['config']['parent_relative'] != cfg['parent_relative']:
+        raise ValueError('Replay/source lineage mismatch')
+    if old['config']['training_seeds'] != cfg['final_seeds']:
+        raise ValueError('Export both reviewed seeds')
+    if old.get('external_assets') != cfg['external_assets'] or source_id['config']['external_assets'] != cfg['external_assets']:
+        raise ValueError('External asset declaration mismatch')
+    if selected['common_fusion'] != dict(mode='independent', lead=1):
+        raise ValueError('Expected the reviewed independent-library lead-1 policy')
+    if selected['choices']['learned']['weight'] != .5 or selected['choices']['uniform']['weight'] != .25:
+        raise ValueError('Expected calibration-selected learned .5 and uniform .25, not NP-selected .25 learned')
+    summary = ff.read_json(source / 'forward_training/training_summary.json')
+    if not summary.get('excludes_all_np_report_identities') or summary['history'][-1]['step'] != source_id['config']['forward_steps']:
+        raise ValueError('Incomplete or unverified own forward training')
+    name = dt.datetime.now(ZoneInfo(cfg['timezone'])).strftime('%Y%m%d-%H%M')
+    out = Path(paths.CKPTS) / cfg['exp_id'] / cfg['revision'] / name
+    out.mkdir(parents=True, exist_ok=True)
+    identity = dict(config=cfg, code_version=stamp,
+                    input_paths=dict(parent=str(parent), source=str(source), replay=str(replay)))
+    marker = out / 'run_identity.json'
+    if marker.exists() and ff.read_json(marker) != identity:
+        raise ValueError('A different export exists this minute; use a new timestamp')
+    ff.atomic_json(identity, marker)
+    folder = out / cfg['dataset_slug']
+    folder.mkdir(exist_ok=True)
+    return dict(paths=paths, cfg=cfg, parent=parent, source=source, replay=replay, original=original,
+                model_cfg=old['config'], forward_cfg=source_id['config'], replay_cfg=replay_id['config'],
+                selected=selected, summary=summary, out=out, folder=folder, started=time.perf_counter())
+
+
+def package(ctx, progress):
+    import torch
+    out, old = ctx['folder'], ctx['original']
+    # Invalidate a partially overwritten manifest before copying any file.
+    marker = out / 'comparison_meta.json'
+    if marker.exists():
+        marker.unlink()
+    files = [(old / 'wildcard_pool.parquet', out / 'wildcard_pool.parquet'),
+             (Path(ctx['paths'].CKPTS) / 'exp_004/canonical_keys.parquet', out / 'canonical_keys.parquet'),
+             (ctx['source'] / 'forward_training/best.pt', out / 'forward.pt')]
+    for seed in ctx['cfg']['final_seeds']:
+        files.extend([(old / f'weights_{seed}.pt', out / f'screen_{seed}.pt'),
+                      (old / f'vectors_{seed}.npy', out / f'vectors_{seed}.npy')])
+    for source, target in progress(files, desc='Copy existing own assets'):
+        copy_atomic(source, target)
+    for seed in progress(ctx['cfg']['final_seeds'], desc='Extract final model states from resumes'):
+        checkpoint = torch.load(ctx['parent'] / f'seed_{seed}/resume.pt', map_location='cpu', weights_only=False)
+        if checkpoint['step'] != ctx['model_cfg']['steps']:
+            raise ValueError('Final checkpoint has not reached the reviewed training step')
+        model = im.make_model(ctx['model_cfg'])
+        model.load_state_dict(checkpoint['model'], strict=True)
+        path = out / f'final_{seed}.pt'
+        torch.save(model.state_dict(), path.with_suffix('.partial.pt'))
+        os.replace(path.with_suffix('.partial.pt'), path)
+        del checkpoint, model
+    with np.load(old / 'graphs/offsets.npz', allow_pickle=False) as offsets:
+        valid = offsets['valid']
+        np.save(out / 'valid.npy', valid)
+    pool = pd.read_parquet(out / 'wildcard_pool.parquet', columns=['canonical_key', 'smiles', 'mass'])
+    if len(valid) != len(pool) or not pool.mass.is_monotonic_increasing or not pool.canonical_key.is_unique:
+        raise ValueError('Original pool validity/order contract mismatch')
+    for seed in ctx['cfg']['final_seeds']:
+        v = np.load(out / f'vectors_{seed}.npy', mmap_mode='r', allow_pickle=False)
+        if v.shape != (len(pool), ctx['model_cfg']['width']):
+            raise ValueError('Original vector rows do not match the pool')
+    fragments = sorted((ctx['source'] / 'forward_fragments').glob('*.npz'))
+    if not fragments:
+        raise FileNotFoundError('The complete original 050 forward_fragments folder is required')
+    temporary = out / 'saved_fragments.partial.zip'
+    with zipfile.ZipFile(temporary, 'w', compression=zipfile.ZIP_STORED, allowZip64=True) as archive:
+        for path in progress(fragments, desc='Package original saved fragment vocabulary'):
+            if len(path.stem) != 14 or not path.stem.isalpha():
+                raise ValueError('Unexpected fragment filename: ' + path.name)
+            archive.write(path, arcname=path.name)
+    os.replace(temporary, out / 'saved_fragments.zip')
+    ctx['pool_rows'] = len(pool)
+    ff.atomic_json(dict(training=ctx['summary'], original_parent=str(ctx['parent']),
+        original_forward=str(ctx['source']), replay=str(ctx['replay']), selection=ctx['selected'],
+        eligibility='Own competition-trained weights, registered COCONUT structures. Private own dataset only. No competitor artifacts.',
+        new_fragment_policy='Original saved arrays preserved; uncached structures use fixed-seed ring sampling, with identical feature dimensions and limits.'), out / 'provenance.json')
+    print('Copied model states, pool, valid mask, screening vectors and', len(fragments), 'fragment vocabularies.')
+
+
+def verify_saved_scores(ctx, progress):
+    """Small numerical parity check against completed 050v2 scores, not a new CV run."""
+    import torch
+    import pyarrow.parquet as pq
+    sources = sorted((ctx['replay'] / 'scores/calibration/C2').glob('*.json'))
+    if not sources:
+        raise FileNotFoundError('Completed v2 calibration score cache is required for export parity')
+    chosen = next((p for p in sources if len(ff.read_json(p)['keys']) >= ctx['cfg']['parity_candidates']), None)
+    if chosen is None:
+        raise ValueError('No nonempty calibration score record')
+    saved = ff.read_json(chosen)
+    node = ff.read_json(ctx['source'] / 'calibration/C2/unary' / chosen.name)
+    rows = node['states'][:ctx['cfg']['parity_candidates']]
+    if [r['key'] for r in node['states']] != saved['keys']:
+        raise ValueError('Saved scores and candidate identities do not align')
+    wanted = set(saved['query_rows'])
+    columns = ['precursor_mz', 'adduct', 'ms2_mzs', 'ms2_normalized_intensities', 'collision_energy_ev', 'ionization_mode']
+    parts, offset = [], 0
+    for batch in progress(pq.ParquetFile(ctx['paths'].TRAIN_PARQUET).iter_batches(
+            batch_size=ctx['cfg']['read_batch_rows'], columns=columns), desc='Find recorded calibration spectra for parity'):
+        indexes = np.arange(offset, offset + batch.num_rows)
+        mask = np.isin(indexes, list(wanted))
+        if mask.any():
+            frame = batch.to_pandas().loc[mask].copy()
+            frame['row_id'] = indexes[mask]
+            parts.append(frame)
+        offset += batch.num_rows
+        if offset > max(wanted):
+            break
+    frame = pd.concat(parts).set_index('row_id').loc[saved['query_rows']]
+    queries = list(frame.itertuples(index=False))
+    finals = []
+    for seed in ctx['cfg']['final_seeds']:
+        model = im.make_model(ctx['model_cfg'])
+        model.load_state_dict(torch.load(ctx['folder'] / f'final_{seed}.pt', map_location='cpu', weights_only=True), strict=True)
+        finals.append(model.eval())
+    forward = fm.make_model(ctx['forward_cfg'])
+    forward.load_state_dict(torch.load(ctx['folder'] / 'forward.pt', map_location='cpu', weights_only=True), strict=True)
+    # Exercise the very same packaged-bank reader used on Kaggle.
+    from .deployment_fragments import DeploymentBank
+    check = dict(cfg={**ctx['replay_cfg'], 'inverse_batch': ctx['cfg']['parity_candidates'],
+                      'forward_batch': ctx['cfg']['parity_candidates']}, model_cfg=ctx['model_cfg'],
+                 forward_cfg=ctx['forward_cfg'], device='cpu', finals=finals, forward=forward.eval(),
+                 bank=DeploymentBank(ctx['folder'] / 'saved_fragments.zip', ctx['out'] / 'parity_fragments', ctx['forward_cfg'], ctx['cfg']['seed']))
+    graphs = [im.graph(r['smiles']) for r in rows]
+    inverse = ff.inverse_scores(check, im.spectrum(queries, ctx['model_cfg']), graphs)
+    values, used = ff.forward_scores(check, queries, rows, graphs)
+    actual = np.column_stack([inverse, values])
+    check['bank'].archive.close()
+    expected = np.asarray(saved['scores'], np.float32)[:len(rows)]
+    difference = float(np.max(abs(actual - expected)))
+    passed = bool(np.allclose(actual, expected, atol=ctx['cfg']['parity_atol'], rtol=ctx['cfg']['parity_rtol']))
+    record = dict(passed=passed, max_absolute_difference=difference, candidates=len(rows), spectra=used,
+                  source_record=str(chosen), scope='Raw score parity, small calibration slice; not a full CV or hidden-run test.')
+    ff.atomic_json(record, ctx['out'] / 'export_parity.json')
+    if not passed or check['bank'].new_keys:
+        raise ValueError('Export score parity failed; do not upload this package. ' + str(record))
+    ctx['parity'] = record
+    print('Export score parity passed:', record)
+    return record
+
+
+def finish_export(ctx):
+    import rdkit
+    out = ctx['folder']
+    meta = dict(format='casmi-own-forward-comparison-v1', rdkit=rdkit.__version__,
+        model_config=ctx['model_cfg'], forward_config=ctx['forward_cfg'], replay_config=ctx['replay_cfg'],
+        seeds=ctx['cfg']['final_seeds'], external_data=True, external_assets=ctx['cfg']['external_assets'],
+        policy=ctx['selected']['common_fusion'], learned_weight=ctx['selected']['choices']['learned']['weight'],
+        uniform_weight=ctx['selected']['choices']['uniform']['weight'], pool_rows=ctx['pool_rows'],
+        export_parity=ctx['parity'], files={p.name: p.stat().st_size for p in out.iterdir() if p.is_file() and p.name != 'comparison_meta.json'})
+    ff.atomic_json(meta, out / 'comparison_meta.json')
+    readme = ('Own 046-final / 050 comparison assets. Keep this Kaggle Dataset PRIVATE.\n'
+              'COCONUT structures: CC0/CC BY 4.0, https://coconut.naturalproducts.net/ .\n'
+              'Own weights trained on competition train.parquet; training code is in this repository.\n'
+              'No competitor models, predictions or lists. No training happens during packaging.\n'
+              'Upload this folder as casmi26-forward-comparison-v1; record its Kaggle version.\n')
+    (out / 'README.txt').write_text(readme, encoding='utf8')
+    archive = shutil.make_archive(str(ctx['out'] / ctx['cfg']['dataset_slug']), 'zip', root_dir=out)
+    report = dict(package=str(out), upload_zip=archive, bytes=sum(p.stat().st_size for p in out.iterdir() if p.is_file()),
+                  elapsed_minutes=(time.perf_counter() - ctx['started']) / 60, parity=ctx['parity'],
+                  uploaded=False, trained=False, original_inputs_modified=False)
+    ff.atomic_json(report, ctx['out'] / 'export_report.json')
+    (ctx['out'] / 'results.md').write_text('# exp_052 comparison asset export\n\nAuthor: J\n\n' +
+        '\n'.join(f'- {k}: {v}' for k, v in report.items()) + '\n', encoding='utf8')
+    print('PACKAGE READY:', archive, '\nUpload as your private own Kaggle Dataset:', ctx['cfg']['dataset_slug'])
+    print('Then attach it and casmi26-wheels to exp_053; record their exact version numbers in CONFIG.')
+    return report
