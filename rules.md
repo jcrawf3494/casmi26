@@ -63,6 +63,16 @@
    into `canonical_keys.meta.json` and every `ranker_meta.json` already on Drive and in the Kaggle
    Datasets. None of the three reads a data file's contents for provenance, which is what this rule
    is about: (a) and (b) are chemistry, (c) stamps our own source code.
+   **Enforced automatically, not by review** (added 2026-11-01 after exp_042 wrote
+   `ckpts/exp_042/v1/7f289755124310a3ed44` and printed four `hashing input` lines eight days
+   after this rule was decided — J: "just make sure it is a rule. THAT IS FOLLOWED"):
+   `tests/test_no_hashing_rule.py` fails `pytest tests/ -q` if any `src/casmi/` module imports a
+   hash module, calls a digest function, or names a run directory from a digest, and it asserts
+   that the only modules importing one are the two carve-out (c) stamps; `notebook-precheck`
+   raises the same thing as an ERROR on the notebook about to be run, so a notebook with it is
+   not run. Both skip cell 00, which carries the carve-outs, and neither fires on a comment or a
+   docstring that describes the rule. A run directory is `<YYYYMMDD-HHMM>`: `casmi.next72.make_run`
+   and `casmi.experiment_validation.prepare_run` both produce one, and neither hashes an input.
 
 ---
 

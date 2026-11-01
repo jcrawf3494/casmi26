@@ -1,5 +1,53 @@
 # CASMI 2026 — PROJECT STATE
 
+## exp_042 ran, and the §0.9 hashing rule is now enforced in code — 2026-11-01
+- **exp_042 v1 ran (Colab CPU, 25.8 min, tier Best): CENSUS-VALID and ROTATION-REQUIRED.** The
+  agreement gate passed exactly — the census reproduces exp_031 v3's saved coverage 0.2800 over
+  its 900 keys and exp_029 v2's 0.2687 over its 9,383, delta **+0.0000** on both, 0 keys outside
+  the population — so the reachability identity holds and the full-population table replaces every
+  sampled coverage number we hold. Population reach **24,859/274,186 = 0.0907** CI [0.0896,
+  0.0917]; NP-eligible (`enveda-180` excluded) **24,815/93,420 = 0.2656** CI [0.2628, 0.2685],
+  which confirms exp_029 v2's 0.269 was no sampling artefact. Headline library
+  `enveda-np-examples` **236/240 = 0.9833** CI [0.9579, 0.9935], measured on all 240 instead of a
+  27-molecule sample. Per-library coverage runs from that 0.9833 down to `pluskal_ms2` 0.1640 and
+  `enveda-180` 0.0003 with intervals separated, so the ~99% `pluskal_ms2`+`gnps` CV mix measures
+  the libraries COCONUT covers worst while the test's own chemistry is nearly fully reached.
+  [results](executed_experiments/exp_042/results.md).
+- **The mix decision is ROTATION-REQUIRED and it is J's call.** At the full report half
+  `enveda-np-examples` reaches only **27** molecules against the 100 a mix-weighted bar needs, so
+  lifting the query cap cannot put a bar on the test's chemistry — only rotating the report fold
+  can, and that costs a ranker per fold. Until that is decided, no bar set on the honest-CV mix
+  describes the hidden test's chemistry.
+- **What exp_042 exposed: rules.md §0.9 had been written down for eight days and not followed.**
+  Its cell 02 named the run directory from a SHA-256 of the config, code stamp and four hashed
+  input files (`ckpts/exp_042/v1/7f289755124310a3ed44`) and printed four `hashing input` lines.
+  The culprit was `experiment_validation.prepare_run`, the live code path for **20** notebooks.
+  J, on seeing it: "why the fuck are we still sha256 things… just make sure it is a rule. THAT IS
+  FOLLOWED."
+- **Fixed at the source and enforced automatically.** `prepare_run` now writes
+  `ckpts/<exp_id>/<revision>/<YYYYMMDD-HHMM>` and records input **paths**, with `source_stamp`
+  carrying that timestamp as a run name rather than a content identity; `file_digest` and
+  `run_identity` are gone. Also stripped: `ownweights.ensure_manifest`'s `.sha256` marker (the
+  row-for-row frame comparison it already did is the stronger check), `training_runtime`'s
+  sha256 group signature (redundant with the exact key-set check beside it),
+  `ranking_probe.spectrum_digest` and `dupcheck.spectrum_fingerprint` (now the sorted peak list
+  itself, so exact equality with no collision to reason about), and `repair_probe.molecule_rng`'s
+  crc32 seed (now the SMILES' own code points). **The enforcement is the point:**
+  `tests/test_no_hashing_rule.py` fails `pytest tests/ -q` on any `src/casmi/` module that
+  imports a hash module, calls a digest function or names a run from a digest, and asserts the
+  only modules importing one are the two §0.9 carve-out stamps; `notebook-precheck` raises the
+  same as an ERROR on the notebook about to be run. The three carve-outs (InChIKey14, Morgan
+  fingerprints, the two source stamps) are untouched and asserted still present.
+- **Deliberately left alone.** Already-executed runs and their Drive folder names stay as they
+  are (§0.9). Old notebooks were not converted (J, 2026-11-01: "dont fix old notebooks. unless
+  they are necessary") — only exp_017/020/021 were re-stamped, because the existing
+  `test_new_notebooks_config_and_syntax_are_consistent` fails on a stale cell 00 and would
+  otherwise leave the suite red. **19 notebooks (exp_005 through exp_041) now carry a stale cell
+  00** and need a re-stamp when next run, which is the normal §1.3b workflow; none of them breaks,
+  since `prepare_run` kept its signature. Nine pre-rule notebooks still hash in their own cells
+  (exp_004/005/014/015/016/022/023/028/033) and the precheck will stop each one when it is next
+  prepared for a run.
+
 ## Comparison submission and references built — 2026-10-28
 - New exp052 Colab exporter and exp053 Kaggle offline inference: [run order](submission_comparison_20261028/README.md). Existing046 final seeds + calibration-selected05050% learned evidence, independent20ppm lead1, generation off; original packaged screening union retained. Inverse-only/uniform controls saved. Built locally, not run on Drive/Kaggle and no new score. User must export/upload own private package, pin its and wheels' versions, run full offline dry run, then submit learned arm. Champion remains user-reported0.244.
 - Cached forward fragments preserved. Uncached candidates use explicit fixed-seed ring-pair order under current no-hashing policy; capped vocabulary can differ. Export includes a required tiny saved-score parity check. No claim of exact new-candidate CV parity or established0.7 route. T4 estimate2–6h unmeasured; hard stop7.5h refuses incomplete scored output.

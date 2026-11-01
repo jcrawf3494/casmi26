@@ -6,7 +6,6 @@ metric identity are checked after every proposed move. Budget censoring is data.
 from __future__ import annotations
 from itertools import combinations
 import time
-import zlib
 import numpy as np
 import pandas as pd
 from rdkit import Chem
@@ -16,8 +15,15 @@ from .metric import smiles_to_inchikey14
 
 
 def molecule_rng(smiles, seed):
-    """Per-molecule RNG: reproducible across runs and machines, independent of call order."""
-    return np.random.default_rng([int(seed), zlib.crc32(str(smiles).encode())])
+    """Per-molecule RNG: reproducible across runs and machines, independent of call order.
+
+    The SMILES goes into the seed sequence as its own code points, not as a checksum of them
+    (rules.md §0.9). `SeedSequence` already mixes a variable-length entropy list, which is the
+    job a crc32 was doing here, and two different SMILES give two different sequences because
+    the strings themselves differ.
+    """
+    return np.random.default_rng([int(seed), len(str(smiles))]
+                                 + [ord(ch) for ch in str(smiles)])
 
 
 def switches(smiles, max_attempts, max_unique, max_seconds, include_h=True, seed=None):

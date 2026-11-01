@@ -12,7 +12,6 @@ third-party dependencies and is identical wherever train and test are fingerprin
 """
 from __future__ import annotations
 
-import hashlib
 from typing import Iterable, Sequence
 
 import numpy as np
@@ -20,14 +19,21 @@ import numpy as np
 
 def spectrum_fingerprint(mzs: Sequence[float] | None, ints: Sequence[float] | None,
                          nd: int = 3) -> bytes | None:
-    """Order-independent hash of a peak list rounded to `nd` decimals; None for an empty spectrum."""
+    """Order-independent key for a peak list rounded to `nd` decimals; None for an empty spectrum.
+
+    The key is the rounded, sorted peak list itself, not a digest of it (rules.md §0.9). Only
+    exact equality is ever asked of it — two rows are duplicates when their rounded peaks are
+    identical — so comparing the arrays directly answers the question with no collision to
+    reason about. It is bigger than a 12-byte digest (16 bytes per peak), which matters only
+    where one is held per spectrum for a whole library at once.
+    """
     if mzs is None or ints is None or len(mzs) == 0:
         return None
     scale = 10 ** nd
     m = np.round(np.asarray(mzs, dtype="float64") * scale).astype("int64")
     x = np.round(np.asarray(ints, dtype="float64") * scale).astype("int64")
     o = np.lexsort((x, m))
-    return hashlib.blake2b(m[o].tobytes() + b"|" + x[o].tobytes(), digest_size=12).digest()
+    return m[o].tobytes() + b"|" + x[o].tobytes()
 
 
 def build_fingerprint_index(fingerprints: Iterable[bytes | None]) -> dict[bytes, np.ndarray]:

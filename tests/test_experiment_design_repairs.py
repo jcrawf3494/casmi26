@@ -28,16 +28,13 @@ def test_complete_edits_reach_bonds_after_old_256_cutoff():
         pa.one_edit_smiles(analog, max_raw=256)
 
 
-def test_identity_changes_for_config_code_and_same_size_data_replacement(tmp_path):
-    file = tmp_path/'data'
-    file.write_bytes(b'abc')
-    cfg = dict(max_analogs=16, report_fold=3, training_seeds=[42,142,242])
-    initial, _ = ev.run_identity(cfg, 'code1', {'train':ev.file_digest(file)})
-    variants = [ev.run_identity({**cfg,'max_analogs':32},'code1',{'train':ev.file_digest(file)})[0],
-                ev.run_identity(cfg,'code2',{'train':ev.file_digest(file)})[0]]
-    file.write_bytes(b'xyz')
-    variants.append(ev.run_identity(cfg,'code1',{'train':ev.file_digest(file)})[0])
-    assert all(v != initial for v in variants)
+def test_no_file_hashing_or_content_addressed_run_identity_remains():
+    # rules.md §0.9: no file digests, no checksums, no digest-named run directories. The two
+    # helpers that produced them are gone, and the module must not reach for hashlib again.
+    assert not hasattr(ev, 'file_digest') and not hasattr(ev, 'run_identity')
+    source = Path(ev.__file__).read_text(encoding='utf-8')
+    for banned in ('hashlib', 'sha256', 'blake2b', 'md5', 'hashing input'):
+        assert banned not in source, f'{banned} is back in experiment_validation'
 
 
 def test_cache_requires_unique_exact_report_keys():
@@ -47,16 +44,49 @@ def test_cache_requires_unique_exact_report_keys():
         with pytest.raises(ValueError): ev.validate_cached_rows(rows,['a','b'],complete)
 
 
-def test_setup_cell_rerun_reuses_identity_instead_of_hashing_old_digest(tmp_path):
+def _setup_paths(tmp_path):
     from types import SimpleNamespace
     for filename in ('train.parquet','canonical_keys.parquet','fold_assignments.parquet','canonical_keys.meta.json'):
         (tmp_path/filename).write_text('synthetic input',encoding='utf-8')
-    paths=SimpleNamespace(TRAIN_PARQUET=tmp_path/'train.parquet',CKPTS=tmp_path/'ckpts')
+    return SimpleNamespace(TRAIN_PARQUET=tmp_path/'train.parquet',CKPTS=tmp_path/'ckpts')
+
+
+def test_run_directory_is_a_plain_timestamp_and_records_inputs_by_path(tmp_path):
+    import json as _json, re as _re
+    paths=_setup_paths(tmp_path)
+    cfg=dict(exp_id='exp_020',revision='v2',max_analogs=16)
+    out=ev.prepare_run(cfg,'code',paths,tmp_path)
+    # the directory is ckpts/<exp_id>/<revision>/<YYYYMMDD-HHMM>, never a content digest
+    assert _re.fullmatch(r'\d{8}-\d{4}', out.name), out.name
+    assert out.parent.name=='v2' and out.parent.parent.name=='exp_020'
+    assert cfg['source_stamp']==out.name
+    identity=_json.loads((out/'run_identity.json').read_text())
+    # inputs are named by path, which is what says what the run was built from
+    assert identity['inputs']['train']==str(paths.TRAIN_PARQUET)
+    assert identity['code_stamp']=='code'
+    assert set(identity['inputs'])=={'train','keys','folds','key_metadata'}
+    # nothing anywhere in the run record is a 64-char digest, and no checksum file is written
+    assert not any(p.suffix=='.sha256' for p in out.rglob('*'))
+    assert not any(isinstance(v,str) and len(v)==64 and all(c in '0123456789abcdef' for c in v)
+                   for v in identity['inputs'].values())
+
+
+def test_setup_rerun_reuses_the_directory_and_refuses_a_changed_config_in_it(tmp_path):
+    paths=_setup_paths(tmp_path)
     cfg=dict(exp_id='exp_020',revision='v2',max_analogs=16)
     first=ev.prepare_run(cfg,'code',paths,tmp_path)
-    assert cfg['source_stamp']
+    # re-running Setup is idempotent: the same minute, the same run, the same directory
     assert ev.prepare_run(cfg,'code',paths,tmp_path)==first
-    assert ev.prepare_run({**cfg,'max_analogs':32},'code',paths,tmp_path)!=first
+    # but it must not quietly relabel that directory as a different run's
+    with pytest.raises(ValueError, match='same minute'):
+        ev.prepare_run(dict(cfg,max_analogs=32),'code',paths,tmp_path)
+
+
+def test_prepare_run_names_a_missing_input_instead_of_hashing_it(tmp_path):
+    paths=_setup_paths(tmp_path)
+    (tmp_path/'fold_assignments.parquet').unlink()
+    with pytest.raises(FileNotFoundError, match='folds'):
+        ev.prepare_run(dict(exp_id='exp_020',revision='v2'),'code',paths,tmp_path)
 
 
 def test_report_sampling_is_seeded_and_full_fold_is_explicit():

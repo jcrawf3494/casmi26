@@ -26,6 +26,14 @@ What it catches, cross-cell and in Restart-&-Run-All order:
   a `from x import *`.
 - **NOTE** — shadowed builtins (`list = [...]`), duplicate imports across cells,
   imported-but-unused modules.
+- **ERROR, rules.md §0.9** — anything that hashes, digests or checksums our own files, runs or
+  artifacts: importing `hashlib`/`zlib`/`cryptography`, calling `sha256`/`md5`/`blake2b`/
+  `hexdigest`/`crc32`, a run path sliced out of a digest (`digest[:20]`), a `.sha256` marker, or
+  a `print('hashing input', ...)` pass. Cell 00 is skipped, because the generated package copy
+  carries the §0.9 carve-outs (the cell-00 source stamp and `external_pool.key_fingerprint`);
+  comments and docstrings that merely describe the rule do not fire. Added 2026-11-01 after
+  exp_042 wrote a digest-named run folder eight days after the rule was decided; `src/casmi/`
+  is held to the same rule by `tests/test_no_hashing_rule.py`.
 It understands IPython syntax (`!pip`, `%cd`, `x = !ls`, `%%` cell magics are skipped and
 reported as skipped) and Python 3 comprehension scoping.
 
