@@ -9,7 +9,7 @@ modules it imports**, plus whatever those import themselves, because the whole-p
 copy had reached ~740 KB per notebook. That makes this file the place to look for what
 else is available: add the import to a cell, re-stamp, and it travels with the notebook.
 
-42 modules, 9,754 lines.
+42 modules, 9,786 lines.
 
 | module | lines | what it is for |
 |---|---:|---|
@@ -19,9 +19,9 @@ else is available: add the import to a cell, re-stamp, and it travels with the n
 | `census.py` | 104 | Positive-pair census for the contrastive encoder (idea_037, exp_008; recount in idea_039/exp_012) |
 | `channel_mix.py` | 115 | exp_034: do the two Layer B channels fail on the same molecules? (idea_083, 2026-10-21) |
 | `coverage_census.py` | 201 | Full-population coverage census: the honest-CV reach term at n=274,186 (idea_101, 2026-10-21) |
-| `dupcheck.py` | 108 | Train/test spectrum-duplication checks (idea_038, exp_009) |
+| `dupcheck.py` | 114 | Train/test spectrum-duplication checks (idea_038, exp_009) |
 | `encoder.py` | 228 | Contrastive spectrum-structure encoder (idea_015 / idea_009, run by exp_013) |
-| `experiment_validation.py` | 274 | Shared, frozen validation contract for the repaired own-weights experiments |
+| `experiment_validation.py` | 280 | Shared, frozen validation contract for the repaired own-weights experiments |
 | `external_pool.py` | 308 | External candidate pool (path B, J 2026-10-18) and the external-data switch both paths obey |
 | `formula_model.py` | 153 | Own bounded molecular-formula enumeration and spectrum-conditional scoring, no SIRIUS |
 | `formula_window.py` | 208 | exp_047: what a molecular formula is worth as a candidate filter (idea_114) |
@@ -34,7 +34,7 @@ else is available: add the import to a cell, re-stamp, and it travels with the n
 | `metadata_pilot.py` | 251 | exp_045: paired from-scratch CE/adduct conditioning pilot on eligible data |
 | `metric.py` | 104 | MRR@25 metric replicating the competition scoring |
 | `next72.py` | 247 | Shared, auditable inputs and outputs for the 72-hour ranking/repair programme |
-| `ownweights.py` | 399 | Competition-only multi-spectrum features, split hygiene, and trainable fingerprint heads |
+| `ownweights.py` | 407 | Competition-only multi-spectrum features, split hygiene, and trainable fingerprint heads |
 | `parallel_avenues.py` | 252 | Competition-only candidate edits, compact analog search, and fragment explanations |
 | `parallel_train.py` | 309 | Independent competition-only training ablations for exp_021 and exp_023 |
 | `paths.py` | 34 | Single source of truth for paths |
@@ -44,15 +44,15 @@ else is available: add the import to a cell, re-stamp, and it travels with the n
 | `query_profile.py` | 411 | idea_099: the query is a variable, and so far we have treated it as a constant |
 | `rank_profile.py` | 127 | idea_091: where in the 25 do our correct answers actually land? |
 | `ranker_prod.py` | 482 | Production fingerprint ranker and the fused Kaggle submission (shared by both paths, 2026-10-18) |
-| `ranking_probe.py` | 224 | exp_043: actual pool interventions, same-formula ranking and representation audit |
-| `repair_probe.py` | 326 | exp_044: bounded independent 2-switch implementation and matched-budget searches |
+| `ranking_probe.py` | 228 | exp_043: actual pool interventions, same-formula ranking and representation audit |
+| `repair_probe.py` | 332 | exp_044: bounded independent 2-switch implementation and matched-budget searches |
 | `router.py` | 369 | The pool-failure router (idea_090): will train + COCONUT fail on this molecule? |
 | `slate.py` | 350 | exp_025 (idea_057): shrink the candidate slate BEFORE ranking, not after |
 | `source_bias.py` | 136 | exp_031: does the path-B ranker penalise external-pool structures? (2026-10-20) |
 | `source_prior.py` | 181 | idea_085: the ranker's provenance discount, made explicit and tunable — without retraining |
 | `structure_decoder.py` | 318 | Random-init formula/fingerprint-conditioned autoregressive character-level SMILES decoder |
 | `submission.py` | 30 | Submission building + validation (see .claude/skills/kaggle-submission) |
-| `training_runtime.py` | 283 | Resumable own-weights training loops and molecule-level evaluation helpers |
+| `training_runtime.py` | 285 | Resumable own-weights training loops and molecule-level evaluation helpers |
 | `window_recall.py` | 207 | exp_024 (idea_053): what does a +-N ppm candidate window cost in true answers? |
 | `window_sweep.py` | 125 | idea_077: what does narrowing the Layer B mass window buy, with the ranker in the loop? |
 

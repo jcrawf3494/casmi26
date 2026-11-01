@@ -24,8 +24,10 @@ def examples(groups,cfg,view='multi',progress=lambda x:x):
 
 def cached_examples(groups,cfg,cache,view,progress=lambda x:x):
     path=Path(cache)
-    group_sig=__import__('hashlib').sha256('|'.join(k for k,_ in groups).encode()).hexdigest()
-    sig=_feature_signature(cfg,view)+group_sig+str(cfg.get('source_stamp',''))
+    # No signature over the group keys is computed (rules.md §0.9): the exact identity check
+    # below compares the cached keys with the chosen ones directly, which is what a signature
+    # over them could only approximate.
+    sig=_feature_signature(cfg,view)+f'|n={len(groups)}|'+str(cfg.get('source_stamp',''))
     if path.exists():
         import pickle
         with open(path,'rb') as f:d=pickle.load(f)

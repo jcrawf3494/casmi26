@@ -1,10 +1,10 @@
 """Shared, frozen validation contract for the repaired own-weights experiments."""
 from __future__ import annotations
 
-import hashlib
 import json
 import os
 from pathlib import Path
+import time
 import numpy as np
 from . import ownweights as ow
 from .metric import dedupe_candidates
@@ -44,42 +44,48 @@ def json_safe(value):
     return value
 
 
-def file_digest(path):
-    """Bounded-memory content identity, including same-size input replacements."""
-    digest = hashlib.sha256()
-    with Path(path).open('rb') as stream:
-        for block in iter(lambda: stream.read(8 * 1024 * 1024), b''):
-            digest.update(block)
-    return digest.hexdigest()
-
-
-def run_identity(cfg, code_stamp, input_digests):
-    payload = dict(config=cfg, code_stamp=code_stamp, inputs=input_digests)
-    canonical = json.dumps(payload, sort_keys=True, separators=(',', ':'), allow_nan=False)
-    return hashlib.sha256(canonical.encode()).hexdigest(), json.loads(canonical)
-
-
 def prepare_run(cfg, code_stamp, paths, upstream):
-    """Every code/config/data change gets a different durable run directory."""
+    """A plain timestamped run directory, plus a record naming config, code stamp and inputs.
+
+    No file is hashed, digested or checksummed, and the directory is never named after a
+    content digest (rules.md §0.9). The directory is
+    `ckpts/<exp_id>/<revision>/<YYYYMMDD-HHMM>`, so two runs cannot collide, and
+    `run_identity.json` names every input by path — which is what a reader needs in order to
+    see which run produced an artifact and what it was built from.
+
+    `cfg['source_stamp']` carries that same timestamp, so the modules that compare it across a
+    resumed run (`audited_experiments`, `training_runtime`) still see exactly one value per run.
+    It is a run name, not a content identity: a re-run with the same inputs gets a new one, and
+    nothing may be inferred from two stamps being different.
+    """
     upstream = Path(upstream)
     sources = {'train': paths.TRAIN_PARQUET,
                'keys': upstream / 'canonical_keys.parquet',
                'folds': upstream / 'fold_assignments.parquet',
                'key_metadata': upstream / 'canonical_keys.meta.json'}
-    hashes = {}
-    for name, path in sources.items():
-        print('  hashing input', name, flush=True)
-        hashes[name] = file_digest(path)
-    # Re-running only Setup must not hash its previous derived digest recursively.
-    effective_config = {key: value for key, value in cfg.items() if key != 'source_stamp'}
-    digest, identity = run_identity(effective_config, code_stamp, hashes)
-    out = Path(paths.CKPTS) / cfg['exp_id'] / cfg['revision'] / digest[:20]
+    missing = sorted(name for name, path in sources.items() if not Path(path).exists())
+    if missing:
+        raise FileNotFoundError(f'missing inputs: {missing}')
+    stamp = time.strftime('%Y%m%d-%H%M')
+    out = Path(paths.CKPTS) / cfg['exp_id'] / cfg['revision'] / stamp
     out.mkdir(parents=True, exist_ok=True)
+    cfg['source_stamp'] = stamp
+    identity = dict(config=json_safe({k: v for k, v in cfg.items()}),
+                    code_stamp=code_stamp,
+                    inputs={name: str(path) for name, path in sorted(sources.items())})
     marker = out / 'run_identity.json'
-    if marker.exists() and json.loads(marker.read_text()) != identity:
-        raise ValueError('run identity collision or altered metadata')
-    atomic_json(identity, marker)
-    cfg['source_stamp'] = digest
+    if marker.exists():
+        # Re-running Setup inside the same minute lands in the same directory. That is fine for
+        # an identical re-run and not fine if the config changed underneath it, which is the one
+        # thing the old digest name caught for free.
+        previous = json.loads(marker.read_text())
+        if {k: previous.get(k) for k in identity} != json.loads(
+                json.dumps(identity, sort_keys=True, allow_nan=False)):
+            raise ValueError(
+                f'{marker} already describes a different run of {cfg["exp_id"]} '
+                f'{cfg["revision"]} in this same minute; bump revision or wait a minute '
+                'rather than overwriting it')
+    atomic_json(dict(identity, started=time.strftime('%Y-%m-%dT%H:%M:%S')), marker)
     return out
 
 

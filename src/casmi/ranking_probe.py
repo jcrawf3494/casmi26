@@ -1,7 +1,6 @@
 """exp_043: actual pool interventions, same-formula ranking and representation audit."""
 from __future__ import annotations
 
-import hashlib
 import time
 import numpy as np
 import pandas as pd
@@ -10,20 +9,25 @@ from . import layer_a
 from .metric import reciprocal_rank, smiles_to_inchikey14
 
 
-def spectrum_digest(row):
-    """Peak-only duplicate guard: altered CE/provenance cannot disguise a copied spectrum."""
+def spectrum_key(row):
+    """Peak-only duplicate guard: altered CE/provenance cannot disguise a copied spectrum.
+
+    The key is the sorted peak list itself, not a digest of it (rules.md §0.9). Exact equality
+    is the whole requirement here — two rows are duplicates when their peak arrays are
+    identical — so the arrays are compared directly and there is no collision to reason about.
+    """
     mz = np.asarray(row.ms2_mzs, '<f8')
     intensity = np.asarray(row.ms2_normalized_intensities, '<f8')
     if mz.shape != intensity.shape:
         raise ValueError('unaligned peak arrays')
     order = np.lexsort((intensity, mz))
-    return hashlib.sha256(mz[order].tobytes() + intensity[order].tobytes()).hexdigest()
+    return mz[order].tobytes() + b'|' + intensity[order].tobytes()
 
 
 def split_spectra(group):
     unique = {}
     for idx, row in group.iterrows():
-        unique.setdefault(spectrum_digest(row), idx)
+        unique.setdefault(spectrum_key(row), idx)
     ids = [unique[k] for k in sorted(unique)]
     # No near-duplicate claim: identical arrays are excluded; replicate spectra may remain.
     if len(ids) < 2:
@@ -152,20 +156,20 @@ def library_present_control(models, inflated, train, groups, keys, cfg, rcfg, de
     Models already exclude these identities. Global exact-peak duplicates of ALL
     query spectra are removed from references. Near duplicates are not claimed removed.
     """
-    query, reference, query_hashes = {}, [], set()
+    query, reference, query_keys = {}, [], set()
     for key in keys:
         q, ref = split_spectra(groups[key])
         if q is not None:
             query[key] = q
             reference.append(ref)
-            query_hashes.update(spectrum_digest(r) for r in q.itertuples(index=False))
+            query_keys.update(spectrum_key(r) for r in q.itertuples(index=False))
     if not query:
         return pd.DataFrame(columns=['canonical_key', 'proxy', 'lam', 'rr'])
     # The reference background excludes all diagnostics identities, then adds only the
     # designated C1 reference halves. C2/C3 query spectra cannot leak through this arm.
     background = train[~train.canonical_key.isin(set(groups))]
     refs = pd.concat([background] + reference, ignore_index=True)
-    keep = [spectrum_digest(r) not in query_hashes
+    keep = [spectrum_key(r) not in query_keys
             for r in progress(refs.itertuples(index=False))]
     refs = refs.loc[keep].reset_index(drop=True)
     key_map = refs.set_index('normalized_smiles').canonical_key.to_dict()

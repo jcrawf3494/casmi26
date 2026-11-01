@@ -278,6 +278,7 @@ def check(nb_path: str) -> dict:
     findings.extend(check_runtime_contract(parsed, cells))
     findings.extend(check_casmi_stamp(nb, cells))
     findings.extend(check_kaggle_auth(cells))
+    findings.extend(check_no_hashing(parsed, cells))
 
     order = {"ERROR": 0, "WARNING": 1, "NOTE": 2}
     findings.sort(key=lambda f: (order[f[0]], f[1], f[2]))
@@ -403,6 +404,78 @@ def check_casmi_stamp(nb, cells) -> list:
     if why:
         out.append(("ERROR", 1, 0, f"stale code copy — {why}",
                     "re-run `python -m casmi.stamp <notebook>` and commit it with the code change"))
+    return out
+
+
+# ---- rules.md §0.9: nothing hashes, digests or checksums our own files, runs or artifacts -----
+# Added 2026-11-01 (J: "just make sure it is a rule. THAT IS FOLLOWED") after exp_042 wrote a
+# digest-named run folder and printed four `hashing input` lines eight days after the rule was
+# decided. Cell 00 is the generated package copy and carries the §0.9 carve-outs (the cell-00
+# source stamp and external_pool.key_fingerprint), so it is skipped here; `tests/test_no_hashing_rule.py`
+# is what holds src/casmi/ to the rule.
+HASH_MODULES = {"hashlib", "zlib", "crc32c", "xxhash", "cryptography", "Crypto", "nacl"}
+HASH_CALLS = {"sha1", "sha224", "sha256", "sha384", "sha512", "md5", "blake2b", "blake2s",
+              "hexdigest", "file_digest", "crc32", "adler32"}
+BANNED_STRINGS = (".sha256", ".md5", "hashing input")
+_FIX_09 = ("name the run ckpts/<exp_id>/<revision>/<YYYYMMDD-HHMM> (casmi.next72.make_run or "
+           "experiment_validation.prepare_run) and record input PATHS in run_identity.json; if you "
+           "believe a run cannot be identified without a digest, say so in the thread and stop "
+           "(rules.md §0.9)")
+
+
+def _docstrings(tree) -> set:
+    """A docstring that describes the rule is not a breach of it, so docstrings are immune."""
+    out = set()
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Module, ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            first = (node.body or [None])[0]
+            if (isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant)
+                    and isinstance(first.value.value, str)):
+                out.add(id(first.value))
+    return out
+
+
+def check_no_hashing(parsed, cells) -> list:
+    out = []
+    for (i, tree), cell in zip(parsed, cells):
+        if tree is None or _is_stamp("".join(cell.get("source", []))):
+            continue
+        immune = _docstrings(tree)
+        for node in ast.walk(tree):
+            what = None
+            if isinstance(node, ast.Import):
+                hit = [a.name for a in node.names if a.name.split(".")[0] in HASH_MODULES]
+                what = f"imports {', '.join(hit)}" if hit else None
+            elif isinstance(node, ast.ImportFrom) and node.module:
+                if node.module.split(".")[0] in HASH_MODULES:
+                    what = f"imports from {node.module}"
+            elif isinstance(node, ast.Call):
+                name = (node.func.attr if isinstance(node.func, ast.Attribute)
+                        else node.func.id if isinstance(node.func, ast.Name) else None)
+                if (isinstance(node.func, ast.Name) and name == "__import__" and node.args
+                        and isinstance(node.args[0], ast.Constant)
+                        and str(node.args[0].value).split(".")[0] in HASH_MODULES):
+                    what = f"imports {node.args[0].value}"
+                elif name in HASH_CALLS:
+                    what = f"calls {name}()"
+            elif (isinstance(node, ast.Constant) and isinstance(node.value, str)
+                  and id(node) not in immune):
+                hit = [b for b in BANNED_STRINGS if b in node.value]
+                what = f"writes {hit[0]!r}" if hit else None
+            if what:
+                out.append(("ERROR", i, getattr(node, "lineno", 0),
+                            f"hashing our own files or runs — {what} (rules.md §0.9)", _FIX_09))
+    # A run directory sliced out of a stamp is the exact shape that got past review in exp_042.
+    for (i, tree), cell in zip(parsed, cells):
+        if tree is None or _is_stamp("".join(cell.get("source", []))):
+            continue
+        for node in ast.walk(tree):
+            if (isinstance(node, ast.Subscript) and isinstance(node.value, ast.Name)
+                    and node.value.id in {"digest", "source_stamp", "stamp"}
+                    and isinstance(node.slice, ast.Slice)):
+                out.append(("ERROR", i, node.lineno,
+                            f"run path sliced out of `{node.value.id}` — a digest-named run "
+                            "directory (rules.md §0.9)", _FIX_09))
     return out
 
 

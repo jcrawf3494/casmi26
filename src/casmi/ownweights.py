@@ -6,7 +6,6 @@ from __future__ import annotations
 import json
 import re
 import os
-import hashlib
 import time
 from pathlib import Path
 import numpy as np
@@ -386,14 +385,23 @@ def save_frame_atomic(frame,path):
 
 
 def ensure_manifest(manifest,path,stamp):
-    """Frozen manifest signed with exp004 fold/source identity. No posthoc fold reselection."""
+    """Frozen manifest: an existing one may be re-read, never silently reselected.
+
+    Nothing is hashed, digested or checksummed and no `.sha256` marker is written (rules.md
+    §0.9). The saved frame is compared with the one being written row for row, which is a
+    stronger check than comparing digests of it, and the `stamp` (exp_004's key_fingerprint,
+    a §0.9 carve-out) is recorded alongside so a manifest built against different keys is
+    refused rather than compared.
+    """
     path=Path(path);canonical=manifest[['canonical_key','fold','novelty','role']].sort_values('canonical_key').reset_index(drop=True)
-    digest=hashlib.sha256((canonical.to_csv(index=False)+stamp).encode()).hexdigest()
-    marker=path.with_suffix('.sha256')
+    marker=path.with_suffix('.keys.json')
     if path.exists():
-        if not marker.exists() or marker.read_text().strip()!=digest:raise ValueError('split manifest differs: do not overwrite')
-        old=pd.read_parquet(path)
-        if not old.equals(canonical):raise ValueError('split manifest contents differ')
+        if marker.exists():
+            seen=json.loads(marker.read_text()).get('key_fingerprint')
+            if seen!=stamp:raise ValueError(f'split manifest was built against keys {seen}, not {stamp}: do not overwrite')
+        if not pd.read_parquet(path).equals(canonical):raise ValueError('split manifest contents differ: do not overwrite')
     else:
-        save_frame_atomic(canonical,path);marker.write_text(digest);getattr(os,"sync",lambda:None)()
-    return digest
+        save_frame_atomic(canonical,path)
+        tmp=marker.with_name(marker.name+'.tmp');tmp.write_text(json.dumps({'key_fingerprint':stamp},sort_keys=True))
+        os.replace(tmp,marker);getattr(os,"sync",lambda:None)()
+    return str(path)
