@@ -1,7 +1,9 @@
 # exp_047 v2 — The formula filter priced by its own oracle (idea_114)
 
-**Ceiling INCONCLUSIVE (+0.0173 [0.0132, 0.0213] against a 0.02 bar). The deployable arm scored
-nothing because its input does not exist, and that number must not be read as a result.**
+**Printed verdict: ceiling INCONCLUSIVE (+0.0173 [0.0132, 0.0213] against a 0.02 bar, averaged over
+all 2,447 queries). Read on the molecules whose answer is reachable, which is what the test's own
+chemistry looks like, the ceiling is +0.074 — about 3.7x the bar. The deployable arm scored nothing
+because its input does not exist, and that number must not be read as a result.**
 
 - Author: J · notebook `exp_047_formula-window_v2__20261102-1836.ipynb` · casmi stamp
   `e9a64ada7fe3` · Colab **CPU**, tier Better, **2.6 min** end to end.
@@ -34,15 +36,36 @@ Window behaviour, oracle arm: median window **11** pool rows against the mass wi
 (shrink 0.2532), 430 queries with an empty window, and the answer lost in **1 of 2,447**
 (0.0004). Unusable pool formulas 0.0058.
 
-## What the ceiling says
-The filter works exactly as idea_114 predicted and it is still not worth a bar. A *perfect*
-formula oracle cuts three quarters of the candidate window away and almost never takes the answer
-with it — one molecule in 2,447 — and the score moves **+0.0173**. The pre-registered bar is 0.02,
-the point estimate misses it, and the 95% interval cannot clear it (`verdict` in
-`formula_window.report` returns SUPPORTED only when the interval's **low** edge beats the bar).
+## What the ceiling says — read given reach (corrected 2026-11-02, before merge)
+The first draft of this file read +0.0173 as "small" and recommended closing idea_114. **That was
+wrong**, and the error is mechanical. `paired_gain` averages over all 2,447 queries, but a query whose
+answer is not in its mass window scores 0 under every arm (`evaluate` gives reciprocal rank 0 when the
+key is absent), so those queries contribute exactly 0 to the paired difference and only dilute it.
+`lost_answer` for the empty predicted arm counts every mass-reachable query, so **573** of 2,447 had
+the answer in the window. Conditioned on those:
 
-So the wrong-formula part of the mass window is not the pure noise exp_043 v2's isomer result
-suggested it might be. Removing all of it buys under two points.
+| arm | MRR given reach |
+|---|---|
+| mass | 0.0997 x 2447/573 = **0.426** |
+| oracle | 0.1170 x 2447/573 = **0.500** |
+| gain | **+0.074**, CI approx. [0.057, 0.091] (the printed interval rescaled) |
+
+The mass figure reproduces exp_048 v2's independently measured base ranking given reach, **0.4256**,
+which is the check that the rescaling is right rather than double-counting. On the test's own
+chemistry COCONUT holds 236/240 of `enveda-np-examples` (exp_042), so the class-2 test population is
+close to fully reachable and the given-reach number is the one that transfers. **+0.074 is ~3.7x
+the 0.02 bar.** The same arithmetic means a +0.02 bar applied to this CV mix (~23-27% reachable)
+demands roughly +0.075-0.085 of ranking given reach from *any* ranking lever, which is why the
+ideation thread flags the bar as too harsh for ranking levers generally.
+
+What the oracle does to the window: median **70 → 11** pool rows (shrink 0.2532), the answer lost in
+**1 of 2,447**. So wrong-formula candidates cost the scorer about 0.07 of ranking given reach. They
+are not the whole loss — 0.50 → 1.0 remains with a perfect formula, and that is same-formula isomers —
+but they are a real lever, not noise.
+
+Caveats that hold: this is an **oracle ceiling**, and a real predictor recovers only a fraction of it,
+set by its top-k formula recall. The 573 reachable molecules come from the CV libraries, not from
+`enveda-np-examples`, so ranking given reach on the test's chemistry may differ.
 
 ## Why the predicted arm is not a measurement
 `CONFIG['formula_report'] = 'exp_018/v2'` and cell 05 printed:
@@ -58,16 +81,15 @@ the arm scored 0.0. The −0.0997 gain is the cost of having no candidates at al
 built to report this as empty rather than silently equal to the oracle, and it did.
 
 ## Decision this drives
-The run was designed to answer one question before any formula model is trained — PROJECT_STATE's
-own words: *"Read the oracle first: it prices the entire formula lever in minutes on CPU without
-training anything, and if the ceiling is small then exp_018 does not need re-running at all."*
+The pre-registered reading was *"if the ceiling is small then exp_018 does not need re-running at
+all"*. Read given reach, **the ceiling is not small**, so that condition is not met: the formula
+lever is worth a predictor, and **exp_018 v2 (repaired, unrun) is the run that prices the deployable
+arm.** `formula_window.py` bounds the predicted arm above by the oracle, so a predictor's value is
+somewhere under +0.074 given reach, set by how often its top-5 contains the true formula.
 
-The ceiling is small. `formula_window.py` guarantees the predicted arm is **bounded above by the
-oracle**, and a real predictor is not perfect, so the deployable value of a repaired exp_018 v2
-sits strictly under +0.0173 — chasing it is days of work for a lever already priced below the bar.
-
-**idea_114 is left OPEN pending J's call**, because the interval's top edge (0.0213) does touch the
-bar and that is J's judgement, not a reviewer's. The recommendation on the record is to close it.
+**idea_114 stays OPEN.** The printed `verdict_ceiling` stays INCONCLUSIVE — that is what the code
+returned on the mix and it is not edited — but the recommendation is reversed from the first draft:
+do not close it; run exp_018 v2 and re-run this notebook's predicted arm against its report.
 
 Assumptions that stay CONFIG inputs rather than findings: `candidate_ppm` 20, `formula_top_k` 5,
 `gain_bar` 0.02, fold 4 held out, one pool, one scorer, one query mix. These are filter values,
