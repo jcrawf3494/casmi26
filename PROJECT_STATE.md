@@ -1,5 +1,41 @@
 # CASMI 2026 — PROJECT STATE
 
+## exp_048 ran but could not decide; exp_047 and exp_048 redrawn as v2 — 2026-11-02
+- **exp_048 v1 ran (Colab GPU, 2.7 min, tier Better): INCONCLUSIVE on sample size, and the gate
+  never evaluated the projection.** `pool_dilution.decide` requires n >= `decision_min_queries`
+  (300) at the undiluted rung and got **71**, so it returns INCONCLUSIVE before the gain is
+  compared with the bar. **The +0.0054 projected gain did not drive the verdict and must not be
+  quoted as "a denser pool does not pay"** — that question is still open.
+  [results](executed_experiments/exp_048/results.md).
+- **What the run does establish, over four real doublings:** ranking given reach 0.5284 (median
+  window 85) -> 0.4841 (170) -> 0.4322 (340) -> 0.3998 (680) -> 0.2842 (1,360); fit **-0.0573 MRR
+  per doubling**, r2 0.9453, every paired interval excluding zero and widening monotonically, and
+  the 3,000-structure projection only **1.141** doublings past the data, not clipped. Dilution
+  costs this scorer real ranking and the direction is not in doubt; the n is what blocks the
+  decision. The caveat that carries: -0.0573 is close to exp_016's -0.069 while exp_035 found
+  shrinking the window 43 -> 24 bought only +0.0034, so §11's warning against converting a
+  padded-pool slope into a real-pool score applies to this slope too — and the padding, drawn from
+  the existing pool, understates what a chemically different database would do.
+- **The cause, which exp_042 had already priced:** cell 04 drew from the whole held-out fold
+  (725 usable of 900; coverage of holdout in pool 0.0904). The fold is ~2/3 `enveda-180`, which
+  COCONUT covers at **0.0003**, so almost every query was unreachable by construction. The same
+  defect sat in exp_047 v1, whose draw was identical.
+- **The 71 are biased as well as few:** they rank 0.5284 against exp_029 v2's 0.4156 over 9,383,
+  about 27% better. That is why this run's `honest_c2_today` reads 0.1421 (0.269 x 0.5284) while
+  the same identity on the population base gives 0.1104. Quote the population one.
+- **Both notebooks redrawn, J's go 2026-11-02: `exp_047_formula-window_v2` and
+  `exp_048_pool-dilution_v2`.** Cell 04 now draws from the NP-eligible holdout only, through
+  `coverage_census.np_eligible` so a scored run and the census cannot drift on what "in an NP
+  library" means, and `max_queries` goes 900 -> 2,500. At exp_042's NP-eligible coverage of 0.2656
+  that is ~2,000 usable and ~500 reachable at the undiluted rung, clearing the 300 floor with
+  margin. Cell 04 now also prints the reachable count against that floor, so a future run cannot
+  reach the gate without the number that decides whether it can fire being visible first.
+  **The draw changes, so v2 numbers are NOT comparable with v1's** and nothing about the pool
+  build should rest on v1.
+- **§0.9 confirmed in production.** exp_048 v1 was the first run on the post-§0.9 code and wrote
+  `ckpts/exp_048/v1/20261102-0429` — a plain timestamp, no digest in the name, and no
+  `hashing input` lines in the output.
+
 ## exp_042 ran, and the §0.9 hashing rule is now enforced in code — 2026-11-01
 - **exp_042 v1 ran (Colab CPU, 25.8 min, tier Best): CENSUS-VALID and ROTATION-REQUIRED.** The
   agreement gate passed exactly — the census reproduces exp_031 v3's saved coverage 0.2800 over
