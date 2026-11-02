@@ -56,7 +56,9 @@ v2's `honest_c2_today` 0.1145 sits with exp_029's population base 0.1104, not wi
 ## Decision this drives
 **idea_115 closes: a denser candidate pool is not the reach instrument.** With exp_033 having
 killed the PubChem NP slice at +0.0022 and exp_035 having closed the mass window, the pool-side
-levers are exhausted and reach has to come from generation. Any future pool proposal (idea_073,
+levers are exhausted. (Corrected 2026-11-02: this first said reach "has to come from generation"; on the
+test's own chemistry COCONUT already holds 236/240 per exp_042, so class-2 headroom is ranking, and
+generation is the class-3 lever only.) Any future pool proposal (idea_073,
 idea_111) must price itself as `coverage x ranking` against this −0.0493 per doubling, not on
 coverage alone.
 
