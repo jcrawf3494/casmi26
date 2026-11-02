@@ -27,11 +27,19 @@
   +0.0173, so repairing and running exp_018 v2 is days of work for a lever already priced below the
   bar. **idea_114 is left OPEN pending J** — the interval's top edge 0.0213 does touch the bar, and
   that judgement is J's. The recommendation on the record is to close it.
-- **Two reach levers closed in one day.** exp_048 v2 priced pool density as a net loss
-  (−0.0493 MRR per doubling, projection *below* today) and exp_047 v2 prices the formula filter at
-  a ≤+0.0173 ceiling. With exp_033 (+0.0022) and exp_035 already closed, the candidate-side levers
-  are exhausted: **reach has to come from generation (Layer C)**, not from a better or smaller
-  candidate pool.
+- **Two pool-side levers closed in one day, and what they point at is ranking.** exp_048 v2
+  priced pool density as a net loss (−0.0493 MRR per doubling, projection *below* today) and
+  exp_047 v2 prices the formula filter at a ≤+0.0173 ceiling. With exp_033 (+0.0022) and exp_035
+  already closed, neither a bigger nor a smaller candidate pool is the lever. **Corrected
+  2026-11-02, the same day:** an earlier draft here said class-2 reach "has to come from
+  generation". That reads the 0.269 coverage of our CV mix as the test's, which exp_042 already
+  refutes — COCONUT holds **236/240** of `enveda-np-examples`, the test's own instrument and
+  chemistry. On the test, class-2 reach is close to solved and the headroom is **ranking given
+  reach**; generation remains the only lever for **class 3**, which by the host's definition no
+  database holds. And exp_047 says *where* the ranking loses: removing every wrong-formula
+  competitor buys ≤+0.017, so the losses are to **same-formula isomers**, which only better
+  per-candidate spectral evidence can separate (exp_050's forward fragments: C2 +0.054 CI
+  [0.014, 0.095], built into exp_052/053 and not yet submitted).
 - Qualifications that carry: filter values, not hidden-test estimates — one pool, one scorer, one
   query mix, fold 4 held out. `candidate_ppm` 20, `formula_top_k` 5 and `gain_bar` 0.02 are CONFIG
   inputs. The true `molecular_formula` column is read only for the oracle's truth and never reaches
