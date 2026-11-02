@@ -1,0 +1,223 @@
+"""exp_055: ingest an external MS/MS library as TRAINING data, not as a candidate pool.
+
+Every external-data result in this project so far is about the *candidate pool*, and they all
+point the same way: exp_033 priced an NP-depositor PubChem slice at +0.0022, exp_035 closed the
+mass window, and exp_048 v2 measured ranking given reach falling **-0.0493 per doubling** of the
+window, so a denser pool projects below today. Pool-side expansion is closed.
+
+Labelled spectra are a different axis and nothing in those results touches it. exp_047 v2 showed
+the scorer loses to same-formula isomers rather than to wrong formulas, and dilution costs
+*ranking*, so the binding term is the scorer -- and a scorer is trained on (spectrum, structure)
+pairs. Adding pairs cannot dilute a window: a training spectrum never becomes a candidate.
+
+This module ingests such a library under three hard conditions, in this order:
+
+1. **Provenance before anything else.** rules.md §5.4 bans NIST and its derivatives, tested on
+   the gradient path to the weights, plus METLIN and the vendor libraries. A dataset we train on
+   is squarely on that path, so `provenance_check` reads the library's own source labels and the
+   run stops unless every one is permitted. No provenance column means UNKNOWN, which also stops:
+   data whose origin we cannot read is data we cannot certify.
+2. **Our evaluation identities never become training rows.** `drop_blocked` removes every
+   canonical key we report on and says how many it removed. A structure that is both in the new
+   library and in our report set would otherwise turn every C1/C2 number into a memorisation
+   score.
+3. **Value measured as what it ADDS.** `overlap_census` counts structures and spectra the
+   competition train table does not already hold. Most open libraries overlap `train.parquet`
+   heavily -- `gnps`, `massbank`, `mona`, `riken` and `msdial` are already ingest libraries in it
+   -- so the honest quantity is additional keys, never the download's row count.
+
+`decide` is pre-registered on that third number and nothing else: the ingest is worth its hours
+only if it adds enough structures to train on. It makes no claim about MRR, because an ingest
+measures data, and only a training run measures a scorer.
+"""
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+
+# rules.md §5.4. Matched case-insensitively as substrings, because source labels are free text
+# ('NIST20', 'nist_hybrid', 'Thermo mzCloud') and a near-miss here is an ineligible solution.
+PROHIBITED_SOURCES = ('nist', 'metlin', 'thermo', 'bruker', 'sciex', 'mzcloud', 'wiley')
+
+# Grandfathered by the host for library matching AND training (rules.md §5.4, ruling 745832).
+# Checked before `PROHIBITED_SOURCES`, so the substring 'nist' inside it does not trip the gate.
+GRANDFATHERED = ('gnps-nist14-matches',)
+
+# The columns our train table uses (docs/DATA.md). An ingest writes exactly these, so a training
+# loop cannot tell an external row from a competition one by its schema.
+TRAIN_COLUMNS = ('ingest_lib', 'normalized_smiles', 'molecular_formula', 'ionization_mode',
+                 'instrument_type', 'adduct', 'precursor_mz', 'ms2_mzs',
+                 'ms2_normalized_intensities', 'num_peaks', 'collision_energy_ev')
+
+
+# ---- 1. provenance -----------------------------------------------------------------------------
+
+def classify_source(label):
+    """`permitted`, `grandfathered` or `prohibited` for one free-text source label."""
+    text = str(label).strip().lower()
+    if not text:
+        return 'unknown'
+    if any(ok in text for ok in GRANDFATHERED):
+        return 'grandfathered'
+    if any(bad in text for bad in PROHIBITED_SOURCES):
+        return 'prohibited'
+    return 'permitted'
+
+
+def find_provenance_column(frame, candidates):
+    """The first of `candidates` present in `frame`, or None.
+
+    Returning None is a real answer and the caller must treat it as a stop, not a default.
+    """
+    for name in candidates:
+        if name in frame.columns:
+            return name
+    return None
+
+
+def provenance_check(frame, candidates):
+    """rules.md §5.4 gate: PASS, FAIL or UNKNOWN, with the per-source counts that decide it.
+
+    PASS only when every row carries a permitted or grandfathered source. FAIL names the
+    prohibited labels and how many rows carry them. UNKNOWN means no provenance column was
+    found, which stops the run just as FAIL does -- the §5.4 test is on the gradient path to our
+    weights, and unreadable provenance cannot be certified.
+    """
+    column = find_provenance_column(frame, candidates)
+    if column is None:
+        return dict(verdict='UNKNOWN', column=None, counts={},
+                    reason=f'no provenance column among {list(candidates)}; '
+                           'rules.md §5.4 cannot be checked, so the ingest stops',
+                    searched=list(candidates), columns_present=list(frame.columns))
+    labels = frame[column].astype(str)
+    kinds = labels.map(classify_source)
+    counts = {k: int(v) for k, v in kinds.value_counts().items()}
+    bad = sorted(set(labels[kinds == 'prohibited']))
+    unknown = int((kinds == 'unknown').sum())
+    by_source = {str(k): int(v) for k, v in labels.value_counts().items()}
+    if bad:
+        verdict, reason = 'FAIL', (f'{counts.get("prohibited", 0)} rows carry prohibited sources '
+                                   f'{bad[:5]} (rules.md §5.4)')
+    elif unknown:
+        verdict, reason = 'UNKNOWN', f'{unknown} rows have an empty source label'
+    else:
+        verdict, reason = 'PASS', 'every row carries a permitted or grandfathered source'
+    return dict(verdict=verdict, column=column, counts=counts, prohibited_labels=bad,
+                by_source=by_source, reason=reason)
+
+
+def assert_permitted(report):
+    """Refuse to continue unless the provenance gate passed. Raises with the gate's own reason."""
+    if report['verdict'] != 'PASS':
+        raise ValueError(f"provenance gate {report['verdict']}: {report['reason']} "
+                         '(rules.md §5.4 — do not train on this library)')
+    return report
+
+
+# ---- 2. schema -------------------------------------------------------------------------------
+
+def normalise_peaks(mzs, intensities):
+    """Peaks sorted by m/z with intensities base-peak normalised to 1.0 (docs/DATA.md contract).
+
+    Returns empty lists when the spectrum has no positive intensity, which the caller drops: a
+    spectrum with nothing above zero carries no signal and would train on noise.
+    """
+    mzs = np.asarray(list(mzs), dtype=float)
+    intensities = np.asarray(list(intensities), dtype=float)
+    if len(mzs) == 0 or len(mzs) != len(intensities):
+        return [], []
+    keep = np.isfinite(mzs) & np.isfinite(intensities) & (intensities > 0)
+    mzs, intensities = mzs[keep], intensities[keep]
+    if not len(mzs) or intensities.max() <= 0:
+        return [], []
+    order = np.argsort(mzs, kind='stable')
+    mzs, intensities = mzs[order], intensities[order] / intensities.max()
+    return mzs.tolist(), intensities.tolist()
+
+
+def harmonise(frame, mapping, library_name):
+    """`frame` rewritten into `TRAIN_COLUMNS`, peaks normalised, unusable rows dropped.
+
+    `mapping` maps each of our column names to the external frame's name for it; a name absent
+    from `mapping` is filled with None rather than guessed at. `ingest_lib` is set to
+    `library_name` for every row, so an external spectrum is always identifiable downstream and
+    can be weighted or excluded per library (idea_027).
+    """
+    rows = []
+    for _, src in frame.iterrows():
+        mzs, ints = normalise_peaks(src[mapping['ms2_mzs']], src[mapping['ms2_normalized_intensities']])
+        if not mzs:
+            continue
+        row = {col: (src[mapping[col]] if col in mapping and mapping[col] in frame.columns else None)
+               for col in TRAIN_COLUMNS}
+        row['ingest_lib'] = library_name
+        row['ms2_mzs'], row['ms2_normalized_intensities'] = mzs, ints
+        row['num_peaks'] = len(mzs)
+        ce = row.get('collision_energy_ev')
+        row['collision_energy_ev'] = ([] if ce is None or (np.isscalar(ce) and pd.isna(ce))
+                                      else list(ce) if isinstance(ce, (list, tuple, np.ndarray))
+                                      else [float(ce)])
+        rows.append(row)
+    return pd.DataFrame(rows, columns=list(TRAIN_COLUMNS))
+
+
+# ---- 3. leak guard and value ------------------------------------------------------------------
+
+def drop_blocked(frame, blocked_keys, key='canonical_key'):
+    """Remove every row whose structure we report on, and say how many went.
+
+    The count is the point: a silent zero and a silent thousand look identical in a parquet, and
+    only one of them means the evaluation still measures generalisation.
+    """
+    blocked = set(blocked_keys)
+    mask = frame[key].isin(blocked).to_numpy()
+    kept = frame[~mask].reset_index(drop=True)
+    return kept, dict(rows_removed=int(mask.sum()),
+                      structures_removed=int(frame.loc[mask, key].nunique()),
+                      blocked_keys_supplied=len(blocked),
+                      rows_kept=int(len(kept)))
+
+
+def overlap_census(new_keys, train_keys):
+    """What the library ADDS over the competition train table, keyed on the metric's own key.
+
+    `added_structures` is the quantity that matters. The download's row count is not: the open
+    libraries overlap `train.parquet` heavily by construction, since several of them are already
+    ingest libraries in it.
+    """
+    new, train = set(new_keys), set(train_keys)
+    added = new - train
+    return dict(library_structures=len(new), train_structures=len(train),
+                shared_structures=len(new & train), added_structures=len(added),
+                added_share=float(len(added) / len(new)) if new else None)
+
+
+def spectra_per_structure(frame, added_keys, key='canonical_key'):
+    """Spectrum counts for the structures the library adds, which is the trainable supply."""
+    added = set(added_keys)
+    part = frame[frame[key].isin(added)]
+    counts = part.groupby(key, sort=True).size()
+    return dict(added_structures=int(len(counts)), added_spectra=int(counts.sum()),
+                median_spectra=float(counts.median()) if len(counts) else None,
+                singletons=int((counts == 1).sum()) if len(counts) else 0)
+
+
+def decide(census, supply, cfg):
+    """Pre-registered: does the library add enough structures to be worth training on?
+
+    The bar is a COUNT of added structures, fixed before any count was read, and the verdict says
+    nothing about MRR. An ingest measures data; only a training run measures a scorer, so
+    SUPPORTED here means "worth the training hours", never "this will raise the score".
+    """
+    bar = int(cfg['added_structures_bar'])
+    added = int(census['added_structures'])
+    verdict = ('INCONCLUSIVE' if cfg.get('tier') == 'Good' else
+               'SUPPORTED' if added >= bar else 'REJECTED')
+    return dict(verdict=verdict, added_structures=added, added_structures_bar=bar,
+                added_spectra=supply['added_spectra'],
+                added_share_of_library=census['added_share'],
+                shared_with_train=census['shared_structures'],
+                scope='Counts only. SUPPORTED means the training hours are worth spending, not '
+                      'that the score will move; a training run is what measures that. Added '
+                      'structures are counted on the metric canonical key, so two tautomers of '
+                      'one skeleton count once, exactly as the leaderboard counts them.')

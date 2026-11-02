@@ -1,0 +1,48 @@
+{
+  "exp_id": "exp_055",
+  "slug": "massspecgym-ingest",
+  "revision": "v1",
+  "runs_on": "colab",
+  "seed": 42,
+  "tier": "Better",
+  "external_data": true,
+  "external_assets": [
+    "massspecgym"
+  ],
+  "dependency_pins": [
+    "rdkit==2026.03.3",
+    "pyarrow==21.0.0",
+    "tqdm==4.67.1",
+    "huggingface_hub==0.35.3"
+  ],
+  "hf_repo": "roman-bushuiev/MassSpecGym",
+  "hf_files": [
+    "data/MassSpecGym.tsv"
+  ],
+  "library_name": "massspecgym",
+  "provenance_columns": [
+    "source",
+    "library",
+    "origin",
+    "dataset",
+    "collection",
+    "ingest_lib"
+  ],
+  "column_map": {
+    "normalized_smiles": "smiles",
+    "molecular_formula": "formula",
+    "ionization_mode": "ionmode",
+    "instrument_type": "instrument_type",
+    "adduct": "adduct",
+    "precursor_mz": "precursor_mz",
+    "ms2_mzs": "mzs",
+    "ms2_normalized_intensities": "intensities",
+    "collision_energy_ev": "collision_energy"
+  },
+  "headline_library": "enveda-np-examples",
+  "heldout_fold": 4,
+  "added_structures_bar": 5000,
+  "smoke_rows": 2000,
+  "tqdm_miniters": 200,
+  "archive_timeout_s": 45
+}

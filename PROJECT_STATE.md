@@ -1,5 +1,62 @@
 # CASMI 2026 — PROJECT STATE
 
+## External data: the pool axis is closed, the training axis was never opened — 2026-11-02
+- **Nothing was run.** One new module, one new notebook, four ledger entries. No download, no
+  training, no submission, no merge.
+- **The question was "what data sources are we not using", and the honest answer splits by role
+  rather than by source.** Candidate-pool assets are priced out: NPAtlas, HMDB, ChEBI and LIPID
+  MAPS are all host-cleared by name (rules.md §5) and all sit on the axis exp_048 v2 measured as a
+  net loss, **-0.0493 ranking given reach per doubling** of the window. COCONUT already holds
+  **236/240** of `enveda-np-examples` (exp_042), so the test's class 2 is close to fully reachable
+  and more structures buy reach we already have while selling ranking we need. That lever has been
+  priced three times and rejected three times (exp_033 +0.0022, exp_035, exp_048 v2).
+- **Labelled spectra are a different axis and were never tried.** None of those results touches
+  it: a training spectrum never enters a candidate window, so it cannot dilute one. exp_047 v2 put
+  the binding term on the scorer, and a scorer is trained on (spectrum, structure) pairs. Note
+  also that most open libraries are already *inside* `train.parquet` — `gnps`, `massbank`, `mona`,
+  `riken` and `msdial` are ingest libraries in it and FragHub is documented as overlapping it — so
+  the quantity that decides any ingest is **added** structures, never the download's row count.
+- **Built: `exp_055_massspecgym-ingest` (idea_120) on new `casmi.external_spectra`.** Colab CPU,
+  ~30–90 min, download-dominated. It harmonises MassSpecGym into the `docs/DATA.md` schema, keys
+  every structure through the metric's own canonical key, measures what it adds over
+  `train.parquet`, and writes `external_train.parquet`. Pre-registered bar **5,000 added
+  structures**, and the verdict is **counts only**: SUPPORTED means the training hours are worth
+  spending, never that the score will move.
+- **The provenance gate is the part that matters, and it runs before any output.** rules.md §5.4
+  bans NIST and its derivatives tested on the gradient path to the weights, plus METLIN and the
+  vendor libraries — and data we train on is squarely on that path. `provenance_check` reads the
+  library's own source labels; `assert_permitted` **raises** unless every one is permitted or the
+  grandfathered `GNPS-NIST14-MATCHES`, which is matched ahead of the ban list so the substring
+  `nist` inside it does not trip the gate. A missing provenance column returns UNKNOWN and is
+  equally fatal: origin we cannot read is origin we cannot certify. **This closes the register's
+  standing open item on MassSpecGym** — §7 asked to "confirm NIST-free composition from the paper"
+  and this confirms it from the file, which is the stronger check. Tick that row from the run's
+  `provenance.json`, not from this entry.
+- **The leak guard prints its own zero.** Every identity we report on — the 240 NP report
+  identities and the frozen held-out fold — is dropped before `external_train.parquet` is written,
+  and the row and structure counts are printed whether they are zero or a thousand, because in a
+  parquet those look identical and only one of them means the CV still measures generalisation.
+- **Known first-run risk, in the notebook header rather than discovered at runtime.** The Hugging
+  Face filenames could not be verified while authoring: this environment's network policy denies
+  `huggingface.co`. Cell 03 therefore lists the repository and stops with the listing printed if a
+  configured name is absent, so the first run says what to set `CONFIG['hf_files']` to.
+- **Also registered, not built:** idea_121 DreaMS `ssl_model.ckpt` (the one eligible *weights*
+  asset we hold, register row **✔ verified** since 2026-10-17, never loaded); idea_122 PubChem
+  same-formula isomers as training negatives only (idea_110, still unbuilt — no deployment
+  candidates, so no density cost, and exp_047 v2 says same-formula discrimination is where the
+  scorer loses); idea_123 CFM-ID 4 simulated spectra from COCONUT structures, which the host
+  cleared *including the spectra it generates*, with a stated gate on simulator domain shift.
+- **Tests: 130 passed, 2 failed, 2 skipped** on the importable subset; the two failures are the
+  same `tests/test_stamp.py` subprocess checks that import rdkit, which this container lacks.
+  `tests/test_external_spectra.py` is new — **37 tests**, covering every banned source family, the
+  grandfathered exception, UNKNOWN-stops-the-run, the peak normalisation contract, the leak guard's
+  explicit zero, added-versus-contained counting, and a §0.9 source assertion. Precheck 0 errors on
+  exp_054 and exp_055.
+- **Not done.** exp_055 is unexecuted, so no `experiments.csv` row (§3.4) and the MassSpecGym
+  register row stays unticked. Nothing was downloaded. The ingest produces training rows and three
+  counts; using them is a separate experiment, and the external rows should be **weighted rather
+  than hard-merged** into training (idea_027).
+
 ## The honest bar was measured on the wrong population; exp_054 built to restate it — 2026-11-02
 - **Nothing was run.** One new module, one new notebook, and the queue's blocked notebooks made
   runnable. No training, no submission, no external asset, no merge.
@@ -819,7 +876,7 @@ Layered ensemble, fused per molecule, always fill 25 slots, dedupe by InChIKey14
 | ms-pred (ICEBERG / GLACIER code) | Code | MIT (GitHub, re-read 2026-10-17) | ✔ 2026-10-17 | **Eligible: Marie Killian cleared the official GLACIER and ICEBERG MassSpecGym checkpoints by name (744556), and David Healey earlier said "MassSpecGym is allowed, so is GLACIER" (744338).** Caveat verified at source 2026-10-17: the repo is MIT but the MassSpecGym checkpoints are **Dropbox links with no stated licence**, and the README does not say MIT covers the weights — so eligibility rests on the by-name clearance, not on a weights licence. NIST-trained weights are gated behind proof of a NIST licence and remain BANNED. Belt-and-braces route if ever needed: retrain with their MIT code on MassSpecGym ourselves. See idea_046. |
 | RDKit | Code | BSD | ☐ | pin 2026.03.3 |
 | PyTorch | Framework | BSD-3-Clause | ✔ | [source license](https://github.com/pytorch/pytorch/blob/main/LICENSE), verified 2026-10-14; all weights initialized and trained by us on competition data |
-| MassSpecGym | Code/data | MIT (code); HF dataset card says MIT (read 2026-10-11) | ☐ | confirm NIST-free composition from the paper |
+| MassSpecGym | Code/data | MIT (code); HF dataset card says MIT (read 2026-10-11); **host-cleared by name** and its aggregate licence governs per §5.3 (settled in 742991 despite CC BY-NC MassBank records and HMDB imports) | ☐ **gate built, not yet run** | The open item was "confirm NIST-free composition from the paper". exp_055 cell 05 confirms it **from the file instead**: `external_spectra.provenance_check` reads the library's own source labels and `assert_permitted` stops the run unless every one is permitted or the grandfathered `GNPS-NIST14-MATCHES`, with a missing provenance column treated as UNKNOWN and equally fatal. Tick this row from that run's `provenance.json`, not from this entry. |
 | DreaMS `ssl_model.ckpt` | Weights | Zenodo 10997887: CC BY 4.0; code MIT (verified 2026-10-16) | ✔ 2026-10-17 | **Cleared on all three gates.** Licence: CC BY 4.0 permits redistribution of derivatives. Gradient path: pretrained only on GeMS-A10 (unlabelled public MassIVE/GNPS); NIST20 appears only as a frozen-backbone linear probe under `torch.no_grad`, never in a gradient update. Reproducibility: training code is published (`pre_train.sh`, `train_argparse.py`). **Confirmed by name by Marie Killian (744556): "Yes, all of those are allowed."** Unblocks idea_010. |
 | DreaMS `embedding_model.ckpt` | Weights | Zenodo 10997887: CC BY 4.0 | ☒ **DO NOT USE** | The fine-tuned head. Its fine-tuning data is stated nowhere — not the Zenodo record, the repo or the docs — and a competitor states some released DreaMS fine-tuned heads were trained on NIST20/MoNA (HIDEYO CHIBA, 748799), which is why they used the SSL checkpoint only. The host's by-name clearance covers `ssl_model.ckpt`, not this one. Fails §5.5 reproducibility regardless. |
 | DiffMS checkpoints | Weights | ? | ☐ | check |
