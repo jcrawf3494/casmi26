@@ -1,5 +1,37 @@
 # CASMI 2026 — PROJECT STATE
 
+## The pool is not the reach instrument — exp_048 v2 REJECTED — 2026-11-02
+- **exp_048 v2 ran (Colab CPU, 2.6 min, tier Better): REJECTED, and the gate fired this time.**
+  621 reachable of 2,447 queries drawn from 2,500 NP-eligible holdout keys, against
+  `decision_min_queries` 300, n=**573** at every rung. Ranking given reach **0.4256** (median
+  window 84) -> 0.3726 (168) -> 0.3203 (336) -> 0.2734 (672) -> 0.2287 (1,344); fit **-0.0493 MRR
+  per doubling**, r2 **0.9985**, four real doublings, every paired interval excluding zero.
+  [results](executed_experiments/exp_048/results.md).
+- **The projection is below today, not merely short of the bar.** At a 3,000-structure window
+  (1.158 doublings past the data, not clipped) ranking is 0.1684, so honest C2 projects to
+  **0.1011** against **0.1145** today — a gain of **-0.0134** against the +0.02 bar. That is
+  granting the generous assumption that a PubChem-density pool lifts coverage 0.269 -> 0.60; a
+  pool reaching less would be worse still, so the verdict is robust in the only direction that
+  matters. And the padding comes from our own pool, so a chemically foreign database would dilute
+  **harder**, not less.
+- **The check that makes it citable:** base ranking given reach **0.4256** reproduces exp_029 v2's
+  **0.4156** over 9,383 queries, without being asked to. v1's reachable 71 gave 0.5284, ~27%
+  better, so that sample was biased and not merely small — and v2's `honest_c2_today` 0.1145 now
+  sits with exp_029's population base 0.1104 rather than v1's 0.1421.
+- **idea_115 closes, and with it the pool-side levers.** exp_033 killed the PubChem NP slice at
+  +0.0022, exp_035 closed the mass window, and exp_048 now prices density itself as a net loss.
+  **Reach has to come from generation.** Any future pool proposal (idea_073, idea_111) prices
+  itself as `coverage x ranking` against -0.0493 per doubling, never on coverage alone; exp_046 is
+  the only thing that could reopen it, and only by showing a scorer whose ranking survives density.
+- **What exp_048 v1 was worth:** it decided nothing (71 reachable against the 300 floor, so
+  INCONCLUSIVE on sample size and its +0.0054 is not a finding), but it is what exposed the
+  whole-holdout query draw that also sat in exp_047 v1. Both notebooks now draw NP-eligible only,
+  and cell 04 prints the reachable count against the floor so the same failure cannot pass
+  unnoticed again.
+- **Still open, and J's:** the fold rotation exp_042 forced (ROTATION-REQUIRED — 27
+  `enveda-np-examples` molecules at the full report half against the 100 a bar needs), and
+  **exp_047 v2**, which is built, redrawn and unrun.
+
 ## exp_048 ran but could not decide; exp_047 and exp_048 redrawn as v2 — 2026-11-02
 - **exp_048 v1 ran (Colab GPU, 2.7 min, tier Better): INCONCLUSIVE on sample size, and the gate
   never evaluated the projection.** `pool_dilution.decide` requires n >= `decision_min_queries`
