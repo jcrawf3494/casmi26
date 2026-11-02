@@ -1,5 +1,42 @@
 # CASMI 2026 — PROJECT STATE
 
+## The formula lever is priced and it is small — exp_047 v2 ceiling INCONCLUSIVE — 2026-11-02
+- **exp_047 v2 ran (Colab CPU, 2.6 min, tier Better): `verdict_ceiling` INCONCLUSIVE, and the
+  deployable arm has no input.** An **oracle** formula window — one that reads the answer's true
+  formula and is never deployable — took MRR@25 from the mass window's **0.0997** to **0.1170**:
+  paired gain **+0.0173 [0.0132, 0.0213]** against the pre-registered **0.02** bar. `report` in
+  `formula_window.py` returns SUPPORTED only when the interval's *low* edge beats the bar, so the
+  point estimate missing it and the interval straddling it is INCONCLUSIVE, not SUPPORTED.
+  Run folder `ckpts/exp_047/v2/20261102-1834` (plain timestamp, §0.9), 2,447 queries of 2,500
+  NP-eligible holdout keys, 621 reachable against the 300 floor, pool 654,295 honest.
+  [results](executed_experiments/exp_047/results.md).
+- **The filter is not weak — that is the point.** The oracle cuts the median candidate window from
+  **70** pool rows to **11** (shrink 0.2532) and loses the answer in **1 of 2,447** (0.0004). So
+  removing *every* wrong-formula candidate, losslessly, is worth under two points. exp_043 v2's
+  within-formula +0.233 does not translate into a filter worth a bar: the ranker's trouble is the
+  same-formula isomers it is already looking at, not the wrong-formula rows beside them.
+- **Do not quote the predicted arm.** It read MRR 0.0000, gain −0.0997, REJECTED, because
+  `CONFIG['formula_report'] = 'exp_018/v2'` matched **0** `report_formulas.parquet` files —
+  **exp_018 v2 has never run** (v1 REJECTED 2026-10-14 at 5/300 enumeration retention; v2 repaired
+  and unrun). `fw.hypotheses` returned `{}`, all 2,447 windows were empty, and the number is the
+  cost of having no candidates at all. Cell 05 printed the warning by design, exactly so the empty
+  arm could not be read as equal to the oracle.
+- **This is the answer the run was built for.** The pre-registered reading was "if the ceiling is
+  small then exp_018 does not need re-running at all", and `formula_window.py` bounds the predicted
+  arm **above** by the oracle. A real, imperfect predictor is therefore worth strictly less than
+  +0.0173, so repairing and running exp_018 v2 is days of work for a lever already priced below the
+  bar. **idea_114 is left OPEN pending J** — the interval's top edge 0.0213 does touch the bar, and
+  that judgement is J's. The recommendation on the record is to close it.
+- **Two reach levers closed in one day.** exp_048 v2 priced pool density as a net loss
+  (−0.0493 MRR per doubling, projection *below* today) and exp_047 v2 prices the formula filter at
+  a ≤+0.0173 ceiling. With exp_033 (+0.0022) and exp_035 already closed, the candidate-side levers
+  are exhausted: **reach has to come from generation (Layer C)**, not from a better or smaller
+  candidate pool.
+- Qualifications that carry: filter values, not hidden-test estimates — one pool, one scorer, one
+  query mix, fold 4 held out. `candidate_ppm` 20, `formula_top_k` 5 and `gain_bar` 0.02 are CONFIG
+  inputs. The true `molecular_formula` column is read only for the oracle's truth and never reaches
+  a query feature.
+
 ## The pool is not the reach instrument — exp_048 v2 REJECTED — 2026-11-02
 - **exp_048 v2 ran (Colab CPU, 2.6 min, tier Better): REJECTED, and the gate fired this time.**
   621 reachable of 2,447 queries drawn from 2,500 NP-eligible holdout keys, against
