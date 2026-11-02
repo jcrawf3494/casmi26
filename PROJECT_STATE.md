@@ -1,5 +1,73 @@
 # CASMI 2026 — PROJECT STATE
 
+## The honest bar was measured on the wrong population; exp_054 built to restate it — 2026-11-02
+- **Nothing was run.** One new module, one new notebook, and the queue's blocked notebooks made
+  runnable. No training, no submission, no external asset, no merge.
+- **The finding that drives it, and it is arithmetic rather than a hypothesis.** Every honest-CV
+  bar we hold is set on a population that is ~99% `pluskal_ms2` and `gnps`, which COCONUT covers
+  at 0.171 and 0.349 (exp_029 v2). Those runs report `coverage x ranking given reach`, so at the
+  NP-eligible coverage of **0.2656** (exp_042) roughly three quarters of the queries score 0 under
+  every arm and cannot enter a paired difference. A ranking gain of X therefore arrives as
+  0.2656*X: the standing **+0.02** honest bar is really a demand for **+0.075 ranking given
+  reach**, and on `enveda-np-examples` (coverage **0.9833** on all 240) the same bar is
+  **+0.0203**. The exp_047/048 thread re-measured exp_047 v2 under this reading and got
+  **+0.074**, CI approximately [0.057, 0.091], over its 573 reachable queries against the
+  +0.0173 it had reported over 2,447 — reversing its verdict and reopening idea_114. That run is
+  now on main: [results](executed_experiments/exp_047/results.md). Its mass arm reads **0.426**
+  against exp_048 v2's independently measured 0.4256, which is what rules out double-counting.
+- **Re-read under it, three of our recorded decisions move and three do not.** exp_047 v2 clears
+  the bar; exp_034 v2's channel oracle re-reads as +0.091 (a raised ceiling with no mechanism —
+  only 9 molecules are unique to the analog arm); exp_036's directly measured +0.068 ranking gain
+  now looks like it funds the A100 retrain that was left unfunded. **exp_035, exp_030 and exp_048
+  fail on any rescaling** — and exp_048's −0.0493 per doubling is already a ranking-given-reach
+  slope, so the dense-pool rejection stands untouched. The **local wildcard track needs no
+  correction at all**: it was always measured on the 240 NP identities at coverage 0.98, which
+  makes it the better instrument of the two and leaves exp_049's hard-negative null as measured.
+- **Why the binding term may not be reach.** Three readings disagree with the harness in the same
+  direction: exp_029 v2 puts this library at coverage 1.000 and honest MRR **0.384** (n=27), the
+  local track puts its 240 NP identities at C2 **0.3115** with reach 236/240, and the board sits at
+  **0.244** where the CV mix predicts 0.20 and this chemistry predicts 0.29. If the hidden test
+  resembles this chemistry then reach is largely solved there and class-2 headroom is ranking.
+  **Not established:** 0.384 rests on 27 molecules and 0.3115 comes from a codepath whose
+  identities we have developed against, so both may be optimistic. exp_054 is what de-risks it.
+- **Built: `exp_054_np-chemistry-ranking` (idea_119) on new `casmi.np_chemistry`.** Colab,
+  scoring-only, minutes: the existing `casmi26-ranker-b` over `enveda-np-examples` molecules on the
+  honest pool, with every query key removed from the train side so reachability is COCONUT-only in
+  both arms and `pool_cv.assert_honest` holds. The arms differ in one respect only — whether the
+  exp_027 run trained on the query's structure — so the run prices the **training exposure**
+  rather than pretending to a 240-molecule honest number that one fold cannot supply (exp_042's
+  ROTATION-REQUIRED). LEAK-SMALL licenses quoting the pooled figure; LEAK-LARGE says only the
+  held-out fold is a measurement and the per-fold retrain is the only way past its n.
+- **The gate is coarse on purpose, and says so in its own output.** A few dozen molecules with
+  reciprocal-rank spread near 0.4 give the difference of means a half-width around 0.12, so a
+  tolerance tighter than that could never return LEAK-SMALL whatever the data. The pre-registered
+  value is **0.15**, `half_width` and `resolvable` print beside the verdict, and
+  `test_leak_small_needs_the_tolerance_to_be_resolvable_at_this_n` pins the behaviour so the
+  tolerance cannot be quietly tightened later. An INCONCLUSIVE here is a statement about n.
+- **Two free by-products.** The whole held-out fold is scored instead of exp_029's report half —
+  nothing is selected or tuned in a scoring-only run, so there is no reason to hold half back —
+  which roughly doubles the honest n over 27 at no cost. And `np_chemistry.rescale_table` re-reads
+  the recorded honest gains in ranking units inside the run, so the correction is in the harness
+  rather than in a thread.
+- **The queue's blocked notebooks are now runnable: 10 re-stamped, precheck 0 errors on all 10**
+  (exp_017 v3, exp_018 v2, exp_019 v2, exp_021 v3, exp_022, exp_023, exp_043 v2, exp_044 v2,
+  exp_045, exp_046). Two carried real §0.9 violations in their own cells and both are fixed:
+  exp_022 had an unused `hashlib` import, and **exp_023 built its pair cache's validity check from
+  a SHA-256** of the source stamp, key list and binning numbers. That is now the identity itself —
+  the key list and the three numbers compared for exact equality — which is strictly stronger than
+  a digest and leaves no collision to reason about, the same fix `dupcheck` and `ownweights` took.
+  A correction to what was said in the thread: the other eight notebooks' apparent hashing was all
+  inside their **stale cell 00**, carrying the pre-§0.9 package, so a re-stamp was the whole fix;
+  exp_018 v2 in particular needed no cleanup.
+- **Tests: 92 passed, 2 failed, 2 skipped** on the importable subset. Both failures are
+  `tests/test_stamp.py` subprocess checks that import rdkit, which this container does not have —
+  the same environment limitation this container always shows; 25 modules still fail collection
+  for the same reason. `tests/test_np_chemistry.py` is new: 19 tests, all passing, covering the
+  exposure gate, the unpaired interval, the bar conversion and a §0.9 source assertion.
+- **Not done, deliberately.** exp_054 is unexecuted; no `experiments.csv` row until a run is
+  reviewed (§3.4). exp_051/052/053 are untouched, so the submission package still needs J's
+  export, upload and dry run. The exp_042 fold-rotation decision is still J's, and exp_054 may
+  make it unnecessary by supplying the same number.
 ## The formula lever is real once read given reach — exp_047 v2 — 2026-11-02
 - **exp_047 v2 ran (Colab CPU, 2.6 min, tier Better).** Printed: an **oracle** formula window — one
   that reads the answer's true formula and is never deployable — took MRR@25 from the mass window's

@@ -1,0 +1,67 @@
+{
+  "exp_id": "exp_054",
+  "slug": "np-chemistry-ranking",
+  "revision": "v1",
+  "runs_on": "colab",
+  "seed": 42,
+  "tier": "Better",
+  "external_data": true,
+  "external_assets": [
+    "coconut"
+  ],
+  "ranker_dataset": "casmi26-ranker-b",
+  "external_dataset": "casmi26-coconut-pool",
+  "dependency_pins": [
+    "rdkit==2026.03.3",
+    "pyarrow==21.0.0",
+    "tqdm==4.67.1"
+  ],
+  "heldout_fold": 4,
+  "headline_library": "enveda-np-examples",
+  "context_libraries": [
+    "masaryk",
+    "drug_plus",
+    "msdial",
+    "mona",
+    "riken",
+    "gnps",
+    "pluskal_ms2"
+  ],
+  "candidate_ppm": 10,
+  "n_slots": 25,
+  "max_queries": 0,
+  "smoke_queries": 20,
+  "honest_bar": 0.02,
+  "cv_coverage": 0.2656,
+  "np_coverage": 0.9833,
+  "leak_tolerance": 0.05,
+  "leak_min_unseen": 20,
+  "reference_unseen_mrr": 0.384,
+  "reference_n": 27,
+  "reference_tolerance": 0.12,
+  "rescale_records": [
+    {
+      "run": "exp_047 v2 formula oracle",
+      "honest_gain": 0.0173,
+      "note": "REJECTED vs +0.02; thread re-measured +0.074 on the 573 reachable"
+    },
+    {
+      "run": "exp_034 v2 channel oracle",
+      "honest_gain": 0.02408,
+      "note": "INCONCLUSIVE; a ceiling, and only 9 molecules are unique to the analog arm"
+    },
+    {
+      "run": "exp_035 5 vs 10 ppm window",
+      "honest_gain": 0.00338,
+      "note": "REJECTED; fails on any rescaling"
+    },
+    {
+      "run": "exp_030 fusion gate",
+      "honest_gain": 0.0013,
+      "note": "REJECTED; fails on any rescaling"
+    }
+  ],
+  "bootstrap_draws": 2000,
+  "tqdm_miniters": 10,
+  "archive_timeout_s": 45
+}

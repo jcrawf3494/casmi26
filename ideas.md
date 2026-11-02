@@ -286,3 +286,22 @@ IDs117/118 registered against current main, whose maximum was116 when checked202
 
 
 2026-10-28: Before implementing these concepts, exp052/053 package our existing046-final/050 blend for one leaderboard comparison. See submission_comparison_20261028/README.md and references.md. No new competitor asset adopted.
+
+
+## The CV bar was measured on the wrong population — 2026-11-02
+
+Registered against current main, whose maximum idea was 118 when checked 2026-11-02.
+
+Every honest-CV bar in this project is set on a query population that is ~99% `pluskal_ms2` and
+`gnps`, which COCONUT covers at 0.171 and 0.349 (exp_029 v2). Those runs report
+`coverage x ranking given reach`, so at the NP-eligible coverage of 0.2656 (exp_042) about three
+quarters of the queries score 0 under every arm and contribute nothing to any paired difference.
+A ranking gain of X therefore arrives as 0.2656*X, and the standing +0.02 honest bar is a demand
+for **+0.075 ranking given reach**. On `enveda-np-examples`, the one library matching the test's
+instrument and chemistry (coverage 0.9833 on all 240, exp_042), the same bar is **+0.0203**. The
+conversion is arithmetic, not a hypothesis: it was confirmed independently on exp_047 v2, whose
++0.0173 over 2,447 queries re-reads as **+0.074 [0.057, 0.091]** over the 573 reachable.
+
+| ID | Idea | Added | Status | Valid? | Why | Revisit when |
+|----|------|-------|--------|--------|-----|--------------|
+| idea_119 | **Measure ranking given reach on the test's own chemistry, and restate every bar at that chemistry's coverage** — score `enveda-np-examples` molecules with the existing path-B ranker on the honest pool, split by whether the exp_027 run trained on them, and print the honest bar in ranking-given-reach units at both coverages | 11-02 | built, not executed → exp_054 | yes | exp_029 v2 measured this library at coverage 1.000 and honest MRR **0.384 on 27 molecules**, against 0.269 -> 0.1117 over its whole 9,383; the local track's 240 NP identities give C2 **0.3115** at reach 236/240 from a different codepath; the board sits at 0.244 where the CV mix predicts 0.20 and this chemistry predicts 0.29. Three readings disagree with the harness in the same direction, and the one quantity that would settle it rests on 27 molecules. The run is scoring-only — no training, no new pool, no new asset — and it costs minutes. **What it cannot do:** reach all 240 honestly. The honest harness draws from one held-out fold, which holds only ~27 of this library (exp_042's ROTATION-REQUIRED), and scoring the rest uses molecules the ranker trained on. So the notebook scores both arms on an identically-restricted pool and prices the **exposure** instead: LEAK-SMALL (difference interval inside ±0.15) licenses quoting the pooled figure, LEAK-LARGE says only the held-out fold is a measurement and the per-fold retrain is the only way past its n. The gate is coarse on purpose and `half_width` is printed beside it, because a few dozen molecules cannot resolve a tighter tolerance — it answers whether exposure grossly inflates the full-library number, not whether it moves it a little. Two free by-products: the whole held-out fold is scored rather than exp_029's report half (nothing is selected or tuned here, so there is no reason to hold half back), which roughly doubles the honest n at no cost; and `np_chemistry.rescale_table` re-reads our recorded honest gains in ranking units so a rejection measured on the wrong population cannot keep standing by inertia | now — it gates idea_113 (exp_046), idea_114 (exp_018 v2) and the exp_042 rotation decision, because all three are judged against a bar this run recalibrates |

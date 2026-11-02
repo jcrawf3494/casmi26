@@ -9,7 +9,7 @@ modules it imports**, plus whatever those import themselves, because the whole-p
 copy had reached ~740 KB per notebook. That makes this file the place to look for what
 else is available: add the import to a cell, re-stamp, and it travels with the notebook.
 
-42 modules, 9,786 lines.
+43 modules, 10,016 lines.
 
 | module | lines | what it is for |
 |---|---:|---|
@@ -34,6 +34,7 @@ else is available: add the import to a cell, re-stamp, and it travels with the n
 | `metadata_pilot.py` | 251 | exp_045: paired from-scratch CE/adduct conditioning pilot on eligible data |
 | `metric.py` | 104 | MRR@25 metric replicating the competition scoring |
 | `next72.py` | 247 | Shared, auditable inputs and outputs for the 72-hour ranking/repair programme |
+| `np_chemistry.py` | 230 | exp_054: ranking on the test's own chemistry, and the bar that chemistry implies |
 | `ownweights.py` | 407 | Competition-only multi-spectrum features, split hygiene, and trainable fingerprint heads |
 | `parallel_avenues.py` | 252 | Competition-only candidate edits, compact analog search, and fragment explanations |
 | `parallel_train.py` | 309 | Independent competition-only training ablations for exp_021 and exp_023 |
@@ -58,4 +59,8 @@ else is available: add the import to a cell, re-stamp, and it travels with the n
 
 ## Notebooks on the slim stamp
 
-None yet. The next notebook authored will be the first.
+Every other notebook in `notebooks/` predates the change and carries the whole package; those are left as they are.
+
+| notebook | modules | carries |
+|---|---:|---|
+| `exp_054_np-chemistry-ranking.ipynb` | 15 | `analog`, `experiment_validation`, `external_pool`, `fp_ranker`, `fusion_gate`, `layer_a`, `metric`, `next72`, `np_chemistry`, `ownweights`, `paths`, `pool_cv`, `ranker_prod`, `source_prior`, `submission` |
