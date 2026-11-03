@@ -9,7 +9,7 @@ modules it imports**, plus whatever those import themselves, because the whole-p
 copy had reached ~740 KB per notebook. That makes this file the place to look for what
 else is available: add the import to a cell, re-stamp, and it travels with the notebook.
 
-44 modules, 10,304 lines.
+44 modules, 10,381 lines.
 
 | module | lines | what it is for |
 |---|---:|---|
@@ -23,7 +23,7 @@ else is available: add the import to a cell, re-stamp, and it travels with the n
 | `encoder.py` | 228 | Contrastive spectrum-structure encoder (idea_015 / idea_009, run by exp_013) |
 | `experiment_validation.py` | 280 | Shared, frozen validation contract for the repaired own-weights experiments |
 | `external_pool.py` | 310 | External candidate pool (path B, J 2026-10-18) and the external-data switch both paths obey |
-| `external_spectra.py` | 286 | exp_055: ingest an external MS/MS library as TRAINING data, not as a candidate pool |
+| `external_spectra.py` | 363 | exp_055: ingest an external MS/MS library as TRAINING data, not as a candidate pool |
 | `formula_model.py` | 153 | Own bounded molecular-formula enumeration and spectrum-conditional scoring, no SIRIUS |
 | `formula_window.py` | 208 | exp_047: what a molecular formula is worth as a candidate filter (idea_114) |
 | `fp_predictor.py` | 352 | exp_046: supervised fingerprint prediction from a peak set (idea_113) |
