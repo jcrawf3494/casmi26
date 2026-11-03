@@ -106,12 +106,75 @@ def provenance_check(frame, candidates):
                 by_source=by_source, reason=reason)
 
 
-def assert_permitted(report):
-    """Refuse to continue unless the provenance gate passed. Raises with the gate's own reason."""
-    if report['verdict'] != 'PASS':
-        raise ValueError(f"provenance gate {report['verdict']}: {report['reason']} "
+# Every field a documented certification must carry. The point of the list is that a
+# certification is a RECORD, not an assertion: what the sources are, where that was read, when,
+# and which host ruling cleared the library. A missing field is a missing record.
+CERTIFICATION_FIELDS = ('sources', 'publication', 'read_on', 'ruling', 'statement')
+
+
+def certify_from_documentation(report, certification):
+    """Accept an UNKNOWN provenance verdict on a complete documented composition (rules.md §5.4).
+
+    Some libraries ship no per-spectrum source at all. MassSpecGym is one: its TSV and its
+    auxiliary MGF carry the same twelve fields and a sequential `MassSpecGymID`, so
+    `provenance_check` can only ever return UNKNOWN on it, however the gate is written. For such a
+    library the check PROJECT_STATE §7 actually asked for is the publication's own composition
+    statement, and this is that check — not a bypass of the other one.
+
+    Three properties make it a check rather than a switch:
+
+    1. It rescues **UNKNOWN only**. A FAIL means a prohibited source is named in the data itself,
+       and no document argues that away.
+    2. Every source the document names still goes through `classify_source`, so a documented
+       composition listing NIST fails exactly as a source column listing NIST would.
+    3. It demands the whole record and refuses on any missing field, so the resulting
+       `provenance.json` says what was certified, from where, when, and under which ruling.
+    """
+    if report['verdict'] == 'PASS':
+        return report
+    if report['verdict'] != 'UNKNOWN':
+        raise ValueError(f"provenance gate {report['verdict']} cannot be certified from "
+                         f"documentation: {report['reason']} (rules.md §5.4). A prohibited source "
+                         'named in the data is not a documentation question.')
+    missing = [field for field in CERTIFICATION_FIELDS if not certification.get(field)]
+    if missing:
+        raise ValueError(f'documented certification is incomplete, missing {missing}; '
+                         f'all of {list(CERTIFICATION_FIELDS)} are required (rules.md §5.4)')
+    named = [str(source) for source in certification['sources']]
+    kinds = {source: classify_source(source) for source in named}
+    bad = sorted(source for source, kind in kinds.items() if kind == 'prohibited')
+    if bad:
+        raise ValueError(f'the documented composition names prohibited sources {bad} '
                          '(rules.md §5.4 — do not train on this library)')
-    return report
+    unknown = sorted(source for source, kind in kinds.items() if kind == 'unknown')
+    if unknown:
+        raise ValueError(f'the documented composition names unreadable sources {unknown}; '
+                         'name each source explicitly (rules.md §5.4)')
+    return dict(report, verdict='PASS-BY-DOCUMENTATION', certified_sources=named,
+                certified_kinds=kinds, certification=dict(certification),
+                reason=f"no per-spectrum source column exists in this library, so composition is "
+                       f"certified from {certification['publication']} (read "
+                       f"{certification['read_on']}), host ruling {certification['ruling']}; "
+                       f'every named source classified permitted or grandfathered',
+                scope='Documentary certification. It attests the publication\'s composition '
+                      'statement, not a per-row check of the delivered file, and it is only valid '
+                      'while the file genuinely carries no source column.')
+
+
+def assert_permitted(report, certification=None):
+    """Refuse to continue unless provenance is certified, by the data or by documentation.
+
+    With no `certification` this is the strict gate: anything but PASS raises. With one, an
+    UNKNOWN verdict may be certified from the publication — see `certify_from_documentation`,
+    which still refuses a FAIL, still classifies every named source, and still demands the whole
+    record.
+    """
+    if report['verdict'] == 'PASS':
+        return report
+    if certification:
+        return certify_from_documentation(report, certification)
+    raise ValueError(f"provenance gate {report['verdict']}: {report['reason']} "
+                     '(rules.md §5.4 — do not train on this library)')
 
 
 # ---- 2. schema -------------------------------------------------------------------------------

@@ -1,5 +1,43 @@
 # CASMI 2026 — PROJECT STATE
 
+## MassSpecGym's §7 open item is closed, from the paper — 2026-11-03
+- **The data cannot certify itself, and that is now measured.** exp_055's gate returned UNKNOWN:
+  `data/MassSpecGym.tsv` carries `identifier, mzs, intensities, smiles, inchikey, formula,
+  precursor_formula, parent_mass, precursor_mz, adduct, instrument_type, collision_energy, fold,
+  simulation_challenge` and nothing else, `identifier` is a sequential `MassSpecGymID` across all
+  231,104 rows, and the auxiliary MGF carries **the same twelve fields** with no original library
+  ids. Neither the HF card nor `data/molecules/README.md` describes the spectral composition (the
+  card names DSSTox, HMDB, COCONUT and MOSES only for the *pretraining molecule* files).
+- **So the register's own specified check applies, and it answers.** §7's open item was always
+  "confirm NIST-free composition **from the paper**", not from the file; the per-row attempt was a
+  stronger substitute I reached for, and its impossibility does not retire the standing check.
+  arXiv:2410.23326 (data collection section, read 2026-11-03): spectra were exhaustively collected
+  from **MoNA, MassBank and GNPS**, downloaded 2024-05-27, plus the authors' **in-house MSnLib**.
+  NIST appears only in related work as for-purchase and "not available for machine learning due to
+  licensing restrictions"; mzCloud is described as not downloadable outside its web interface; no
+  vendor library is a source. All four classify permitted. §7 row ticked ✔ 2026-11-03.
+- **`certify_from_documentation` is a check, not a switch**, and three properties make it one: it
+  accepts **UNKNOWN only** and refuses a FAIL outright, because a prohibited source named in the
+  data is not a documentation question; it runs `classify_source` over every source the document
+  names, so a documented composition listing NIST fails exactly as a source column would; and it
+  demands the complete record — sources, publication, read date, ruling, statement — into
+  `provenance.json`, so what was certified and on what basis is readable afterwards. 12 new tests,
+  one per required field plus the FAIL, prohibited-source, unreadable-source and grandfathered
+  cases. 49 tests in `test_external_spectra.py`.
+- **Two corrections to exp_055 while in there.** `hf_files` is now **v1.5**: the card states the
+  schema is identical and the content nearly so, differing in `smiles` being re-standardized with
+  RDKit instead of PubChem — and our canonical key *is* RDKit tautomer canonicalization, so v1.5
+  removes a standardization mismatch at the only step that matters. And cell 05 now binds the
+  gate's return value; it previously printed `PROVENANCE['by_source']`, a key the UNKNOWN branch
+  never sets, so the cell would have raised KeyError even on a pass.
+- **Expectation to hold before the run, not after:** all four of MassSpecGym's sources are
+  **already ingest libraries in `train.parquet`** (`gnps`, `massbank`, `mona`, `pluskal_ms2`), so
+  high overlap and a low added-structures count are the prior. The 5,000 bar may well fail, which
+  is what a pre-registered bar is for.
+- **Known gap, not fixed:** the file has no `ionmode` column, so `ionization_mode` ingests as
+  None. Every adduct in it is `[M+H]+` or `[M+Na]+`, so positive mode is derivable, but deriving
+  a field rather than reading it is a change worth asking for first.
+
 ## exp_054 RAN: the bar is 3.7x harsher on the CV mix than on NP chemistry — 2026-11-03
 - **Measured, not argued.** Colab GPU, 2.6 min, tier Better, run folder
   `ckpts/exp_054/v1/20261103-1837`. The +0.02 honest bar is **+0.0753 ranking given reach** on the
@@ -1032,7 +1070,7 @@ Layered ensemble, fused per molecule, always fill 25 slots, dedupe by InChIKey14
 | ms-pred (ICEBERG / GLACIER code) | Code | MIT (GitHub, re-read 2026-10-17) | ✔ 2026-10-17 | **Eligible: Marie Killian cleared the official GLACIER and ICEBERG MassSpecGym checkpoints by name (744556), and David Healey earlier said "MassSpecGym is allowed, so is GLACIER" (744338).** Caveat verified at source 2026-10-17: the repo is MIT but the MassSpecGym checkpoints are **Dropbox links with no stated licence**, and the README does not say MIT covers the weights — so eligibility rests on the by-name clearance, not on a weights licence. NIST-trained weights are gated behind proof of a NIST licence and remain BANNED. Belt-and-braces route if ever needed: retrain with their MIT code on MassSpecGym ourselves. See idea_046. |
 | RDKit | Code | BSD | ☐ | pin 2026.03.3 |
 | PyTorch | Framework | BSD-3-Clause | ✔ | [source license](https://github.com/pytorch/pytorch/blob/main/LICENSE), verified 2026-10-14; all weights initialized and trained by us on competition data |
-| MassSpecGym | Code/data | MIT (code); HF dataset card says MIT (read 2026-10-11); **host-cleared by name** and its aggregate licence governs per §5.3 (settled in 742991 despite CC BY-NC MassBank records and HMDB imports) | ☐ **gate built, not yet run** | The open item was "confirm NIST-free composition from the paper". exp_055 cell 05 confirms it **from the file instead**: `external_spectra.provenance_check` reads the library's own source labels and `assert_permitted` stops the run unless every one is permitted or the grandfathered `GNPS-NIST14-MATCHES`, with a missing provenance column treated as UNKNOWN and equally fatal. Tick this row from that run's `provenance.json`, not from this entry. |
+| MassSpecGym | Code/data | MIT (code); HF dataset card says `license: mit` (re-read 2026-11-03); **host-cleared by name** and its aggregate licence governs per §5.3 (settled in 742991 despite CC BY-NC MassBank records and HMDB imports) | ✔ 2026-11-03 **composition confirmed from the paper** | The open item "confirm NIST-free composition from the paper" is **closed**. arXiv:2410.23326 (https://arxiv.org/html/2410.23326v1, data collection section, read 2026-11-03) states the spectra were exhaustively collected from the largest publicly available spectral libraries — **MoNA, MassBank and GNPS**, downloaded from their official sites on 2024-05-27 — plus the authors' **in-house MSnLib**. NIST appears only in related work, as for-purchase and "not available for machine learning due to licensing restrictions"; mzCloud is described as not downloadable outside its web interface; no vendor library is a source. All four sources classify permitted. **A per-row check is impossible for this library and that was measured, not assumed:** its TSV and its auxiliary MGF both carry the same twelve fields and a sequential `MassSpecGymID`, so `provenance_check` returns UNKNOWN by construction. exp_055 therefore passes via `certify_from_documentation`, which accepts UNKNOWN only, refuses a FAIL outright, classifies every source the document names, and demands the whole record (sources, publication, read date, ruling, statement) into `provenance.json`. Note for any ingest: all four sources are **already ingest libraries in `train.parquet`** (`gnps`, `massbank`, `mona`, `pluskal_ms2`), so a high overlap and a low added-structures count should be the expectation. |
 | DreaMS `ssl_model.ckpt` | Weights | Zenodo 10997887: CC BY 4.0; code MIT (verified 2026-10-16) | ✔ 2026-10-17 | **Cleared on all three gates.** Licence: CC BY 4.0 permits redistribution of derivatives. Gradient path: pretrained only on GeMS-A10 (unlabelled public MassIVE/GNPS); NIST20 appears only as a frozen-backbone linear probe under `torch.no_grad`, never in a gradient update. Reproducibility: training code is published (`pre_train.sh`, `train_argparse.py`). **Confirmed by name by Marie Killian (744556): "Yes, all of those are allowed."** Unblocks idea_010. |
 | DreaMS `embedding_model.ckpt` | Weights | Zenodo 10997887: CC BY 4.0 | ☒ **DO NOT USE** | The fine-tuned head. Its fine-tuning data is stated nowhere — not the Zenodo record, the repo or the docs — and a competitor states some released DreaMS fine-tuned heads were trained on NIST20/MoNA (HIDEYO CHIBA, 748799), which is why they used the SSL checkpoint only. The host's by-name clearance covers `ssl_model.ckpt`, not this one. Fails §5.5 reproducibility regardless. |
 | DiffMS checkpoints | Weights | ? | ☐ | check |

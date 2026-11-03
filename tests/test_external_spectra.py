@@ -191,3 +191,66 @@ def test_module_adds_no_hashing():
     source = inspect.getsource(es)
     for banned in ('hashlib', 'sha256', 'md5', 'hexdigest', 'crc32'):
         assert banned not in source, f'{banned} in external_spectra (rules.md §0.9)'
+
+
+# ---- documented certification (rules.md §5.4) -------------------------------------------------
+
+CERT = dict(sources=['MoNA', 'MassBank', 'GNPS', 'MSnLib'],
+            publication='MassSpecGym, NeurIPS 2024 (arXiv:2410.23326), data collection section',
+            read_on='2026-11-03', ruling='742991',
+            statement='spectra collected from the largest publicly available spectral libraries '
+                      'MoNA, MassBank and GNPS, plus the authors in-house MSnLib; NIST is named '
+                      'only in related work as for-purchase and unavailable for machine learning')
+
+
+def _unknown():
+    return es.provenance_check(pd.DataFrame({'identifier': ['MassSpecGymID0000001']}), COLS)
+
+
+def test_documentation_certifies_an_unknown_verdict_and_records_the_whole_basis():
+    report = es.assert_permitted(_unknown(), CERT)
+    assert report['verdict'] == 'PASS-BY-DOCUMENTATION'
+    assert report['certified_sources'] == CERT['sources']
+    assert report['certification']['ruling'] == '742991'
+    assert '2410.23326' in report['reason'] and '742991' in report['reason']
+    assert 'not a per-row check' in report['scope']
+
+
+def test_documentation_cannot_rescue_a_fail_because_the_data_itself_named_a_banned_source():
+    report = es.provenance_check(pd.DataFrame({'source': ['GNPS', 'NIST20']}), COLS)
+    assert report['verdict'] == 'FAIL'
+    with pytest.raises(ValueError, match='not a documentation question'):
+        es.assert_permitted(report, CERT)
+
+
+@pytest.mark.parametrize('field', es.CERTIFICATION_FIELDS)
+def test_an_incomplete_certification_is_refused_field_by_field(field):
+    with pytest.raises(ValueError, match='incomplete'):
+        es.assert_permitted(_unknown(), {**CERT, field: ''})
+
+
+def test_a_documented_composition_naming_nist_is_refused_like_a_source_column_would_be():
+    with pytest.raises(ValueError, match='prohibited sources'):
+        es.assert_permitted(_unknown(), {**CERT, 'sources': ['GNPS', 'NIST20']})
+
+
+def test_a_documented_composition_with_an_unnameable_source_is_refused():
+    with pytest.raises(ValueError, match='unreadable sources'):
+        es.assert_permitted(_unknown(), {**CERT, 'sources': ['GNPS', '  ']})
+
+
+def test_the_grandfathered_set_still_passes_inside_a_documented_composition():
+    report = es.assert_permitted(_unknown(), {**CERT, 'sources': ['GNPS', 'GNPS-NIST14-MATCHES']})
+    assert report['certified_kinds']['GNPS-NIST14-MATCHES'] == 'grandfathered'
+
+
+def test_no_certification_keeps_the_strict_gate():
+    with pytest.raises(ValueError, match='provenance gate UNKNOWN'):
+        es.assert_permitted(_unknown())
+    with pytest.raises(ValueError, match='provenance gate UNKNOWN'):
+        es.assert_permitted(_unknown(), None)
+
+
+def test_a_passing_data_check_is_returned_untouched_even_with_a_certification_present():
+    report = es.provenance_check(pd.DataFrame({'source': ['GNPS', 'MassBank']}), COLS)
+    assert es.assert_permitted(report, CERT)['verdict'] == 'PASS'
