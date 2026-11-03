@@ -9,7 +9,7 @@ modules it imports**, plus whatever those import themselves, because the whole-p
 copy had reached ~740 KB per notebook. That makes this file the place to look for what
 else is available: add the import to a cell, re-stamp, and it travels with the notebook.
 
-43 modules, 10,016 lines.
+44 modules, 10,402 lines.
 
 | module | lines | what it is for |
 |---|---:|---|
@@ -43,6 +43,7 @@ else is available: add the import to a cell, re-stamp, and it travels with the n
 | `pool_dilution.py` | 198 | exp_048: what a denser candidate pool costs before we build one (idea_115) |
 | `pubchem_slice.py` | 372 | PubChem natural-product slice (exp_033, idea_081 / idea_073): a filtered PubChem for fixed slots |
 | `query_profile.py` | 411 | idea_099: the query is a variable, and so far we have treated it as a constant |
+| `rank_fusion.py` | 386 | exp_057 / exp_058: leader-locked reciprocal-rank fusion and gated same-formula swaps (idea_117, idea_118) |
 | `rank_profile.py` | 127 | idea_091: where in the 25 do our correct answers actually land? |
 | `ranker_prod.py` | 482 | Production fingerprint ranker and the fused Kaggle submission (shared by both paths, 2026-10-18) |
 | `ranking_probe.py` | 228 | exp_043: actual pool interventions, same-formula ranking and representation audit |
@@ -64,3 +65,5 @@ Every other notebook in `notebooks/` predates the change and carries the whole p
 | notebook | modules | carries |
 |---|---:|---|
 | `exp_054_np-chemistry-ranking.ipynb` | 15 | `analog`, `experiment_validation`, `external_pool`, `fp_ranker`, `fusion_gate`, `layer_a`, `metric`, `next72`, `np_chemistry`, `ownweights`, `paths`, `pool_cv`, `ranker_prod`, `source_prior`, `submission` |
+| `exp_057_rrf-isomer-replay.ipynb` | 16 | `analog`, `experiment_validation`, `external_pool`, `fp_ranker`, `fusion_gate`, `layer_a`, `metric`, `next72`, `ownweights`, `parallel_avenues`, `paths`, `pool_cv`, `rank_fusion`, `ranker_prod`, `source_prior`, `submission` |
+| `exp_058_rrf-champion-submission.ipynb` | 15 | `analog`, `experiment_validation`, `external_pool`, `fp_ranker`, `fusion_gate`, `layer_a`, `metric`, `next72`, `ownweights`, `parallel_avenues`, `paths`, `rank_fusion`, `ranker_prod`, `source_prior`, `submission` |
