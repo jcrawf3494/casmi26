@@ -1,5 +1,28 @@
 # CASMI 2026 — PROJECT STATE
 
+## exp_055 was unrunnable: I never mirrored MassSpecGym into REGISTERED_ASSETS — 2026-11-03
+- **The §5.7 gate was right and my code was incomplete.** exp_055's CONFIG names `massspecgym`
+  as an external asset, and `external_pool.check_external_policy` refuses any asset not listed in
+  `REGISTERED_ASSETS`, which mirrors this file's §7 register. The §7 row has existed since
+  2026-10-11 (MIT code, HF dataset card MIT, host-cleared by name in ruling 742991, aggregate
+  licence governing per §5.4/§5.3) — so the register entry preceded use exactly as §5.7 demands,
+  and the only thing missing was the mirror line in code. The notebook stopped in cell 02 before
+  reading anything.
+- **Fixed by registering the asset, not by loosening the gate.** `REGISTERED_ASSETS` now carries
+  `massspecgym` with its licence, the clearance ruling and the register date. Nothing about the
+  check changed, so a future unregistered asset still stops a run.
+- **Re-stamped the 16 notebooks the change made stale** (rules.md §1.3b), measured as the set that
+  was clean before the edit and stale after, rather than re-stamping everything: exp_017 v3,
+  exp_018 v2, exp_019 v2, exp_020 v2, exp_021 v3, exp_022, exp_023, exp_042, exp_043 v2,
+  exp_044 v2, exp_045, exp_046, exp_047 v2, exp_048 v2, exp_054, exp_055. 32 notebooks were
+  already stale beforehand and were left alone.
+- **Tests unchanged against the pre-change baseline:** 232 passed, 12 failed, 7 skipped, 25
+  collection errors both before and after, so the change regressed nothing. The failures and
+  errors are this container lacking rdkit and torch.
+- **Hand-off cell for the live session:**
+  `/mnt/project-files/exp_055_rescue/cell_02a_register_massspecgym.py` patches the in-session
+  registry so a running notebook does not need the re-stamped cell 00.
+
 ## exp_052 export: the fragment ZIP was a 17-hour serial read of Drive — 2026-11-03
 - **The benchmark I sent was confounded and its numbers are void.** It sampled `NAMES[0:800]`,
   the start of the sorted list, and every earlier packaging attempt had walked that same order and

@@ -36,6 +36,8 @@ from .fp_ranker import mass_window_sorted
 REGISTERED_ASSETS = {
     'coconut': 'COCONUT, CC0 / CC BY 4.0, host-cleared by name (743234); register row 2026-10-17',
     'pubchem': 'PubChem, public domain (NLM), host-cleared by name (745072); register row in §7',
+    'massspecgym': 'MassSpecGym, MIT (code; HF dataset card read 2026-10-11), host-cleared by '
+                   'name (742991); aggregate licence governs per §5.3; register row 2026-10-11',
 }
 # Kaggle Datasets that carry only competition data or our own artifacts (path A may attach them).
 COMPETITION_ONLY_DATASETS = ('enveda-casmi26-molecule-id-mass-spectra', 'casmi26-wheels',
