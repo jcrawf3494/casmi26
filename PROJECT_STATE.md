@@ -1,5 +1,32 @@
 # CASMI 2026 — PROJECT STATE
 
+## exp_054 RAN: the bar is 3.7x harsher on the CV mix than on NP chemistry — 2026-11-03
+- **Measured, not argued.** Colab GPU, 2.6 min, tier Better, run folder
+  `ckpts/exp_054/v1/20261103-1837`. The +0.02 honest bar is **+0.0753 ranking given reach** on the
+  honest-CV query mix at coverage 0.2656 and **+0.0203** on `enveda-np-examples` chemistry at
+  coverage 0.9833 — **harshness ratio 3.70x**. The NP coverage is measured by this run (0.9792
+  unseen, 0.9844 seen) and reproduces exp_042; the 0.2656 is quoted from exp_042, not measured.
+- **Honest NP ranking, on molecules the ranker never trained on: 0.4534**, CI [0.330, 0.578],
+  n=47. Seen chemistry 0.5873 CI [0.530, 0.645] n=189; pooled 0.5606 n=236. Honest MRR on this
+  chemistry 0.4439 = 0.9792 × 0.4534 — **this library only, not a hidden-test estimate**.
+- **An independent check it was not asked to pass:** the unseen arm's 0.4534 sits 0.069 from
+  exp_029 v2's 0.384 over the 27 molecules exp_029 scored, inside the pre-registered ±0.12, with
+  the overlap only partial. Median window 47 against exp_029 v2's 39 honest / 43 inflated.
+- **The exposure gate is INCONCLUSIVE and that is about n, not about the arms.** Gap 0.1339, CI
+  [−0.0001, 0.269], half-width 0.1347 against a 0.15 tolerance, so the interval straddles the
+  tolerance and neither verdict is callable at n=47. Seen chemistry does rank ~0.13 better, the
+  direction training exposure predicts. Resolving it needs the per-fold retrain, not more queries.
+- **Our rejections re-read, and this is the reason the run existed.** exp_047 v2's formula oracle
+  (+0.0173 honest) is **+0.0651 ranking** and clears the +0.0203 NP bar; exp_034 v2's channel
+  oracle (+0.0241) is **+0.0907** and clears; exp_035's window (+0.0034 → +0.0127) and exp_030's
+  fusion gate (+0.0013 → +0.0049) fail on any rescaling and are now **closed, do not revisit**.
+- **Read that honestly: both items that clear are CEILINGS, not gains we hold.** exp_047 v2's is a
+  true-formula oracle and exp_034 v2's a channel oracle with only 9 molecules unique to the analog
+  arm. The rescaling is arithmetic, not a measurement, and nothing here shows a gain transfers to
+  NP chemistry. What it establishes is that both were dismissed against a bar inflated 3.7x by the
+  query mix, so the **targets** — formula-side and same-formula-isomer discrimination — are worth
+  pursuing, and exp_043 v2 is the diagnostic that says which of the two has headroom.
+
 ## exp_055 was unrunnable: I never mirrored MassSpecGym into REGISTERED_ASSETS — 2026-11-03
 - **The §5.7 gate was right and my code was incomplete.** exp_055's CONFIG names `massspecgym`
   as an external asset, and `external_pool.check_external_policy` refuses any asset not listed in
