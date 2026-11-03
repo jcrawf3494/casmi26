@@ -1,5 +1,38 @@
 # CASMI 2026 — PROJECT STATE
 
+## exp_055 RAN AND IS REJECTED: MassSpecGym adds 78 structures against a bar of 5,000 — 2026-11-03
+- **The pre-registered expectation held, and it held hard.** 28,817 of MassSpecGym v1.5's 28,895
+  structures are **already in `train.parquet`** — 99.73% overlap, added share **0.27%**, **78 added
+  structures** against a pre-registered bar of 5,000. That was written down before the run because
+  all four of its sources (MoNA, MassBank, GNPS, the authors' in-house MSnLib) are already ingest
+  libraries there as `mona`, `massbank`, `gnps`, `pluskal_ms2`, so the overlap is structural, not
+  incidental. Colab CPU, 15.8 min, code `556a2c66404c`, run folder `ckpts/exp_055/v1/20261103-2019`.
+- **Thin on its own terms too.** 310 spectra on those 78, median 2 per structure, 34 singletons.
+  Even a bar of 78 would not fund a scorer retrain.
+- **The leak guard did real work: 5,830 of the library's own structures are identities we report
+  on** — `enveda-np-examples` plus frozen held-out fold 4 — dropped before anything was written
+  (54,434 rows removed of 231,104, 176,670 kept). Had they been kept, every honest CV number
+  downstream would have been measuring memorisation. This is the count that cell exists to print.
+- **Both schema fixes confirmed over all 231,104 rows.** Polarity read off the adduct: **231,104
+  resolved, 0 unresolved, all positive** — so the v1 probe's observation did hold, but this run
+  *measured* it instead of assuming it, and an adduct with no charge sign would have arrived as
+  None and been reported rather than defaulted. Peak parsing: **0 rows dropped, 0 unparseable
+  SMILES, no entirely-empty column.** Cell 06 spent 878s of the 15.8 min canonical-keying 231,104
+  SMILES.
+- **Gate: `PASS-BY-DOCUMENTATION`**, column `None`, four sources, none prohibited. v1.5 still
+  carries no source column, so the certification rests on arXiv:2410.23326 read 2026-11-03 and is
+  archived in `provenance.json` — the documented route, used as designed.
+- **What this closes: MassSpecGym as a source of added training structures.** idea_120 is answered
+  with a count, not an argument, and should not be revisited on structure-count grounds. The asset
+  is **not disqualified** — eligible, logged, now harmonised — it is redundant with what we hold.
+- **What it does NOT test, flagged and not pursued:** 176,670 trainable rows survived the leak
+  guard, and every one is an additional *spectrum* on a structure `train.parquet` already holds.
+  The bar was pre-registered on added *structures*, so REJECTED answers the question asked;
+  whether more spectra per known structure trains a better scorer is untested.
+- **Open work after this:** exp_053 (needs the Kaggle Dataset upload J holds), exp_043 v2 as the
+  highest-value measurement, and exp_056 — the 0.244 champion with forward evidence as the single
+  change — still unbuilt and still awaiting J's go.
+
 ## exp_055 RAN to the gate and stopped at the schema — two real schema bugs, both fixed — 2026-11-03
 - **The gate works.** `PASS-BY-DOCUMENTATION` on column `None`, four sources
   `['GNPS', 'MSnLib', 'MassBank', 'MoNA']`, none prohibited, and the registry entry resolved, so
