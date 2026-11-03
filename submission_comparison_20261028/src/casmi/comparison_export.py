@@ -78,7 +78,16 @@ def stable_listing(folder, suffix, cfg, label):
         raise FileNotFoundError(f'{label}: not a directory: {folder}')
     previous, agreed, counts = None, 0, []
     for attempt in range(1, int(cfg['listing_attempts']) + 1):
-        names = sorted(name for name in os.listdir(folder) if name.endswith(suffix))
+        try:
+            names = sorted(name for name in os.listdir(folder) if name.endswith(suffix))
+        except OSError as error:
+            # The mount can refuse to enumerate a large folder outright (Colab returned EIO on the
+            # 81k-entry bank). Record it and keep trying; the caller decides what to do if it never
+            # succeeds, because for the bank there is a listing-free route and for small folders
+            # there is not.
+            counts.append(f'errno {error.errno}')
+            time.sleep(cfg['listing_retry_seconds'])
+            continue
         counts.append(len(names))
         agreed = agreed + 1 if names and names == previous else (1 if names else 0)
         previous = names
@@ -133,6 +142,74 @@ def open_export(paths, cfg, stamp):
                 selected=selected, summary=summary, out=out, folder=folder, started=time.perf_counter())
 
 
+def readable(path, action, attempts=4):
+    """`action(path)`, retried through transient mount errors; None if it never succeeds.
+
+    Opening a named file keeps working on a mount that will not enumerate its directory, but a
+    single attempt can still fail, so every direct read on the bank goes through this.
+    """
+    for attempt in range(attempts):
+        try:
+            return action(path)
+        except OSError:
+            time.sleep(1 + attempt)
+    return None
+
+
+def keys_from_records(source, cfg, progress):
+    """Every candidate key exp_050 recorded, read without enumerating the fragment bank.
+
+    The Drive mount can refuse to enumerate the 81k-entry bank at all, returning EIO rather than
+    a short listing, and no amount of retrying a listing fixes that. exp_050's own per-query
+    records name every candidate it scored and live in directories of a few hundred files, so the
+    bank's contents can be *derived* instead of listed, and each file then opened by name.
+    """
+    keys = set()
+    for label in ('calibration', 'np_report'):
+        for proxy in ('C1', 'C2', 'C3'):
+            unary = source / label / proxy / 'unary'
+            if not unary.is_dir():
+                print(f'  {label}/{proxy}: absent, skipped', flush=True)
+                continue
+            records = stable_listing(unary, '.json', cfg, f'{label}/{proxy} candidate records')
+            read = lambda path: [state['key'] for state in ff.read_json(path)['states']]
+            with ThreadPoolExecutor(max_workers=int(cfg['fragment_read_workers'])) as pool:
+                for part in progress(pool.map(lambda path: readable(path, read), records),
+                                     total=len(records), desc=f'{label}/{proxy} candidate records'):
+                    if part is None:
+                        raise OSError(f'Unreadable candidate record under {unary}')
+                    keys.update(part)
+            print(f'  {label}/{proxy}: {len(records)} records, {len(keys)} keys so far', flush=True)
+    return {key for key in keys if isinstance(key, str) and len(key) == 14 and key.isalpha()}
+
+
+def bank_fragments(ctx, progress):
+    """The bank's paths and the count to insist on, by listing it or by deriving it.
+
+    A real listing is preferred and `fragment_minimum` then guards against a listing that settled
+    short. When the mount will not enumerate the folder at all, the derived set is authoritative,
+    so it replaces that configured count — and says so, rather than quietly lowering the bar.
+    """
+    bank = ctx['source'] / 'forward_fragments'
+    cfg = ctx['cfg']
+    try:
+        return stable_listing(bank, '.npz', cfg, 'original 050 forward_fragments'), cfg.get('fragment_minimum')
+    except OSError as error:
+        print('  the mount will not enumerate the bank:', error, flush=True)
+    derived = keys_from_records(ctx['source'], cfg, progress)
+    candidates = [bank / (key + '.npz') for key in sorted(derived)]
+    with ThreadPoolExecutor(max_workers=int(cfg['fragment_read_workers'])) as pool:
+        here = list(pool.map(lambda path: bool(readable(path, Path.is_file)), candidates))
+    fragments = [path for path, ok in zip(candidates, here) if ok]
+    print(f'  derived {len(derived)} scored structures; {len(fragments)} have a saved vocabulary, '
+          f'{len(derived) - len(fragments)} do not. fragment_minimum becomes {len(fragments)}, '
+          'the derived count, in place of the configured listing-based one.', flush=True)
+    if not fragments:
+        raise FileNotFoundError(f'No saved vocabularies found under {bank}; refusing to package '
+                                'an empty bank')
+    return fragments, len(fragments)
+
+
 def package(ctx, progress):
     import torch
     out, old = ctx['folder'], ctx['original']
@@ -168,14 +245,12 @@ def package(ctx, progress):
         v = np.load(out / f'vectors_{seed}.npy', mmap_mode='r', allow_pickle=False)
         if v.shape != (len(pool), ctx['model_cfg']['width']):
             raise ValueError('Original vector rows do not match the pool')
-    bank = ctx['source'] / 'forward_fragments'
-    fragments = stable_listing(bank, '.npz', ctx['cfg'], 'original 050 forward_fragments')
     # A listing can settle on a PARTIAL answer, which a short bank would hide until deployment.
     # The observed bank holds 81,048 vocabularies; set fragment_minimum to None to accept any.
-    least = ctx['cfg'].get('fragment_minimum')
+    fragments, least = bank_fragments(ctx, progress)
     if least is not None and len(fragments) < int(least):
         raise FileNotFoundError(f'Only {len(fragments)} of at least {least} saved vocabularies '
-                                f'were listed in {bank}; refusing to package a short bank')
+                                'were found; refusing to package a short bank')
     staged = pack_fragments(fragments, ctx['cfg'], progress)
     copy_atomic(staged, out / 'saved_fragments.zip')
     os.remove(staged)

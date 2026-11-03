@@ -1,6 +1,27 @@
 # CASMI 2026 — PROJECT STATE
 
 ## exp_052 export: the fragment ZIP was a 17-hour serial read of Drive — 2026-11-03
+- **Third failure: the mount will not enumerate that folder at all.** `os.listdir` on the
+  81,048-entry bank raised `OSError [Errno 5] Input/output error`, not a short listing. Retrying a
+  listing cannot fix that, so the earlier settled-listing work was necessary but not sufficient,
+  and the retry loop made it worse by dying on the first `OSError` instead of recording it.
+- **The listing is now avoidable, which is the actual fix.** Opening a file *by name* still works
+  on a mount that refuses to enumerate its directory. `keys_from_records` derives the bank's
+  contents from exp_050's own per-query records — `{calibration,np_report}/{C1,C2,C3}/unary/*.json`,
+  a few hundred small files each, whose `states` name every candidate it scored — and checks each
+  `<key>.npz` by name. `bank_fragments` prefers a real listing, keeps `fragment_minimum` as the
+  guard when it gets one, and when it cannot enumerate at all replaces that count with the derived
+  one, printing that it did. An EIO bank with nothing present refuses rather than packaging an
+  empty ZIP.
+- **Tested against a simulated EIO mount**, which is the only way to test this from outside Colab:
+  a fake run directory whose bank raises `Errno 5` on `listdir` but opens files by name, with 20
+  scored structures of which 18 have a vocabulary. Asserts the derived set, the ZIP's exact bytes,
+  the relaxed minimum, that a readable bank still uses the real listing, and that an empty result
+  refuses. The same test also executes the hand-off rescue cell verbatim.
+- **Rescue cell for a session already running the older stamp:**
+  `/mnt/project-files/exp_052_rescue/cell_04b_bank_without_listing.py` patches `stable_listing`
+  in place and re-calls `package`, so a run that already passed cell 03 does not restart.
+
 - **Second failure, same root cause, and the first fix did not cover it.** The next run raised
   `FileNotFoundError` on the bank again: the cold-mount empty listing recurred, and the only
   change made to that path had been a better error message plus manual advice to warm the mount
