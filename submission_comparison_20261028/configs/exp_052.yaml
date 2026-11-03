@@ -25,6 +25,10 @@
   "parity_rtol": 0.0002,
   "fragment_read_workers": 32,
   "fragment_read_batch": 1024,
+  "fragment_minimum": 81048,
+  "listing_attempts": 24,
+  "listing_confirmations": 2,
+  "listing_retry_seconds": 5,
   "dependency_pins": [
     "rdkit==2026.03.3",
     "pyarrow==21.0.0",

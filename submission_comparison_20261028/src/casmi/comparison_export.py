@@ -61,6 +61,36 @@ def pack_fragments(fragments, cfg, progress):
     return staged
 
 
+def stable_listing(folder, suffix, cfg, label):
+    """Names in `folder` ending with `suffix`, read until the mount gives a settled answer.
+
+    The Drive mount enumerates a large directory lazily. A cold read of the 81k-entry fragment
+    bank has returned **zero** names while the identical read minutes later returned all 81,048,
+    so one empty or still-growing listing is a fact about the mount, not about the folder, and
+    must never be reported as a missing bank. This reads the directory until
+    `listing_confirmations` consecutive reads agree on a non-empty set, waiting
+    `listing_retry_seconds` between tries, and prints every count it saw so a slow mount is
+    visible rather than silent. It raises only after `listing_attempts` reads have failed to
+    settle, which is the one case that really does mean the folder is missing or empty.
+    """
+    folder = Path(folder)
+    if not folder.is_dir():
+        raise FileNotFoundError(f'{label}: not a directory: {folder}')
+    previous, agreed, counts = None, 0, []
+    for attempt in range(1, int(cfg['listing_attempts']) + 1):
+        names = sorted(name for name in os.listdir(folder) if name.endswith(suffix))
+        counts.append(len(names))
+        agreed = agreed + 1 if names and names == previous else (1 if names else 0)
+        previous = names
+        if agreed >= int(cfg['listing_confirmations']):
+            print(f'  {label}: {len(names)} entries, settled after {attempt} reads {counts}', flush=True)
+            return [folder / name for name in names]
+        time.sleep(cfg['listing_retry_seconds'])
+    raise FileNotFoundError(f'{label}: {folder} did not settle to a non-empty listing in '
+                            f'{attempt} reads; counts seen {counts}. The mount may be cold — '
+                            'list the folder in a cell and rerun, or raise listing_attempts.')
+
+
 def open_export(paths, cfg, stamp):
     parent = ff.inside(paths.CKPTS, cfg['parent_relative'])
     source = ff.inside(paths.CKPTS, cfg['source_relative'])
@@ -139,9 +169,13 @@ def package(ctx, progress):
         if v.shape != (len(pool), ctx['model_cfg']['width']):
             raise ValueError('Original vector rows do not match the pool')
     bank = ctx['source'] / 'forward_fragments'
-    fragments = sorted(bank.glob('*.npz'))
-    if not fragments:
-        raise FileNotFoundError('The complete original 050 forward_fragments folder is required: ' + str(bank))
+    fragments = stable_listing(bank, '.npz', ctx['cfg'], 'original 050 forward_fragments')
+    # A listing can settle on a PARTIAL answer, which a short bank would hide until deployment.
+    # The observed bank holds 81,048 vocabularies; set fragment_minimum to None to accept any.
+    least = ctx['cfg'].get('fragment_minimum')
+    if least is not None and len(fragments) < int(least):
+        raise FileNotFoundError(f'Only {len(fragments)} of at least {least} saved vocabularies '
+                                f'were listed in {bank}; refusing to package a short bank')
     staged = pack_fragments(fragments, ctx['cfg'], progress)
     copy_atomic(staged, out / 'saved_fragments.zip')
     os.remove(staged)
@@ -157,9 +191,8 @@ def verify_saved_scores(ctx, progress):
     """Small numerical parity check against completed 050v2 scores, not a new CV run."""
     import torch
     import pyarrow.parquet as pq
-    sources = sorted((ctx['replay'] / 'scores/calibration/C2').glob('*.json'))
-    if not sources:
-        raise FileNotFoundError('Completed v2 calibration score cache is required for export parity')
+    sources = stable_listing(ctx['replay'] / 'scores/calibration/C2', '.json', ctx['cfg'],
+                             'completed 050 v2 calibration score cache')
     chosen = next((p for p in sources if len(ff.read_json(p)['keys']) >= ctx['cfg']['parity_candidates']), None)
     if chosen is None:
         raise ValueError('No nonempty calibration score record')
@@ -218,12 +251,16 @@ def verify_saved_scores(ctx, progress):
 def finish_export(ctx):
     import rdkit
     out = ctx['folder']
+    # exp_053 checks every name and size in `files`, so a short listing here would quietly
+    # weaken that check rather than fail; settle this listing for the same reason as the bank's.
+    listed = [p for p in stable_listing(out, '', ctx['cfg'], 'export package') if p.is_file()]
     meta = dict(format='casmi-own-forward-comparison-v1', rdkit=rdkit.__version__,
         model_config=ctx['model_cfg'], forward_config=ctx['forward_cfg'], replay_config=ctx['replay_cfg'],
         seeds=ctx['cfg']['final_seeds'], external_data=True, external_assets=ctx['cfg']['external_assets'],
         policy=ctx['selected']['common_fusion'], learned_weight=ctx['selected']['choices']['learned']['weight'],
         uniform_weight=ctx['selected']['choices']['uniform']['weight'], pool_rows=ctx['pool_rows'],
-        export_parity=ctx['parity'], files={p.name: p.stat().st_size for p in out.iterdir() if p.is_file() and p.name != 'comparison_meta.json'})
+        export_parity=ctx['parity'], files={p.name: p.stat().st_size for p in listed
+                                            if p.name != 'comparison_meta.json'})
     ff.atomic_json(meta, out / 'comparison_meta.json')
     readme = ('Own 046-final / 050 comparison assets. Keep this Kaggle Dataset PRIVATE.\n'
               'COCONUT structures: CC0/CC BY 4.0, https://coconut.naturalproducts.net/ .\n'
@@ -232,7 +269,17 @@ def finish_export(ctx):
               'Upload this folder as casmi26-forward-comparison-v1; record its Kaggle version.\n')
     (out / 'README.txt').write_text(readme, encoding='utf8')
     archive = shutil.make_archive(str(ctx['out'] / ctx['cfg']['dataset_slug']), 'zip', root_dir=out)
-    report = dict(package=str(out), upload_zip=archive, bytes=sum(p.stat().st_size for p in out.iterdir() if p.is_file()),
+    # `make_archive` walks the package folder itself, so it can also be served a short listing.
+    # exp_053 would catch that only after the upload, so check the upload ZIP here instead.
+    wanted = set(meta['files']) | {'comparison_meta.json', 'README.txt'}
+    with zipfile.ZipFile(archive) as built:
+        packed = {name.rstrip('/').split('/')[-1] for name in built.namelist()}
+    if not wanted <= packed:
+        raise ValueError('The upload ZIP is missing packaged files; do not upload it. Absent: '
+                         + str(sorted(wanted - packed)))
+    settled = [p for p in stable_listing(out, '', ctx['cfg'], 'export package') if p.is_file()]
+    report = dict(package=str(out), upload_zip=archive,
+                  bytes=sum(p.stat().st_size for p in settled),
                   elapsed_minutes=(time.perf_counter() - ctx['started']) / 60, parity=ctx['parity'],
                   uploaded=False, trained=False, original_inputs_modified=False)
     ff.atomic_json(report, ctx['out'] / 'export_report.json')

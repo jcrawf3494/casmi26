@@ -1,6 +1,23 @@
 # CASMI 2026 — PROJECT STATE
 
 ## exp_052 export: the fragment ZIP was a 17-hour serial read of Drive — 2026-11-03
+- **Second failure, same root cause, and the first fix did not cover it.** The next run raised
+  `FileNotFoundError` on the bank again: the cold-mount empty listing recurred, and the only
+  change made to that path had been a better error message plus manual advice to warm the mount
+  by hand. Advice is not a fix. `stable_listing` now reads a directory until
+  `listing_confirmations` (2) consecutive reads agree on a non-empty set, up to
+  `listing_attempts` (24) reads `listing_retry_seconds` (5) apart, prints every count it saw, and
+  raises only once the listing has genuinely failed to settle. Tested against a scripted cold
+  mount (empty, empty, partial, complete), a listing that never settles, and one that flaps
+  between two answers, which must not be accepted as settled.
+- **Every Drive enumeration in the export path is now settled, not just the bank.** The
+  `scores/calibration/C2` parity cache and the package folder listing were the same single-read
+  pattern; a short package listing would have silently *weakened* exp_053's name-and-size check
+  rather than failing. Two further guards: `fragment_minimum` (81,048, the observed bank size)
+  refuses a listing that settles short, and the upload ZIP is opened and checked to contain every
+  packaged name before it is reported as ready, so a short `make_archive` walk fails here instead
+  of on Kaggle after the upload.
+
 - **Observed, not estimated.** A live run reached `1020/81048 [13:19<17:11:52, 1.29it/s]` on the
   `Package original saved fragment vocabulary` step. The two steps before it finished in seconds,
   so the cost was entirely the per-file round trip to the Drive mount, repeated 81,048 times.
