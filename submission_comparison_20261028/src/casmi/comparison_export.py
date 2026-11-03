@@ -1,8 +1,10 @@
 """CPU packaging of our existing weights; no retraining, upload, or competition submit."""
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import datetime as dt
 import os
 import shutil
+import tempfile
 import time
 import zipfile
 from zoneinfo import ZoneInfo
@@ -17,6 +19,46 @@ def copy_atomic(source, target):
     temporary = target.with_name(target.name + '.partial')
     shutil.copyfile(source, temporary)
     os.replace(temporary, target)
+
+
+def read_fragment(path):
+    """One saved vocabulary's bytes and modification time, read in a worker thread."""
+    modified = time.localtime(path.stat().st_mtime)[:6]
+    return path.read_bytes(), modified
+
+
+def read_fragments(fragments, workers, batch):
+    """`(path, (bytes, mtime))` in the given order, with `workers` reads outstanding at once.
+
+    Serial reads of the 81k-file bank over the Drive mount ran at about 1.3 files/s, which is
+    roughly 17 hours. Each file is a few kilobytes, so that wait is per-file round-trip latency
+    rather than bandwidth, and concurrent readers remove it. Order is preserved and the bytes are
+    untouched, so the archive this feeds is the same archive a serial pass would have written.
+    Reads run in batches so that only `batch` files are held in memory at a time.
+    """
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        for start in range(0, len(fragments), batch):
+            window = fragments[start:start + batch]
+            yield from zip(window, pool.map(read_fragment, window))
+
+
+def pack_fragments(fragments, cfg, progress):
+    """The saved bank as a ZIP on local VM disk; the caller copies it to Drive once.
+
+    Staging locally keeps the archive's many small writes off the same mount the reads are
+    saturating. Entries keep their original names, order, bytes and modification times, and
+    nothing is compressed, digested or renamed (rules.md §0.9).
+    """
+    for path in fragments:
+        if len(path.stem) != 14 or not path.stem.isalpha():
+            raise ValueError('Unexpected fragment filename: ' + path.name)
+    staged = Path(tempfile.mkdtemp(prefix='exp_052_fragments_')) / 'saved_fragments.zip'
+    stream = read_fragments(fragments, cfg['fragment_read_workers'], cfg['fragment_read_batch'])
+    with zipfile.ZipFile(staged, 'w', compression=zipfile.ZIP_STORED, allowZip64=True) as archive:
+        for path, (data, modified) in progress(stream, total=len(fragments),
+                                               desc='Package original saved fragment vocabulary'):
+            archive.writestr(zipfile.ZipInfo(path.name, date_time=modified), data)
+    return staged
 
 
 def open_export(paths, cfg, stamp):
@@ -96,16 +138,13 @@ def package(ctx, progress):
         v = np.load(out / f'vectors_{seed}.npy', mmap_mode='r', allow_pickle=False)
         if v.shape != (len(pool), ctx['model_cfg']['width']):
             raise ValueError('Original vector rows do not match the pool')
-    fragments = sorted((ctx['source'] / 'forward_fragments').glob('*.npz'))
+    bank = ctx['source'] / 'forward_fragments'
+    fragments = sorted(bank.glob('*.npz'))
     if not fragments:
-        raise FileNotFoundError('The complete original 050 forward_fragments folder is required')
-    temporary = out / 'saved_fragments.partial.zip'
-    with zipfile.ZipFile(temporary, 'w', compression=zipfile.ZIP_STORED, allowZip64=True) as archive:
-        for path in progress(fragments, desc='Package original saved fragment vocabulary'):
-            if len(path.stem) != 14 or not path.stem.isalpha():
-                raise ValueError('Unexpected fragment filename: ' + path.name)
-            archive.write(path, arcname=path.name)
-    os.replace(temporary, out / 'saved_fragments.zip')
+        raise FileNotFoundError('The complete original 050 forward_fragments folder is required: ' + str(bank))
+    staged = pack_fragments(fragments, ctx['cfg'], progress)
+    copy_atomic(staged, out / 'saved_fragments.zip')
+    os.remove(staged)
     ctx['pool_rows'] = len(pool)
     ff.atomic_json(dict(training=ctx['summary'], original_parent=str(ctx['parent']),
         original_forward=str(ctx['source']), replay=str(ctx['replay']), selection=ctx['selected'],

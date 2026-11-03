@@ -1,5 +1,27 @@
 # CASMI 2026 — PROJECT STATE
 
+## exp_052 export: the fragment ZIP was a 17-hour serial read of Drive — 2026-11-03
+- **Observed, not estimated.** A live run reached `1020/81048 [13:19<17:11:52, 1.29it/s]` on the
+  `Package original saved fragment vocabulary` step. The two steps before it finished in seconds,
+  so the cost was entirely the per-file round trip to the Drive mount, repeated 81,048 times.
+- **Not a data problem.** The exp_050 bank is complete: 81,048 `.npz` under
+  `ckpts/exp_050/v1/af4c7e22cf2a87c59957/forward_fragments/`, and that is the only run under
+  `exp_050/v1`. An earlier `glob('*.npz')` in `package()` returned empty on a cold mount and the
+  same glob returned 81,048 a few minutes later, so the first failure was the mount's directory
+  enumeration, not a missing bank.
+- **Fixed in `comparison_export.package`.** Each file is a few kilobytes, so the wait was latency
+  rather than bandwidth. `read_fragments` now keeps `fragment_read_workers` (32) reads outstanding
+  at a time in batches of `fragment_read_batch` (1024), and `pack_fragments` stages the ZIP on
+  local VM disk and copies it to Drive once, so the archive's many small writes no longer compete
+  with the reads for the same mount. A latency simulation measures **x30.9** at 32 workers, which
+  puts the step near 35 minutes against the observed 17 hours. Unmeasured on Drive itself.
+- **The archive is unchanged.** A test zips the same files both ways and asserts identical entry
+  names, order, bytes, modification times and `ZIP_STORED`, across batch sizes that split the set;
+  the 14-letter filename guard still fires, and it now runs before any reading. No hashing was
+  added (rules.md §0.9).
+- **Nothing was run, nothing was submitted, nothing was merged.** The exp_050 and exp_046 source
+  directories were never written to. exp_053 is byte-identical; only exp_052 changed.
+
 ## External data: the pool axis is closed, the training axis was never opened — 2026-11-02
 - **Nothing was run.** One new module, one new notebook, four ledger entries. No download, no
   training, no submission, no merge.

@@ -23,6 +23,8 @@
   "parity_candidates": 2,
   "parity_atol": 0.002,
   "parity_rtol": 0.0002,
+  "fragment_read_workers": 32,
+  "fragment_read_batch": 1024,
   "dependency_pins": [
     "rdkit==2026.03.3",
     "pyarrow==21.0.0",
