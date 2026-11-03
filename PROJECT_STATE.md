@@ -1,5 +1,36 @@
 # CASMI 2026 — PROJECT STATE
 
+## exp_052 COMPLETED: the comparison package is built and its parity passed — 2026-11-03
+- **Export score parity PASSED**, max absolute difference **1.9e-06** over 2 calibration
+  candidates and 16 spectra against exp_050 v2's cached raw scores. The check requires those
+  candidates to come from the *packaged* bank rather than be re-enumerated, so a pass confirms the
+  shipped `saved_fragments.zip` reproduces exp_050's own features — which is the whole reason the
+  81,048-file bank had to travel at all.
+- **81,048 vocabularies packaged**, plus both final model states from the exp_046 resumes, both
+  screening weight/vector pairs, the mass-sorted pool, the graph-valid mask and the frozen
+  calibrated settings. Upload ZIP at
+  `ckpts/exp_052/v1-comparison-export/20261103-1306/casmi26-forward-comparison-v1.zip`.
+- **All three fixes demonstrably worked.** The listing settled *through* the refusal —
+  `['errno 5', 'errno 5', 81048, 81048]` — rather than reporting a missing bank; the probe
+  measured **13.1 files/s** on untouched files and projected 103 min against **~55 min actual**;
+  local staging made the step resumable and it never needed to resume.
+- **Two estimation failures of mine, recorded so they are not repeated.** A latency *simulation*
+  predicted 30.9x from concurrency and the mount gave 5.2x. A benchmark that sampled the **head**
+  of the sorted list reported 2,215 files/s because every file it timed had already been pulled
+  through the mount by an earlier attempt **in the same kernel**. The rule that came out of it:
+  measure on the mount, and sample data the run has not already touched — not merely data the
+  other trials have not touched. The honest 13.1 is ~2x the 6.77 measured before the per-file
+  `stat` was dropped, exactly what removing one of two round trips per file should buy.
+- **Next step is J's:** upload as the **private** Dataset `casmi26-forward-comparison-v1`, then
+  exp_053 on Kaggle T4 with internet OFF, `dataset_versions` filled with the real integers, full
+  dry run at `write_submission=False` first.
+- **The caveat that still stands:** exp_053 is **not** an increment on the 0.244 champion. No
+  `prior_lam` or `source_prior`, and it loads wildcard-046 finals rather than `casmi26-ranker-b`,
+  though it keeps `fusion_tau` 0.7, leads 3/3 and the 20 ppm library. **A score below 0.244 is not
+  evidence against forward evidence** — three things differ at once and no difference can be
+  attributed. The clean test remains exp_056: the champion with forward evidence as the single
+  change, still unbuilt and awaiting J's go.
+
 ## MassSpecGym's §7 open item is closed, from the paper — 2026-11-03
 - **The data cannot certify itself, and that is now measured.** exp_055's gate returned UNKNOWN:
   `data/MassSpecGym.tsv` carries `identifier, mzs, intensities, smiles, inchikey, formula,
