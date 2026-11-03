@@ -44,6 +44,287 @@
   reviewed CV and predicted LB and submit. If it says false, exp_058 is not submitted and the gate
   stays. Expectation, stated so it can be checked: exp_030 found the gate itself worth only
   +0.0013, so a pass here is plausible but small, a few thousandths, and not a route to 0.48.
+## exp_052 COMPLETED: the comparison package is built and its parity passed — 2026-11-03
+- **Export score parity PASSED**, max absolute difference **1.9e-06** over 2 calibration
+  candidates and 16 spectra against exp_050 v2's cached raw scores. The check requires those
+  candidates to come from the *packaged* bank rather than be re-enumerated, so a pass confirms the
+  shipped `saved_fragments.zip` reproduces exp_050's own features — which is the whole reason the
+  81,048-file bank had to travel at all.
+- **81,048 vocabularies packaged**, plus both final model states from the exp_046 resumes, both
+  screening weight/vector pairs, the mass-sorted pool, the graph-valid mask and the frozen
+  calibrated settings. Upload ZIP at
+  `ckpts/exp_052/v1-comparison-export/20261103-1306/casmi26-forward-comparison-v1.zip`.
+- **All three fixes demonstrably worked.** The listing settled *through* the refusal —
+  `['errno 5', 'errno 5', 81048, 81048]` — rather than reporting a missing bank; the probe
+  measured **13.1 files/s** on untouched files and projected 103 min against **~55 min actual**;
+  local staging made the step resumable and it never needed to resume.
+- **Two estimation failures of mine, recorded so they are not repeated.** A latency *simulation*
+  predicted 30.9x from concurrency and the mount gave 5.2x. A benchmark that sampled the **head**
+  of the sorted list reported 2,215 files/s because every file it timed had already been pulled
+  through the mount by an earlier attempt **in the same kernel**. The rule that came out of it:
+  measure on the mount, and sample data the run has not already touched — not merely data the
+  other trials have not touched. The honest 13.1 is ~2x the 6.77 measured before the per-file
+  `stat` was dropped, exactly what removing one of two round trips per file should buy.
+- **Next step is J's:** upload as the **private** Dataset `casmi26-forward-comparison-v1`, then
+  exp_053 on Kaggle T4 with internet OFF, `dataset_versions` filled with the real integers, full
+  dry run at `write_submission=False` first.
+- **The caveat that still stands:** exp_053 is **not** an increment on the 0.244 champion. No
+  `prior_lam` or `source_prior`, and it loads wildcard-046 finals rather than `casmi26-ranker-b`,
+  though it keeps `fusion_tau` 0.7, leads 3/3 and the 20 ppm library. **A score below 0.244 is not
+  evidence against forward evidence** — three things differ at once and no difference can be
+  attributed. The clean test remains exp_056: the champion with forward evidence as the single
+  change, still unbuilt and awaiting J's go.
+
+## MassSpecGym's §7 open item is closed, from the paper — 2026-11-03
+- **The data cannot certify itself, and that is now measured.** exp_055's gate returned UNKNOWN:
+  `data/MassSpecGym.tsv` carries `identifier, mzs, intensities, smiles, inchikey, formula,
+  precursor_formula, parent_mass, precursor_mz, adduct, instrument_type, collision_energy, fold,
+  simulation_challenge` and nothing else, `identifier` is a sequential `MassSpecGymID` across all
+  231,104 rows, and the auxiliary MGF carries **the same twelve fields** with no original library
+  ids. Neither the HF card nor `data/molecules/README.md` describes the spectral composition (the
+  card names DSSTox, HMDB, COCONUT and MOSES only for the *pretraining molecule* files).
+- **So the register's own specified check applies, and it answers.** §7's open item was always
+  "confirm NIST-free composition **from the paper**", not from the file; the per-row attempt was a
+  stronger substitute I reached for, and its impossibility does not retire the standing check.
+  arXiv:2410.23326 (data collection section, read 2026-11-03): spectra were exhaustively collected
+  from **MoNA, MassBank and GNPS**, downloaded 2024-05-27, plus the authors' **in-house MSnLib**.
+  NIST appears only in related work as for-purchase and "not available for machine learning due to
+  licensing restrictions"; mzCloud is described as not downloadable outside its web interface; no
+  vendor library is a source. All four classify permitted. §7 row ticked ✔ 2026-11-03.
+- **`certify_from_documentation` is a check, not a switch**, and three properties make it one: it
+  accepts **UNKNOWN only** and refuses a FAIL outright, because a prohibited source named in the
+  data is not a documentation question; it runs `classify_source` over every source the document
+  names, so a documented composition listing NIST fails exactly as a source column would; and it
+  demands the complete record — sources, publication, read date, ruling, statement — into
+  `provenance.json`, so what was certified and on what basis is readable afterwards. 12 new tests,
+  one per required field plus the FAIL, prohibited-source, unreadable-source and grandfathered
+  cases. 49 tests in `test_external_spectra.py`.
+- **Two corrections to exp_055 while in there.** `hf_files` is now **v1.5**: the card states the
+  schema is identical and the content nearly so, differing in `smiles` being re-standardized with
+  RDKit instead of PubChem — and our canonical key *is* RDKit tautomer canonicalization, so v1.5
+  removes a standardization mismatch at the only step that matters. And cell 05 now binds the
+  gate's return value; it previously printed `PROVENANCE['by_source']`, a key the UNKNOWN branch
+  never sets, so the cell would have raised KeyError even on a pass.
+- **Expectation to hold before the run, not after:** all four of MassSpecGym's sources are
+  **already ingest libraries in `train.parquet`** (`gnps`, `massbank`, `mona`, `pluskal_ms2`), so
+  high overlap and a low added-structures count are the prior. The 5,000 bar may well fail, which
+  is what a pre-registered bar is for.
+- **Known gap, not fixed:** the file has no `ionmode` column, so `ionization_mode` ingests as
+  None. Every adduct in it is `[M+H]+` or `[M+Na]+`, so positive mode is derivable, but deriving
+  a field rather than reading it is a change worth asking for first.
+
+## exp_054 RAN: the bar is 3.7x harsher on the CV mix than on NP chemistry — 2026-11-03
+- **Measured, not argued.** Colab GPU, 2.6 min, tier Better, run folder
+  `ckpts/exp_054/v1/20261103-1837`. The +0.02 honest bar is **+0.0753 ranking given reach** on the
+  honest-CV query mix at coverage 0.2656 and **+0.0203** on `enveda-np-examples` chemistry at
+  coverage 0.9833 — **harshness ratio 3.70x**. The NP coverage is measured by this run (0.9792
+  unseen, 0.9844 seen) and reproduces exp_042; the 0.2656 is quoted from exp_042, not measured.
+- **Honest NP ranking, on molecules the ranker never trained on: 0.4534**, CI [0.330, 0.578],
+  n=47. Seen chemistry 0.5873 CI [0.530, 0.645] n=189; pooled 0.5606 n=236. Honest MRR on this
+  chemistry 0.4439 = 0.9792 × 0.4534 — **this library only, not a hidden-test estimate**.
+- **An independent check it was not asked to pass:** the unseen arm's 0.4534 sits 0.069 from
+  exp_029 v2's 0.384 over the 27 molecules exp_029 scored, inside the pre-registered ±0.12, with
+  the overlap only partial. Median window 47 against exp_029 v2's 39 honest / 43 inflated.
+- **The exposure gate is INCONCLUSIVE and that is about n, not about the arms.** Gap 0.1339, CI
+  [−0.0001, 0.269], half-width 0.1347 against a 0.15 tolerance, so the interval straddles the
+  tolerance and neither verdict is callable at n=47. Seen chemistry does rank ~0.13 better, the
+  direction training exposure predicts. Resolving it needs the per-fold retrain, not more queries.
+- **Our rejections re-read, and this is the reason the run existed.** exp_047 v2's formula oracle
+  (+0.0173 honest) is **+0.0651 ranking** and clears the +0.0203 NP bar; exp_034 v2's channel
+  oracle (+0.0241) is **+0.0907** and clears; exp_035's window (+0.0034 → +0.0127) and exp_030's
+  fusion gate (+0.0013 → +0.0049) fail on any rescaling and are now **closed, do not revisit**.
+- **Read that honestly: both items that clear are CEILINGS, not gains we hold.** exp_047 v2's is a
+  true-formula oracle and exp_034 v2's a channel oracle with only 9 molecules unique to the analog
+  arm. The rescaling is arithmetic, not a measurement, and nothing here shows a gain transfers to
+  NP chemistry. What it establishes is that both were dismissed against a bar inflated 3.7x by the
+  query mix, so the **targets** — formula-side and same-formula-isomer discrimination — are worth
+  pursuing, and exp_043 v2 is the diagnostic that says which of the two has headroom.
+
+## exp_055 was unrunnable: I never mirrored MassSpecGym into REGISTERED_ASSETS — 2026-11-03
+- **The §5.7 gate was right and my code was incomplete.** exp_055's CONFIG names `massspecgym`
+  as an external asset, and `external_pool.check_external_policy` refuses any asset not listed in
+  `REGISTERED_ASSETS`, which mirrors this file's §7 register. The §7 row has existed since
+  2026-10-11 (MIT code, HF dataset card MIT, host-cleared by name in ruling 742991, aggregate
+  licence governing per §5.4/§5.3) — so the register entry preceded use exactly as §5.7 demands,
+  and the only thing missing was the mirror line in code. The notebook stopped in cell 02 before
+  reading anything.
+- **Fixed by registering the asset, not by loosening the gate.** `REGISTERED_ASSETS` now carries
+  `massspecgym` with its licence, the clearance ruling and the register date. Nothing about the
+  check changed, so a future unregistered asset still stops a run.
+- **Re-stamped the 16 notebooks the change made stale** (rules.md §1.3b), measured as the set that
+  was clean before the edit and stale after, rather than re-stamping everything: exp_017 v3,
+  exp_018 v2, exp_019 v2, exp_020 v2, exp_021 v3, exp_022, exp_023, exp_042, exp_043 v2,
+  exp_044 v2, exp_045, exp_046, exp_047 v2, exp_048 v2, exp_054, exp_055. 32 notebooks were
+  already stale beforehand and were left alone.
+- **Tests unchanged against the pre-change baseline:** 232 passed, 12 failed, 7 skipped, 25
+  collection errors both before and after, so the change regressed nothing. The failures and
+  errors are this container lacking rdkit and torch.
+- **Hand-off cell for the live session:**
+  `/mnt/project-files/exp_055_rescue/cell_02a_register_massspecgym.py` patches the in-session
+  registry so a running notebook does not need the re-stamped cell 00.
+
+## exp_052 export: the fragment ZIP was a 17-hour serial read of Drive — 2026-11-03
+- **The benchmark I sent was confounded and its numbers are void.** It sampled `NAMES[0:800]`,
+  the start of the sorted list, and every earlier packaging attempt had walked that same order and
+  already pulled the first 1,020 files through the mount **in the same kernel** (`ipykernel_6468`
+  appears in both the EIO traceback and the benchmark run), so the files were served from the
+  mount's local cache. It reported 2,215 files/s at 1.4 KB average — 3 MB/s, a cache rate, against
+  a live cold rate of 6.77 files/s. Two orders of magnitude wrong. **A benchmark must sample data
+  the run has not already touched, not merely data the other trials have not touched.**
+- **Running it also cost a cell.** The hand-off was three paste-in cells, and the benchmark was
+  pasted over cell 04, so `package` never ran and cell 05 then failed on a missing
+  `saved_fragments.zip`. A fix that needs the user to juggle cells is a fix that will be
+  mis-applied; it belongs in the notebook.
+- **Packaging is now resumable, which is the real answer to a slow mount.** `stage_fragments`
+  copies the bank to local VM disk, skipping anything already there, and `pack_fragments` zips
+  from those local copies — so an interruption at any point costs nothing but the files not yet
+  fetched, and re-running cell 04 continues. The whole bank is about **115 MB** (1.4 KB average
+  over 81,048 files), so local disk is never the constraint; the per-request latency of the mount
+  is the only cost. `probe_read_rate` times 200 files from the **tail** of the pending list and
+  prints the projection, and nothing branches on it.
+- **Useful number for any future decision:** at 1.4 KB per file the bank is tiny, so the cost is
+  entirely per-request. If the mount's cold rate makes even a resumable copy unattractive, the two
+  remaining options are the Drive API over HTTP (Colab has internet; subject to Drive's own
+  per-user request quotas, which are not known here) or shipping a parity-only subset and letting
+  exp_053's `DeploymentBank` enumerate the rest, which the package README already treats as a
+  logged difference but which would widen that caveat from uncached candidates to all of them.
+
+- **The x30.9 projection did not hold, and that is the lesson.** With the listing working and 32
+  concurrent readers the live run measured **6.77 files/s**, a 5.2x gain over the 1.29 files/s
+  serial baseline, not the 30.9x a latency simulation had predicted. The simulation modelled
+  independent per-request latency; the real mount appears to cap concurrency around five to ten
+  operations, so adding workers past that buys nothing. Projected ETA 3h19 — better than 17 hours
+  and still not acceptable. **Do not quote a simulated speedup as a projection again; measure on
+  the mount.**
+- **One avoidable cost found: two round trips per file.** `read_fragment` stat'ed each file for its
+  modification time and then read it, so the step made 162,096 requests for 81,048 files. Nothing
+  consumes those timestamps — `DeploymentBank` looks entries up by name and reads only `mass`,
+  `features`, `raw` and `censored` — so `fragment_keep_mtime` now defaults to False and entries
+  carry the ZIP epoch. The test asserts the names, order, bytes and `ZIP_STORED` still match a
+  serial pass in both modes, and the timestamps only under `fragment_keep_mtime=True`.
+- **Handed J a benchmark instead of another guess:**
+  `/mnt/project-files/exp_052_rescue/cell_bench_drive_reads.py` times 32/64/128/256 readers with
+  and without the stat on 160 fresh files per trial, and
+  `cell_04c_package_with_measured_settings.py` packages with the winning pair. If the best rate is
+  still under ~40 files/s then reading 81k files through the FUSE mount is the wrong approach at
+  any worker count, and the open alternatives are the Drive API over HTTP (exp_052 runs on Colab
+  with internet, so this is allowed) or shipping a subset and letting exp_053 enumerate the rest.
+
+- **Third failure: the mount will not enumerate that folder at all.** `os.listdir` on the
+  81,048-entry bank raised `OSError [Errno 5] Input/output error`, not a short listing. Retrying a
+  listing cannot fix that, so the earlier settled-listing work was necessary but not sufficient,
+  and the retry loop made it worse by dying on the first `OSError` instead of recording it.
+- **The listing is now avoidable, which is the actual fix.** Opening a file *by name* still works
+  on a mount that refuses to enumerate its directory. `keys_from_records` derives the bank's
+  contents from exp_050's own per-query records — `{calibration,np_report}/{C1,C2,C3}/unary/*.json`,
+  a few hundred small files each, whose `states` name every candidate it scored — and checks each
+  `<key>.npz` by name. `bank_fragments` prefers a real listing, keeps `fragment_minimum` as the
+  guard when it gets one, and when it cannot enumerate at all replaces that count with the derived
+  one, printing that it did. An EIO bank with nothing present refuses rather than packaging an
+  empty ZIP.
+- **Tested against a simulated EIO mount**, which is the only way to test this from outside Colab:
+  a fake run directory whose bank raises `Errno 5` on `listdir` but opens files by name, with 20
+  scored structures of which 18 have a vocabulary. Asserts the derived set, the ZIP's exact bytes,
+  the relaxed minimum, that a readable bank still uses the real listing, and that an empty result
+  refuses. The same test also executes the hand-off rescue cell verbatim.
+- **Rescue cell for a session already running the older stamp:**
+  `/mnt/project-files/exp_052_rescue/cell_04b_bank_without_listing.py` patches `stable_listing`
+  in place and re-calls `package`, so a run that already passed cell 03 does not restart.
+
+- **Second failure, same root cause, and the first fix did not cover it.** The next run raised
+  `FileNotFoundError` on the bank again: the cold-mount empty listing recurred, and the only
+  change made to that path had been a better error message plus manual advice to warm the mount
+  by hand. Advice is not a fix. `stable_listing` now reads a directory until
+  `listing_confirmations` (2) consecutive reads agree on a non-empty set, up to
+  `listing_attempts` (24) reads `listing_retry_seconds` (5) apart, prints every count it saw, and
+  raises only once the listing has genuinely failed to settle. Tested against a scripted cold
+  mount (empty, empty, partial, complete), a listing that never settles, and one that flaps
+  between two answers, which must not be accepted as settled.
+- **Every Drive enumeration in the export path is now settled, not just the bank.** The
+  `scores/calibration/C2` parity cache and the package folder listing were the same single-read
+  pattern; a short package listing would have silently *weakened* exp_053's name-and-size check
+  rather than failing. Two further guards: `fragment_minimum` (81,048, the observed bank size)
+  refuses a listing that settles short, and the upload ZIP is opened and checked to contain every
+  packaged name before it is reported as ready, so a short `make_archive` walk fails here instead
+  of on Kaggle after the upload.
+
+- **Observed, not estimated.** A live run reached `1020/81048 [13:19<17:11:52, 1.29it/s]` on the
+  `Package original saved fragment vocabulary` step. The two steps before it finished in seconds,
+  so the cost was entirely the per-file round trip to the Drive mount, repeated 81,048 times.
+- **Not a data problem.** The exp_050 bank is complete: 81,048 `.npz` under
+  `ckpts/exp_050/v1/af4c7e22cf2a87c59957/forward_fragments/`, and that is the only run under
+  `exp_050/v1`. An earlier `glob('*.npz')` in `package()` returned empty on a cold mount and the
+  same glob returned 81,048 a few minutes later, so the first failure was the mount's directory
+  enumeration, not a missing bank.
+- **Fixed in `comparison_export.package`.** Each file is a few kilobytes, so the wait was latency
+  rather than bandwidth. `read_fragments` now keeps `fragment_read_workers` (32) reads outstanding
+  at a time in batches of `fragment_read_batch` (1024), and `pack_fragments` stages the ZIP on
+  local VM disk and copies it to Drive once, so the archive's many small writes no longer compete
+  with the reads for the same mount. A latency simulation measures **x30.9** at 32 workers, which
+  puts the step near 35 minutes against the observed 17 hours. Unmeasured on Drive itself.
+- **The archive is unchanged.** A test zips the same files both ways and asserts identical entry
+  names, order, bytes, modification times and `ZIP_STORED`, across batch sizes that split the set;
+  the 14-letter filename guard still fires, and it now runs before any reading. No hashing was
+  added (rules.md §0.9).
+- **Nothing was run, nothing was submitted, nothing was merged.** The exp_050 and exp_046 source
+  directories were never written to. exp_053 is byte-identical; only exp_052 changed.
+
+## External data: the pool axis is closed, the training axis was never opened — 2026-11-02
+- **Nothing was run.** One new module, one new notebook, four ledger entries. No download, no
+  training, no submission, no merge.
+- **The question was "what data sources are we not using", and the honest answer splits by role
+  rather than by source.** Candidate-pool assets are priced out: NPAtlas, HMDB, ChEBI and LIPID
+  MAPS are all host-cleared by name (rules.md §5) and all sit on the axis exp_048 v2 measured as a
+  net loss, **-0.0493 ranking given reach per doubling** of the window. COCONUT already holds
+  **236/240** of `enveda-np-examples` (exp_042), so the test's class 2 is close to fully reachable
+  and more structures buy reach we already have while selling ranking we need. That lever has been
+  priced three times and rejected three times (exp_033 +0.0022, exp_035, exp_048 v2).
+- **Labelled spectra are a different axis and were never tried.** None of those results touches
+  it: a training spectrum never enters a candidate window, so it cannot dilute one. exp_047 v2 put
+  the binding term on the scorer, and a scorer is trained on (spectrum, structure) pairs. Note
+  also that most open libraries are already *inside* `train.parquet` — `gnps`, `massbank`, `mona`,
+  `riken` and `msdial` are ingest libraries in it and FragHub is documented as overlapping it — so
+  the quantity that decides any ingest is **added** structures, never the download's row count.
+- **Built: `exp_055_massspecgym-ingest` (idea_120) on new `casmi.external_spectra`.** Colab CPU,
+  ~30–90 min, download-dominated. It harmonises MassSpecGym into the `docs/DATA.md` schema, keys
+  every structure through the metric's own canonical key, measures what it adds over
+  `train.parquet`, and writes `external_train.parquet`. Pre-registered bar **5,000 added
+  structures**, and the verdict is **counts only**: SUPPORTED means the training hours are worth
+  spending, never that the score will move.
+- **The provenance gate is the part that matters, and it runs before any output.** rules.md §5.4
+  bans NIST and its derivatives tested on the gradient path to the weights, plus METLIN and the
+  vendor libraries — and data we train on is squarely on that path. `provenance_check` reads the
+  library's own source labels; `assert_permitted` **raises** unless every one is permitted or the
+  grandfathered `GNPS-NIST14-MATCHES`, which is matched ahead of the ban list so the substring
+  `nist` inside it does not trip the gate. A missing provenance column returns UNKNOWN and is
+  equally fatal: origin we cannot read is origin we cannot certify. **This closes the register's
+  standing open item on MassSpecGym** — §7 asked to "confirm NIST-free composition from the paper"
+  and this confirms it from the file, which is the stronger check. Tick that row from the run's
+  `provenance.json`, not from this entry.
+- **The leak guard prints its own zero.** Every identity we report on — the 240 NP report
+  identities and the frozen held-out fold — is dropped before `external_train.parquet` is written,
+  and the row and structure counts are printed whether they are zero or a thousand, because in a
+  parquet those look identical and only one of them means the CV still measures generalisation.
+- **Known first-run risk, in the notebook header rather than discovered at runtime.** The Hugging
+  Face filenames could not be verified while authoring: this environment's network policy denies
+  `huggingface.co`. Cell 03 therefore lists the repository and stops with the listing printed if a
+  configured name is absent, so the first run says what to set `CONFIG['hf_files']` to.
+- **Also registered, not built:** idea_121 DreaMS `ssl_model.ckpt` (the one eligible *weights*
+  asset we hold, register row **✔ verified** since 2026-10-17, never loaded); idea_122 PubChem
+  same-formula isomers as training negatives only (idea_110, still unbuilt — no deployment
+  candidates, so no density cost, and exp_047 v2 says same-formula discrimination is where the
+  scorer loses); idea_123 CFM-ID 4 simulated spectra from COCONUT structures, which the host
+  cleared *including the spectra it generates*, with a stated gate on simulator domain shift.
+- **Tests: 130 passed, 2 failed, 2 skipped** on the importable subset; the two failures are the
+  same `tests/test_stamp.py` subprocess checks that import rdkit, which this container lacks.
+  `tests/test_external_spectra.py` is new — **37 tests**, covering every banned source family, the
+  grandfathered exception, UNKNOWN-stops-the-run, the peak normalisation contract, the leak guard's
+  explicit zero, added-versus-contained counting, and a §0.9 source assertion. Precheck 0 errors on
+  exp_054 and exp_055.
+- **Not done.** exp_055 is unexecuted, so no `experiments.csv` row (§3.4) and the MassSpecGym
+  register row stays unticked. Nothing was downloaded. The ingest produces training rows and three
+  counts; using them is a separate experiment, and the external rows should be **weighted rather
+  than hard-merged** into training (idea_027).
 
 ## The honest bar was measured on the wrong population; exp_054 built to restate it — 2026-11-02
 - **Nothing was run.** One new module, one new notebook, and the queue's blocked notebooks made
@@ -864,7 +1145,7 @@ Layered ensemble, fused per molecule, always fill 25 slots, dedupe by InChIKey14
 | ms-pred (ICEBERG / GLACIER code) | Code | MIT (GitHub, re-read 2026-10-17) | ✔ 2026-10-17 | **Eligible: Marie Killian cleared the official GLACIER and ICEBERG MassSpecGym checkpoints by name (744556), and David Healey earlier said "MassSpecGym is allowed, so is GLACIER" (744338).** Caveat verified at source 2026-10-17: the repo is MIT but the MassSpecGym checkpoints are **Dropbox links with no stated licence**, and the README does not say MIT covers the weights — so eligibility rests on the by-name clearance, not on a weights licence. NIST-trained weights are gated behind proof of a NIST licence and remain BANNED. Belt-and-braces route if ever needed: retrain with their MIT code on MassSpecGym ourselves. See idea_046. |
 | RDKit | Code | BSD | ☐ | pin 2026.03.3 |
 | PyTorch | Framework | BSD-3-Clause | ✔ | [source license](https://github.com/pytorch/pytorch/blob/main/LICENSE), verified 2026-10-14; all weights initialized and trained by us on competition data |
-| MassSpecGym | Code/data | MIT (code); HF dataset card says MIT (read 2026-10-11) | ☐ | confirm NIST-free composition from the paper |
+| MassSpecGym | Code/data | MIT (code); HF dataset card says `license: mit` (re-read 2026-11-03); **host-cleared by name** and its aggregate licence governs per §5.3 (settled in 742991 despite CC BY-NC MassBank records and HMDB imports) | ✔ 2026-11-03 **composition confirmed from the paper** | The open item "confirm NIST-free composition from the paper" is **closed**. arXiv:2410.23326 (https://arxiv.org/html/2410.23326v1, data collection section, read 2026-11-03) states the spectra were exhaustively collected from the largest publicly available spectral libraries — **MoNA, MassBank and GNPS**, downloaded from their official sites on 2024-05-27 — plus the authors' **in-house MSnLib**. NIST appears only in related work, as for-purchase and "not available for machine learning due to licensing restrictions"; mzCloud is described as not downloadable outside its web interface; no vendor library is a source. All four sources classify permitted. **A per-row check is impossible for this library and that was measured, not assumed:** its TSV and its auxiliary MGF both carry the same twelve fields and a sequential `MassSpecGymID`, so `provenance_check` returns UNKNOWN by construction. exp_055 therefore passes via `certify_from_documentation`, which accepts UNKNOWN only, refuses a FAIL outright, classifies every source the document names, and demands the whole record (sources, publication, read date, ruling, statement) into `provenance.json`. Note for any ingest: all four sources are **already ingest libraries in `train.parquet`** (`gnps`, `massbank`, `mona`, `pluskal_ms2`), so a high overlap and a low added-structures count should be the expectation. |
 | DreaMS `ssl_model.ckpt` | Weights | Zenodo 10997887: CC BY 4.0; code MIT (verified 2026-10-16) | ✔ 2026-10-17 | **Cleared on all three gates.** Licence: CC BY 4.0 permits redistribution of derivatives. Gradient path: pretrained only on GeMS-A10 (unlabelled public MassIVE/GNPS); NIST20 appears only as a frozen-backbone linear probe under `torch.no_grad`, never in a gradient update. Reproducibility: training code is published (`pre_train.sh`, `train_argparse.py`). **Confirmed by name by Marie Killian (744556): "Yes, all of those are allowed."** Unblocks idea_010. |
 | DreaMS `embedding_model.ckpt` | Weights | Zenodo 10997887: CC BY 4.0 | ☒ **DO NOT USE** | The fine-tuned head. Its fine-tuning data is stated nowhere — not the Zenodo record, the repo or the docs — and a competitor states some released DreaMS fine-tuned heads were trained on NIST20/MoNA (HIDEYO CHIBA, 748799), which is why they used the SSL checkpoint only. The host's by-name clearance covers `ssl_model.ckpt`, not this one. Fails §5.5 reproducibility regardless. |
 | DiffMS checkpoints | Weights | ? | ☐ | check |

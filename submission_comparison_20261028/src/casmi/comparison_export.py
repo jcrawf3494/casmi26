@@ -1,8 +1,10 @@
 """CPU packaging of our existing weights; no retraining, upload, or competition submit."""
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import datetime as dt
 import os
 import shutil
+import tempfile
 import time
 import zipfile
 from zoneinfo import ZoneInfo
@@ -17,6 +19,148 @@ def copy_atomic(source, target):
     temporary = target.with_name(target.name + '.partial')
     shutil.copyfile(source, temporary)
     os.replace(temporary, target)
+
+
+# The ZIP epoch. Used as every entry's timestamp unless `fragment_keep_mtime` is set; see below.
+FIXED_TIME = (1980, 1, 1, 0, 0, 0)
+
+
+def read_fragment(path, keep_mtime=False):
+    """One saved vocabulary's bytes, and the timestamp to record for its ZIP entry.
+
+    Reading the modification time costs a SECOND round trip to the mount for every file, and on
+    the measured Drive mount round trips are the entire cost of this step. Nothing reads these
+    timestamps: `DeploymentBank` looks entries up by name and uses only `mass`, `features`, `raw`
+    and `censored` from inside each `.npz`. So the default records the ZIP epoch and makes one
+    request per file; `fragment_keep_mtime` restores the original times at twice the requests.
+    """
+    if keep_mtime:
+        return path.read_bytes(), time.localtime(path.stat().st_mtime)[:6]
+    return path.read_bytes(), FIXED_TIME
+
+
+def read_fragments(fragments, workers, batch, keep_mtime=False):
+    """`(path, (bytes, mtime))` in the given order, with `workers` reads outstanding at once.
+
+    Serial reads of the 81k-file bank over the Drive mount ran at about 1.3 files/s, which is
+    roughly 17 hours. Each file is a few kilobytes, so that wait is per-file round-trip latency
+    rather than bandwidth, and concurrent readers remove it. Order is preserved and the bytes are
+    untouched, so the archive this feeds is the same archive a serial pass would have written.
+    Reads run in batches so that only `batch` files are held in memory at a time.
+    """
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        for start in range(0, len(fragments), batch):
+            window = fragments[start:start + batch]
+            yield from zip(window, pool.map(lambda path: read_fragment(path, keep_mtime), window))
+
+
+def probe_read_rate(pending, cfg):
+    """Files per second measured on files this run has NOT read yet, or None if there are none.
+
+    Samples the END of the pending list, because staging walks it in order, so the tail is the
+    part the mount has not already served and cached. A rate measured on the head of the list is a
+    cache rate: an earlier benchmark of mine did exactly that and over-reported by two orders of
+    magnitude. The result is printed as an estimate and nothing branches on it.
+    """
+    sample = pending[-int(cfg['fragment_probe']):]
+    if not sample:
+        return None
+    start = time.perf_counter()
+    with ThreadPoolExecutor(max_workers=int(cfg['fragment_read_workers'])) as pool:
+        list(pool.map(lambda path: len(path.read_bytes()), sample))
+    seconds = time.perf_counter() - start
+    return len(sample) / seconds if seconds > 0 else None
+
+
+def stage_fragments(fragments, cfg, progress):
+    """Copy the bank to local VM disk, skipping whatever is already there, and return local paths.
+
+    Resumable by design. The mount serves these files at a few per second however many readers
+    ask, so a disconnect two thirds of the way through must not mean starting over: existence
+    checks on local disk are instant, so re-running this simply continues. The whole bank is about
+    115 MB, so local disk is never the constraint.
+    """
+    staging = Path(cfg['fragment_staging_dir'])
+    staging.mkdir(parents=True, exist_ok=True)
+    pending = [path for path in fragments if not (staging / path.name).exists()]
+    print(f'  {len(fragments) - len(pending)} of {len(fragments)} already on local disk; '
+          f'{len(pending)} still to fetch from Drive', flush=True)
+    if pending:
+        rate = probe_read_rate(pending, cfg)
+        if rate:
+            print(f'  measured {rate:.1f} files/s on untouched files, so roughly '
+                  f'{len(pending) / rate / 60:.0f} min for the rest. If this cell is interrupted, '
+                  'run it again and it resumes from what is already staged.', flush=True)
+        stream = read_fragments(pending, int(cfg['fragment_read_workers']),
+                                int(cfg['fragment_read_batch']),
+                                bool(cfg.get('fragment_keep_mtime', False)))
+        for path, (data, _) in progress(stream, total=len(pending),
+                                        desc='Stage fragment bank to local disk'):
+            target = staging / path.name
+            temporary = target.with_name(path.name + '.partial')
+            temporary.write_bytes(data)
+            os.replace(temporary, target)
+    return [staging / path.name for path in fragments]
+
+
+def pack_fragments(fragments, cfg, progress):
+    """The staged bank as a ZIP on local VM disk; the caller copies it to Drive once.
+
+    Reads are local by the time this runs, and the single large copy to Drive at the end replaces
+    81,048 small writes over the mount. Entries keep their names, order, bytes and `ZIP_STORED`,
+    and nothing is compressed, digested or renamed (rules.md §0.9).
+    """
+    for path in fragments:
+        if len(path.stem) != 14 or not path.stem.isalpha():
+            raise ValueError('Unexpected fragment filename: ' + path.name)
+    staged = Path(tempfile.mkdtemp(prefix='exp_052_fragments_')) / 'saved_fragments.zip'
+    stream = read_fragments(fragments, int(cfg['fragment_read_workers']),
+                            int(cfg['fragment_read_batch']),
+                            bool(cfg.get('fragment_keep_mtime', False)))
+    with zipfile.ZipFile(staged, 'w', compression=zipfile.ZIP_STORED, allowZip64=True) as archive:
+        for path, (data, modified) in progress(stream, total=len(fragments),
+                                               desc='Package original saved fragment vocabulary'):
+            archive.writestr(zipfile.ZipInfo(path.name, date_time=modified), data)
+    return staged
+
+
+def stable_listing(folder, suffix, cfg, label):
+    """Names in `folder` ending with `suffix`, read until the mount gives a settled answer.
+
+    The Drive mount enumerates a large directory lazily. A cold read of the 81k-entry fragment
+    bank has returned **zero** names while the identical read minutes later returned all 81,048,
+    so one empty or still-growing listing is a fact about the mount, not about the folder, and
+    must never be reported as a missing bank. This reads the directory until
+    `listing_confirmations` consecutive reads agree on a non-empty set, waiting
+    `listing_retry_seconds` between tries, and prints every count it saw so a slow mount is
+    visible rather than silent. It raises only after `listing_attempts` reads have failed to
+    settle, which is the one case that really does mean the folder is missing or empty.
+    """
+    folder = Path(folder)
+    if not folder.is_dir():
+        raise FileNotFoundError(f'{label}: not a directory: {folder}')
+    previous, agreed, counts = None, 0, []
+    for attempt in range(1, int(cfg['listing_attempts']) + 1):
+        try:
+            names = sorted(name for name in os.listdir(folder) if name.endswith(suffix))
+        except OSError as error:
+            # The mount can refuse to enumerate a large folder outright (Colab returned EIO on the
+            # 81k-entry bank). Record it and keep trying; the caller decides what to do if it never
+            # succeeds, because for the bank there is a listing-free route and for small folders
+            # there is not.
+            counts.append(f'errno {error.errno}')
+            time.sleep(cfg['listing_retry_seconds'])
+            continue
+        counts.append(len(names))
+        agreed = agreed + 1 if names and names == previous else (1 if names else 0)
+        previous = names
+        if agreed >= int(cfg['listing_confirmations']):
+            print(f'  {label}: {len(names)} entries, settled after {attempt} reads {counts}', flush=True)
+            return [folder / name for name in names]
+        time.sleep(cfg['listing_retry_seconds'])
+    raise FileNotFoundError(f'{label}: {folder} did not settle to a non-empty listing in '
+                            f'{attempt} reads; counts seen {counts}. The mount may be cold — '
+                            'list the folder in a cell and rerun, or raise listing_attempts.')
 
 
 def open_export(paths, cfg, stamp):
@@ -61,6 +205,74 @@ def open_export(paths, cfg, stamp):
                 selected=selected, summary=summary, out=out, folder=folder, started=time.perf_counter())
 
 
+def readable(path, action, attempts=4):
+    """`action(path)`, retried through transient mount errors; None if it never succeeds.
+
+    Opening a named file keeps working on a mount that will not enumerate its directory, but a
+    single attempt can still fail, so every direct read on the bank goes through this.
+    """
+    for attempt in range(attempts):
+        try:
+            return action(path)
+        except OSError:
+            time.sleep(1 + attempt)
+    return None
+
+
+def keys_from_records(source, cfg, progress):
+    """Every candidate key exp_050 recorded, read without enumerating the fragment bank.
+
+    The Drive mount can refuse to enumerate the 81k-entry bank at all, returning EIO rather than
+    a short listing, and no amount of retrying a listing fixes that. exp_050's own per-query
+    records name every candidate it scored and live in directories of a few hundred files, so the
+    bank's contents can be *derived* instead of listed, and each file then opened by name.
+    """
+    keys = set()
+    for label in ('calibration', 'np_report'):
+        for proxy in ('C1', 'C2', 'C3'):
+            unary = source / label / proxy / 'unary'
+            if not unary.is_dir():
+                print(f'  {label}/{proxy}: absent, skipped', flush=True)
+                continue
+            records = stable_listing(unary, '.json', cfg, f'{label}/{proxy} candidate records')
+            read = lambda path: [state['key'] for state in ff.read_json(path)['states']]
+            with ThreadPoolExecutor(max_workers=int(cfg['fragment_read_workers'])) as pool:
+                for part in progress(pool.map(lambda path: readable(path, read), records),
+                                     total=len(records), desc=f'{label}/{proxy} candidate records'):
+                    if part is None:
+                        raise OSError(f'Unreadable candidate record under {unary}')
+                    keys.update(part)
+            print(f'  {label}/{proxy}: {len(records)} records, {len(keys)} keys so far', flush=True)
+    return {key for key in keys if isinstance(key, str) and len(key) == 14 and key.isalpha()}
+
+
+def bank_fragments(ctx, progress):
+    """The bank's paths and the count to insist on, by listing it or by deriving it.
+
+    A real listing is preferred and `fragment_minimum` then guards against a listing that settled
+    short. When the mount will not enumerate the folder at all, the derived set is authoritative,
+    so it replaces that configured count — and says so, rather than quietly lowering the bar.
+    """
+    bank = ctx['source'] / 'forward_fragments'
+    cfg = ctx['cfg']
+    try:
+        return stable_listing(bank, '.npz', cfg, 'original 050 forward_fragments'), cfg.get('fragment_minimum')
+    except OSError as error:
+        print('  the mount will not enumerate the bank:', error, flush=True)
+    derived = keys_from_records(ctx['source'], cfg, progress)
+    candidates = [bank / (key + '.npz') for key in sorted(derived)]
+    with ThreadPoolExecutor(max_workers=int(cfg['fragment_read_workers'])) as pool:
+        here = list(pool.map(lambda path: bool(readable(path, Path.is_file)), candidates))
+    fragments = [path for path, ok in zip(candidates, here) if ok]
+    print(f'  derived {len(derived)} scored structures; {len(fragments)} have a saved vocabulary, '
+          f'{len(derived) - len(fragments)} do not. fragment_minimum becomes {len(fragments)}, '
+          'the derived count, in place of the configured listing-based one.', flush=True)
+    if not fragments:
+        raise FileNotFoundError(f'No saved vocabularies found under {bank}; refusing to package '
+                                'an empty bank')
+    return fragments, len(fragments)
+
+
 def package(ctx, progress):
     import torch
     out, old = ctx['folder'], ctx['original']
@@ -96,16 +308,16 @@ def package(ctx, progress):
         v = np.load(out / f'vectors_{seed}.npy', mmap_mode='r', allow_pickle=False)
         if v.shape != (len(pool), ctx['model_cfg']['width']):
             raise ValueError('Original vector rows do not match the pool')
-    fragments = sorted((ctx['source'] / 'forward_fragments').glob('*.npz'))
-    if not fragments:
-        raise FileNotFoundError('The complete original 050 forward_fragments folder is required')
-    temporary = out / 'saved_fragments.partial.zip'
-    with zipfile.ZipFile(temporary, 'w', compression=zipfile.ZIP_STORED, allowZip64=True) as archive:
-        for path in progress(fragments, desc='Package original saved fragment vocabulary'):
-            if len(path.stem) != 14 or not path.stem.isalpha():
-                raise ValueError('Unexpected fragment filename: ' + path.name)
-            archive.write(path, arcname=path.name)
-    os.replace(temporary, out / 'saved_fragments.zip')
+    # A listing can settle on a PARTIAL answer, which a short bank would hide until deployment.
+    # The observed bank holds 81,048 vocabularies; set fragment_minimum to None to accept any.
+    fragments, least = bank_fragments(ctx, progress)
+    if least is not None and len(fragments) < int(least):
+        raise FileNotFoundError(f'Only {len(fragments)} of at least {least} saved vocabularies '
+                                'were found; refusing to package a short bank')
+    local = stage_fragments(fragments, ctx['cfg'], progress)
+    staged = pack_fragments(local, ctx['cfg'], progress)
+    copy_atomic(staged, out / 'saved_fragments.zip')
+    os.remove(staged)
     ctx['pool_rows'] = len(pool)
     ff.atomic_json(dict(training=ctx['summary'], original_parent=str(ctx['parent']),
         original_forward=str(ctx['source']), replay=str(ctx['replay']), selection=ctx['selected'],
@@ -118,9 +330,8 @@ def verify_saved_scores(ctx, progress):
     """Small numerical parity check against completed 050v2 scores, not a new CV run."""
     import torch
     import pyarrow.parquet as pq
-    sources = sorted((ctx['replay'] / 'scores/calibration/C2').glob('*.json'))
-    if not sources:
-        raise FileNotFoundError('Completed v2 calibration score cache is required for export parity')
+    sources = stable_listing(ctx['replay'] / 'scores/calibration/C2', '.json', ctx['cfg'],
+                             'completed 050 v2 calibration score cache')
     chosen = next((p for p in sources if len(ff.read_json(p)['keys']) >= ctx['cfg']['parity_candidates']), None)
     if chosen is None:
         raise ValueError('No nonempty calibration score record')
@@ -179,12 +390,16 @@ def verify_saved_scores(ctx, progress):
 def finish_export(ctx):
     import rdkit
     out = ctx['folder']
+    # exp_053 checks every name and size in `files`, so a short listing here would quietly
+    # weaken that check rather than fail; settle this listing for the same reason as the bank's.
+    listed = [p for p in stable_listing(out, '', ctx['cfg'], 'export package') if p.is_file()]
     meta = dict(format='casmi-own-forward-comparison-v1', rdkit=rdkit.__version__,
         model_config=ctx['model_cfg'], forward_config=ctx['forward_cfg'], replay_config=ctx['replay_cfg'],
         seeds=ctx['cfg']['final_seeds'], external_data=True, external_assets=ctx['cfg']['external_assets'],
         policy=ctx['selected']['common_fusion'], learned_weight=ctx['selected']['choices']['learned']['weight'],
         uniform_weight=ctx['selected']['choices']['uniform']['weight'], pool_rows=ctx['pool_rows'],
-        export_parity=ctx['parity'], files={p.name: p.stat().st_size for p in out.iterdir() if p.is_file() and p.name != 'comparison_meta.json'})
+        export_parity=ctx['parity'], files={p.name: p.stat().st_size for p in listed
+                                            if p.name != 'comparison_meta.json'})
     ff.atomic_json(meta, out / 'comparison_meta.json')
     readme = ('Own 046-final / 050 comparison assets. Keep this Kaggle Dataset PRIVATE.\n'
               'COCONUT structures: CC0/CC BY 4.0, https://coconut.naturalproducts.net/ .\n'
@@ -193,7 +408,17 @@ def finish_export(ctx):
               'Upload this folder as casmi26-forward-comparison-v1; record its Kaggle version.\n')
     (out / 'README.txt').write_text(readme, encoding='utf8')
     archive = shutil.make_archive(str(ctx['out'] / ctx['cfg']['dataset_slug']), 'zip', root_dir=out)
-    report = dict(package=str(out), upload_zip=archive, bytes=sum(p.stat().st_size for p in out.iterdir() if p.is_file()),
+    # `make_archive` walks the package folder itself, so it can also be served a short listing.
+    # exp_053 would catch that only after the upload, so check the upload ZIP here instead.
+    wanted = set(meta['files']) | {'comparison_meta.json', 'README.txt'}
+    with zipfile.ZipFile(archive) as built:
+        packed = {name.rstrip('/').split('/')[-1] for name in built.namelist()}
+    if not wanted <= packed:
+        raise ValueError('The upload ZIP is missing packaged files; do not upload it. Absent: '
+                         + str(sorted(wanted - packed)))
+    settled = [p for p in stable_listing(out, '', ctx['cfg'], 'export package') if p.is_file()]
+    report = dict(package=str(out), upload_zip=archive,
+                  bytes=sum(p.stat().st_size for p in settled),
                   elapsed_minutes=(time.perf_counter() - ctx['started']) / 60, parity=ctx['parity'],
                   uploaded=False, trained=False, original_inputs_modified=False)
     ff.atomic_json(report, ctx['out'] / 'export_report.json')

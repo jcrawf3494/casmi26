@@ -1,0 +1,289 @@
+{
+  "author": "J",
+  "notebook": "exp_054_np-chemistry-ranking__20261103-1839.ipynb",
+  "code": "d51fbd753101",
+  "config": {
+    "exp_id": "exp_054",
+    "slug": "np-chemistry-ranking",
+    "revision": "v1",
+    "runs_on": "colab",
+    "seed": 42,
+    "tier": "Better",
+    "external_data": true,
+    "external_assets": [
+      "coconut"
+    ],
+    "ranker_dataset": "casmi26-ranker-b",
+    "external_dataset": "casmi26-coconut-pool",
+    "dependency_pins": [
+      "rdkit==2026.03.3",
+      "pyarrow==21.0.0",
+      "tqdm==4.67.1"
+    ],
+    "heldout_fold": 4,
+    "headline_library": "enveda-np-examples",
+    "context_libraries": [
+      "masaryk",
+      "drug_plus",
+      "msdial",
+      "mona",
+      "riken",
+      "gnps",
+      "pluskal_ms2"
+    ],
+    "candidate_ppm": 10,
+    "n_slots": 25,
+    "max_queries": 0,
+    "smoke_queries": 20,
+    "honest_bar": 0.02,
+    "cv_coverage": 0.2656,
+    "np_coverage": 0.9833,
+    "leak_tolerance": 0.15,
+    "leak_min_unseen": 20,
+    "reference_unseen_mrr": 0.384,
+    "reference_n": 27,
+    "reference_tolerance": 0.12,
+    "rescale_records": [
+      {
+        "run": "exp_047 v2 formula oracle",
+        "honest_gain": 0.0173,
+        "note": "REJECTED vs +0.02; thread re-measured +0.074 on the 573 reachable"
+      },
+      {
+        "run": "exp_034 v2 channel oracle",
+        "honest_gain": 0.02408,
+        "note": "INCONCLUSIVE; a ceiling, and only 9 molecules are unique to the analog arm"
+      },
+      {
+        "run": "exp_035 5 vs 10 ppm window",
+        "honest_gain": 0.00338,
+        "note": "REJECTED; fails on any rescaling"
+      },
+      {
+        "run": "exp_030 fusion gate",
+        "honest_gain": 0.0013,
+        "note": "REJECTED; fails on any rescaling"
+      }
+    ],
+    "bootstrap_draws": 2000,
+    "tqdm_miniters": 10,
+    "archive_timeout_s": 45
+  },
+  "elapsed_minutes": 2.6114998340606688,
+  "metrics": {
+    "verdict": "INCONCLUSIVE",
+    "ranking_given_reach_unseen": {
+      "n": 47,
+      "mean": 0.45336035123269164,
+      "ci95": [
+        0.3298011651469098,
+        0.5784874197906112
+      ]
+    },
+    "ranking_given_reach_seen": {
+      "n": 189,
+      "mean": 0.5872581483429254,
+      "ci95": [
+        0.5297867802739357,
+        0.6453011713202952
+      ]
+    },
+    "ranking_given_reach_pooled": {
+      "n": 236,
+      "mean": 0.5605920616302942,
+      "ci95": [
+        0.5040011109090966,
+        0.6130290940123787
+      ]
+    },
+    "exposure_gap": {
+      "n_a": 189,
+      "n_b": 47,
+      "estimate": 0.1338977971102338,
+      "ci95": [
+        -8.087237247824113e-05,
+        0.2693808958081747
+      ],
+      "half_width": 0.13473088409032646
+    },
+    "leak_tolerance": 0.15,
+    "leak_min_unseen": 20,
+    "resolvable": true,
+    "power_note": "The difference half-width is 0.13473088409032646 against a tolerance of 0.15: a verdict of INCONCLUSIVE here is a statement about n, not evidence that the arms differ.",
+    "quotable": "unseen",
+    "headline": {
+      "n": 47,
+      "mean": 0.45336035123269164,
+      "ci95": [
+        0.3298011651469098,
+        0.5784874197906112
+      ]
+    },
+    "scope": "The pool is restricted identically in both arms, so this compares the RANKER TRAINING EXPOSURE only and says nothing about pool honesty. LEAK-LARGE does not invalidate the unseen arm; it bounds how far the n can be pushed without the per-fold retrain.",
+    "coverage_measured": 0.9833333333333333,
+    "coverage_by_arm": {
+      "unseen": 0.9791666666666666,
+      "seen": 0.984375
+    },
+    "bar": {
+      "honest_bar": 0.02,
+      "cv_coverage": 0.2656,
+      "np_coverage": 0.9833333333333333,
+      "bar_in_ranking_units_cv": 0.07530120481927711,
+      "bar_in_ranking_units_np": 0.02033898305084746,
+      "harshness_ratio": 3.7023092369477912,
+      "scope": "Coverage figures are inputs quoted from exp_042, not findings of this run. The ratio is arithmetic, not a hypothesis test."
+    },
+    "honest_mrr_on_this_chemistry": {
+      "unseen": 0.4439153439153439,
+      "note": "coverage x ranking given reach, this library only \u2014 not a hidden-test estimate"
+    },
+    "reference_check": {
+      "exp_029_v2": 0.384,
+      "exp_029_n": 27,
+      "measured": 0.45336035123269164,
+      "delta": 0.06936035123269163,
+      "within_tolerance": true,
+      "note": "partial overlap: exp_029 scored the fold report half, this run scores the whole fold"
+    },
+    "by_library": [
+      {
+        "library": "drug_plus",
+        "n": 132,
+        "mrr": 0.624489080492045,
+        "ci95": [
+          0.5549436580291325,
+          0.6925964161277895
+        ],
+        "small": false
+      },
+      {
+        "library": "enveda-np-examples",
+        "n": 236,
+        "mrr": 0.5605920616302942,
+        "ci95": [
+          0.5057270306138505,
+          0.6134886322063251
+        ],
+        "small": false
+      },
+      {
+        "library": "gnps",
+        "n": 219,
+        "mrr": 0.5548356151950082,
+        "ci95": [
+          0.5000349203035837,
+          0.6103645141374954
+        ],
+        "small": false
+      },
+      {
+        "library": "masaryk",
+        "n": 44,
+        "mrr": 0.7456709956709957,
+        "ci95": [
+          0.6314935064935064,
+          0.8561282467532465
+        ],
+        "small": false
+      },
+      {
+        "library": "massbank",
+        "n": 196,
+        "mrr": 0.56244556627881,
+        "ci95": [
+          0.5032214437348367,
+          0.6185000662714478
+        ],
+        "small": false
+      },
+      {
+        "library": "mona",
+        "n": 217,
+        "mrr": 0.5608490222255527,
+        "ci95": [
+          0.5054542328610717,
+          0.6186129415443957
+        ],
+        "small": false
+      },
+      {
+        "library": "msdial",
+        "n": 207,
+        "mrr": 0.5509061408515858,
+        "ci95": [
+          0.49476502454249277,
+          0.6059013964148402
+        ],
+        "small": false
+      },
+      {
+        "library": "pluskal_ms2",
+        "n": 211,
+        "mrr": 0.5504237397366444,
+        "ci95": [
+          0.49600622330057864,
+          0.6034171967885921
+        ],
+        "small": false
+      },
+      {
+        "library": "riken",
+        "n": 230,
+        "mrr": 0.5578248980206497,
+        "ci95": [
+          0.503386978334266,
+          0.6105376668995338
+        ],
+        "small": false
+      },
+      {
+        "library": "spectraverse",
+        "n": 11,
+        "mrr": 0.5883510428964974,
+        "ci95": [
+          0.3455332546241637,
+          0.8246753246753247
+        ],
+        "small": true
+      }
+    ],
+    "rescaled_rejections": [
+      {
+        "run": "exp_047 v2 formula oracle",
+        "honest_gain": 0.0173,
+        "ranking_gain": 0.06513554216867469,
+        "at_target_coverage": 0.06404994979919677,
+        "clears_bar_at_target": true,
+        "note": "REJECTED vs +0.02; thread re-measured +0.074 on the 573 reachable"
+      },
+      {
+        "run": "exp_034 v2 channel oracle",
+        "honest_gain": 0.02408,
+        "ranking_gain": 0.09066265060240963,
+        "at_target_coverage": 0.0891516064257028,
+        "clears_bar_at_target": true,
+        "note": "INCONCLUSIVE; a ceiling, and only 9 molecules are unique to the analog arm"
+      },
+      {
+        "run": "exp_035 5 vs 10 ppm window",
+        "honest_gain": 0.00338,
+        "ranking_gain": 0.012725903614457832,
+        "at_target_coverage": 0.012513805220883535,
+        "clears_bar_at_target": false,
+        "note": "REJECTED; fails on any rescaling"
+      },
+      {
+        "run": "exp_030 fusion gate",
+        "honest_gain": 0.0013,
+        "ranking_gain": 0.004894578313253012,
+        "at_target_coverage": 0.004813002008032128,
+        "clears_bar_at_target": false,
+        "note": "REJECTED; fails on any rescaling"
+      }
+    ]
+  },
+  "artifacts": "/content/drive/MyDrive/casmi26/ckpts/exp_054/v1/20261103-1837",
+  "eligibility": "Competition data; registered COCONUT CC0/CC BY 4.0; own weights; no NIST",
+  "scope": "Proxy results only. No measured hidden class shares or guaranteed route to 0.7."
+}
