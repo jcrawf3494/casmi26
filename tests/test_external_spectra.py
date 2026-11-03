@@ -254,3 +254,119 @@ def test_no_certification_keeps_the_strict_gate():
 def test_a_passing_data_check_is_returned_untouched_even_with_a_certification_present():
     report = es.provenance_check(pd.DataFrame({'source': ['GNPS', 'MassBank']}), COLS)
     assert es.assert_permitted(report, CERT)['verdict'] == 'PASS'
+
+
+# ---- polarity read off the adduct (the v1.5 schema ships no ionmode column) ---------------------
+
+@pytest.mark.parametrize('adduct,expected', [
+    ('[M+H]+', 'positive'), ('[M+Na]+', 'positive'), ('[M+K]+', 'positive'),
+    ('[M+NH4]+', 'positive'), ('[M+2H]2+', 'positive'), ('[M]+', 'positive'),
+    ('[M-H]-', 'negative'), ('[M+Cl]-', 'negative'), ('[M-2H]2-', 'negative'),
+    ('  [M+H]+  ', 'positive'),
+])
+def test_polarity_comes_off_the_charge_token_for_every_adduct_we_index(adduct, expected):
+    assert es.ionization_mode_from_adduct(adduct) == expected
+
+
+@pytest.mark.parametrize('adduct', ['[M+H]', 'M+H', 'M-H', '', '   ', None, float('nan'),
+                                    'unknown', '[M+H]+-'])
+def test_an_adduct_without_a_lone_trailing_sign_resolves_to_none_rather_than_a_guess(adduct):
+    assert es.ionization_mode_from_adduct(adduct) is None
+
+
+def test_an_internal_plus_is_an_addition_and_never_read_as_a_charge():
+    # 'M+H' holds a '+', but not as a charge token; defaulting it to positive is the bug this
+    # guards. layer_a compares modes by exact equality, so a wrong mode is a silent mismatch.
+    assert es.ionization_mode_from_adduct('M+H') is None
+    assert es.ionization_mode_from_adduct('[M+H]') is None
+
+
+def test_add_ionization_mode_fills_the_column_and_counts_what_it_could_not_resolve():
+    frame = pd.DataFrame({'adduct': ['[M+H]+', '[M+Na]+', '[M-H]-', '[M+H]', 'junk']})
+    out, report = es.add_ionization_mode(frame, 'adduct')
+    assert list(out['ionization_mode']) == ['positive', 'positive', 'negative', None, None]
+    assert report['resolved'] == 3 and report['unresolved'] == 2
+    assert report['by_mode'] == {'positive': 2, 'negative': 1, 'unresolved': 2}
+    assert report['derived_from'] == 'adduct' and report['column'] == 'ionization_mode'
+    assert report['distinct_unresolved_adducts'] == 2
+    assert report['unresolved_adducts'] == ['[M+H]', 'junk']
+
+
+def test_add_ionization_mode_leaves_the_caller_s_frame_alone():
+    frame = pd.DataFrame({'adduct': ['[M+H]+']})
+    out, _ = es.add_ionization_mode(frame, 'adduct')
+    assert 'ionization_mode' not in frame.columns
+    assert out is not frame
+
+
+def test_the_derived_column_name_is_the_caller_s_to_choose():
+    frame = pd.DataFrame({'adduct': ['[M-H]-']})
+    out, report = es.add_ionization_mode(frame, 'adduct', column='polarity')
+    assert list(out['polarity']) == ['negative'] and report['column'] == 'polarity'
+
+
+def test_the_derived_values_are_exactly_the_strings_layer_a_matches_on():
+    # layer_a does `self.mode[sel] == mode`, so these strings have to be the train convention
+    # ('positive'/'negative', lowercase) or every ingested row drops out of every match.
+    frame = pd.DataFrame({'adduct': ['[M+H]+', '[M-H]-']})
+    out, _ = es.add_ionization_mode(frame, 'adduct')
+    assert set(out['ionization_mode']) == {'positive', 'negative'}
+
+
+def test_a_derived_mode_survives_harmonise_into_the_train_schema():
+    frame = pd.DataFrame({'adduct': ['[M+H]+', '[M-H]-'], 'smiles': ['CCO', 'CCO'],
+                          'mzs': [[10.0, 20.0], [10.0]], 'ints': [[1.0, 0.5], [1.0]]})
+    frame, _ = es.add_ionization_mode(frame, 'adduct')
+    out = es.harmonise(frame, {'ms2_mzs': 'mzs', 'ms2_normalized_intensities': 'ints',
+                               'normalized_smiles': 'smiles', 'adduct': 'adduct',
+                               'ionization_mode': 'ionization_mode'}, 'massspecgym')
+    assert list(out['ionization_mode']) == ['positive', 'negative']
+    assert set(out['ingest_lib']) == {'massspecgym'}
+
+
+# ---- peak lists arrive as delimited strings in a TSV -------------------------------------------
+
+def test_a_comma_separated_string_is_parsed_as_numbers_not_characters():
+    assert es.parse_peak_list('91.0542,125.0233,154.0499') == [91.0542, 125.0233, 154.0499]
+
+
+@pytest.mark.parametrize('shipped', ['10.0,20.0', '10.0, 20.0', '10.0;20.0', '10.0 20.0',
+                                     '[10.0,20.0]', ' 10.0,20.0 '])
+def test_the_delimiters_a_library_might_use_all_parse_the_same(shipped):
+    assert es.parse_peak_list(shipped) == [10.0, 20.0]
+
+
+@pytest.mark.parametrize('empty', [None, '', '   ', '[]', float('nan')])
+def test_nothing_shipped_parses_to_no_peaks(empty):
+    assert es.parse_peak_list(empty) == []
+
+
+def test_a_sequence_is_passed_through_untouched():
+    assert es.parse_peak_list([10.0, 20.0]) == [10.0, 20.0]
+    assert es.parse_peak_list(np.array([10.0, 20.0])) == [10.0, 20.0]
+
+
+def test_a_single_number_becomes_a_one_peak_spectrum():
+    assert es.parse_peak_list(10.0) == [10.0]
+
+
+def test_an_unreadable_token_is_skipped_rather_than_failing_the_whole_ingest():
+    assert es.parse_peak_list('10.0,junk,20.0') == [10.0, 20.0]
+
+
+def test_a_string_spectrum_normalises_exactly_as_the_list_form_does():
+    # The bug this guards: list('10.0,20.0') yields characters, so the spectrum read as nonsense
+    # instead of raising, and 231k rows would have trained on it.
+    assert es.normalise_peaks('10.0,20.0', '0.5,1.0') == es.normalise_peaks([10.0, 20.0], [0.5, 1.0])
+    assert es.normalise_peaks('20.0,10.0', '1.0,0.5') == ([10.0, 20.0], [0.5, 1.0])
+
+
+def test_harmonise_reads_the_string_peak_columns_a_tsv_actually_ships():
+    frame = pd.DataFrame({'adduct': ['[M+H]+'], 'smiles': ['CCO'],
+                          'mzs': ['91.0542,125.0233'], 'ints': ['0.25,1.0']})
+    out = es.harmonise(frame, {'ms2_mzs': 'mzs', 'ms2_normalized_intensities': 'ints',
+                               'normalized_smiles': 'smiles', 'adduct': 'adduct'}, 'massspecgym')
+    assert len(out) == 1
+    assert out.ms2_mzs.iloc[0] == [91.0542, 125.0233]
+    assert out.ms2_normalized_intensities.iloc[0] == [0.25, 1.0]
+    assert out.num_peaks.iloc[0] == 2
