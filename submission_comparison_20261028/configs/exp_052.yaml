@@ -26,6 +26,8 @@
   "fragment_read_workers": 32,
   "fragment_read_batch": 1024,
   "fragment_keep_mtime": false,
+  "fragment_staging_dir": "/content/exp_052_fragment_bank",
+  "fragment_probe": 200,
   "fragment_minimum": 81048,
   "listing_attempts": 24,
   "listing_confirmations": 2,

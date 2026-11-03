@@ -54,12 +54,61 @@ def read_fragments(fragments, workers, batch, keep_mtime=False):
             yield from zip(window, pool.map(lambda path: read_fragment(path, keep_mtime), window))
 
 
-def pack_fragments(fragments, cfg, progress):
-    """The saved bank as a ZIP on local VM disk; the caller copies it to Drive once.
+def probe_read_rate(pending, cfg):
+    """Files per second measured on files this run has NOT read yet, or None if there are none.
 
-    Staging locally keeps the archive's many small writes off the same mount the reads are
-    saturating. Entries keep their original names, order, bytes and modification times, and
-    nothing is compressed, digested or renamed (rules.md §0.9).
+    Samples the END of the pending list, because staging walks it in order, so the tail is the
+    part the mount has not already served and cached. A rate measured on the head of the list is a
+    cache rate: an earlier benchmark of mine did exactly that and over-reported by two orders of
+    magnitude. The result is printed as an estimate and nothing branches on it.
+    """
+    sample = pending[-int(cfg['fragment_probe']):]
+    if not sample:
+        return None
+    start = time.perf_counter()
+    with ThreadPoolExecutor(max_workers=int(cfg['fragment_read_workers'])) as pool:
+        list(pool.map(lambda path: len(path.read_bytes()), sample))
+    seconds = time.perf_counter() - start
+    return len(sample) / seconds if seconds > 0 else None
+
+
+def stage_fragments(fragments, cfg, progress):
+    """Copy the bank to local VM disk, skipping whatever is already there, and return local paths.
+
+    Resumable by design. The mount serves these files at a few per second however many readers
+    ask, so a disconnect two thirds of the way through must not mean starting over: existence
+    checks on local disk are instant, so re-running this simply continues. The whole bank is about
+    115 MB, so local disk is never the constraint.
+    """
+    staging = Path(cfg['fragment_staging_dir'])
+    staging.mkdir(parents=True, exist_ok=True)
+    pending = [path for path in fragments if not (staging / path.name).exists()]
+    print(f'  {len(fragments) - len(pending)} of {len(fragments)} already on local disk; '
+          f'{len(pending)} still to fetch from Drive', flush=True)
+    if pending:
+        rate = probe_read_rate(pending, cfg)
+        if rate:
+            print(f'  measured {rate:.1f} files/s on untouched files, so roughly '
+                  f'{len(pending) / rate / 60:.0f} min for the rest. If this cell is interrupted, '
+                  'run it again and it resumes from what is already staged.', flush=True)
+        stream = read_fragments(pending, int(cfg['fragment_read_workers']),
+                                int(cfg['fragment_read_batch']),
+                                bool(cfg.get('fragment_keep_mtime', False)))
+        for path, (data, _) in progress(stream, total=len(pending),
+                                        desc='Stage fragment bank to local disk'):
+            target = staging / path.name
+            temporary = target.with_name(path.name + '.partial')
+            temporary.write_bytes(data)
+            os.replace(temporary, target)
+    return [staging / path.name for path in fragments]
+
+
+def pack_fragments(fragments, cfg, progress):
+    """The staged bank as a ZIP on local VM disk; the caller copies it to Drive once.
+
+    Reads are local by the time this runs, and the single large copy to Drive at the end replaces
+    81,048 small writes over the mount. Entries keep their names, order, bytes and `ZIP_STORED`,
+    and nothing is compressed, digested or renamed (rules.md §0.9).
     """
     for path in fragments:
         if len(path.stem) != 14 or not path.stem.isalpha():
@@ -265,7 +314,8 @@ def package(ctx, progress):
     if least is not None and len(fragments) < int(least):
         raise FileNotFoundError(f'Only {len(fragments)} of at least {least} saved vocabularies '
                                 'were found; refusing to package a short bank')
-    staged = pack_fragments(fragments, ctx['cfg'], progress)
+    local = stage_fragments(fragments, ctx['cfg'], progress)
+    staged = pack_fragments(local, ctx['cfg'], progress)
     copy_atomic(staged, out / 'saved_fragments.zip')
     os.remove(staged)
     ctx['pool_rows'] = len(pool)

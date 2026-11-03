@@ -1,6 +1,31 @@
 # CASMI 2026 — PROJECT STATE
 
 ## exp_052 export: the fragment ZIP was a 17-hour serial read of Drive — 2026-11-03
+- **The benchmark I sent was confounded and its numbers are void.** It sampled `NAMES[0:800]`,
+  the start of the sorted list, and every earlier packaging attempt had walked that same order and
+  already pulled the first 1,020 files through the mount **in the same kernel** (`ipykernel_6468`
+  appears in both the EIO traceback and the benchmark run), so the files were served from the
+  mount's local cache. It reported 2,215 files/s at 1.4 KB average — 3 MB/s, a cache rate, against
+  a live cold rate of 6.77 files/s. Two orders of magnitude wrong. **A benchmark must sample data
+  the run has not already touched, not merely data the other trials have not touched.**
+- **Running it also cost a cell.** The hand-off was three paste-in cells, and the benchmark was
+  pasted over cell 04, so `package` never ran and cell 05 then failed on a missing
+  `saved_fragments.zip`. A fix that needs the user to juggle cells is a fix that will be
+  mis-applied; it belongs in the notebook.
+- **Packaging is now resumable, which is the real answer to a slow mount.** `stage_fragments`
+  copies the bank to local VM disk, skipping anything already there, and `pack_fragments` zips
+  from those local copies — so an interruption at any point costs nothing but the files not yet
+  fetched, and re-running cell 04 continues. The whole bank is about **115 MB** (1.4 KB average
+  over 81,048 files), so local disk is never the constraint; the per-request latency of the mount
+  is the only cost. `probe_read_rate` times 200 files from the **tail** of the pending list and
+  prints the projection, and nothing branches on it.
+- **Useful number for any future decision:** at 1.4 KB per file the bank is tiny, so the cost is
+  entirely per-request. If the mount's cold rate makes even a resumable copy unattractive, the two
+  remaining options are the Drive API over HTTP (Colab has internet; subject to Drive's own
+  per-user request quotas, which are not known here) or shipping a parity-only subset and letting
+  exp_053's `DeploymentBank` enumerate the rest, which the package README already treats as a
+  logged difference but which would widen that caveat from uncached candidates to all of them.
+
 - **The x30.9 projection did not hold, and that is the lesson.** With the listing working and 32
   concurrent readers the live run measured **6.77 files/s**, a 5.2x gain over the 1.29 files/s
   serial baseline, not the 30.9x a latency simulation had predicted. The simulation modelled
