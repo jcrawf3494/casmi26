@@ -36,14 +36,55 @@
   fusion and validation cells ran on synthetic molecules, and with `fusion_rule='gate'` and no
   overlay the candidate file **equals the control on every molecule**. That proves the key-based
   path reproduces the champion's SMILES path, so any board difference is the ordering rule.
-- **Tests: 545 passed, 1 failed, 2 skipped** with rdkit and torch installed in this container.
-  The failure is pre-existing on main: `test_experiment_design_repairs` compares an older
-  whole-package notebook's stamp against the current package.
+- **Tests: 638 passed, 0 failed, 2 skipped** with rdkit and torch installed in this container.
+  Adding `rank_fusion.py` changes the whole-package stamp, so the 14 whole-package queue notebooks
+  main keeps current (exp_017–023, exp_042–048) were re-stamped to carry it. No `_vN` bump, since
+  their own cells are unchanged (§1.3b.5). Without that re-stamp,
+  `test_experiment_design_repairs` fails on exp_017 v3, exp_020 v2 and exp_021 v3.
 - **Next step is J's:** run exp_057 on Colab (Better, T4 High-RAM). If `exp058_settings.json`
   says `submit: true`, paste it into exp_058 CONFIG, do a dry run on Kaggle, then fill the versions,
   reviewed CV and predicted LB and submit. If it says false, exp_058 is not submitted and the gate
   stays. Expectation, stated so it can be checked: exp_030 found the gate itself worth only
   +0.0013, so a pass here is plausible but small, a few thousandths, and not a route to 0.48.
+## exp_055 RAN to the gate and stopped at the schema — two real schema bugs, both fixed — 2026-11-03
+- **The gate works.** `PASS-BY-DOCUMENTATION` on column `None`, four sources
+  `['GNPS', 'MSnLib', 'MassBank', 'MoNA']`, none prohibited, and the registry entry resolved, so
+  the two blockers that stopped the previous two attempts are closed. v1.5 downloaded at 261.2 MB
+  and loaded **231,104 rows**. Run folder `ckpts/exp_055/v1/20261103-1924`.
+- **Blocker 1 — no polarity column.** v1.5 ships `adduct` but no `ionmode`, so `column_map` pointed
+  at a column that does not exist and the cell-06 guard fired. Fixed by **reading** polarity off
+  the adduct rather than inferring it: in the `[M+H]+` notation the trailing sign *is* the ion's
+  charge sign, so a library with an adduct column has not omitted polarity, only spelled it
+  elsewhere. `ionization_mode_from_adduct` consults **only the charge token after the closing
+  bracket**, so `[M+H]` and a bare `M+H` resolve to None rather than defaulting to positive, and
+  `add_ionization_mode` returns a report of what it could not resolve, archived as
+  `ionization_mode.json`. This matters because `layer_a` selects library rows with
+  `mode == query_mode`, **exact string equality**: a defaulted mode silently files a row under the
+  wrong polarity, and a None silently removes it from every match. The derived strings are
+  lowercase `positive`/`negative`, the train convention.
+- **This reverses the "ask J first" note below, and the reason is that the note was wrong.** It
+  treated the adduct sign as a proxy for polarity. It is not a proxy; it is the same fact in
+  another column. The earlier claim that "every adduct is `[M+H]+` or `[M+Na]+`" was from the v1
+  probe and is **not** assumed here — the derivation reports the real distribution over all
+  231,104 rows, which is strictly better than a positive-mode-only assumption.
+- **Blocker 2 — found by reading ahead, not by a second failed run.** A TSV cannot hold an array,
+  so MassSpecGym ships peaks as `91.0542,125.0233,...` strings. `normalise_peaks` called `list()`
+  on them, which yields **single characters**, so `np.asarray(..., dtype=float)` would have raised
+  on every row. `parse_peak_list` now parses the delimited-string form (`,`, `;`, whitespace,
+  optional brackets) and passes sequences through untouched. Unreadable tokens are skipped rather
+  than aborting a 231k-row ingest; a row left with no peaks drops, and cell 06 already prints that
+  count.
+- **42 new tests** in `test_external_spectra.py` (91 in the file, 286 in the suite, no
+  regressions; the 12 failures / 25 collection errors are this container lacking rdkit and torch).
+  One test asserts the derived strings are exactly what `layer_a` matches on, one asserts an
+  internal `+` is never read as a charge, and one runs the whole v1.5 row shape through
+  `add_ionization_mode` + `harmonise`.
+- **Cell 06 dry-run against the real v1.5 schema and value shapes** resolves both polarities,
+  parses both string peak lists, leaves no column entirely empty, and the column-map guard passes.
+- **Expectation unchanged and still worth holding:** all four sources are already ingest libraries
+  in `train.parquet`, so high overlap and a low added-structures count are the prior, and the
+  pre-registered 5,000 bar may well fail.
+
 ## exp_052 COMPLETED: the comparison package is built and its parity passed — 2026-11-03
 - **Export score parity PASSED**, max absolute difference **1.9e-06** over 2 calibration
   candidates and 16 spectra against exp_050 v2's cached raw scores. The check requires those
@@ -109,9 +150,12 @@
   **already ingest libraries in `train.parquet`** (`gnps`, `massbank`, `mona`, `pluskal_ms2`), so
   high overlap and a low added-structures count are the prior. The 5,000 bar may well fail, which
   is what a pre-registered bar is for.
-- **Known gap, not fixed:** the file has no `ionmode` column, so `ionization_mode` ingests as
-  None. Every adduct in it is `[M+H]+` or `[M+Na]+`, so positive mode is derivable, but deriving
-  a field rather than reading it is a change worth asking for first.
+- **Known gap, SINCE FIXED — see the 2026-11-03 exp_055 section above.** This bullet read: the
+  file has no `ionmode` column so `ionization_mode` ingests as None, and "deriving a field rather
+  than reading it is a change worth asking for first". Both halves were wrong. Ingesting None is
+  not inert — `layer_a` compares modes by exact equality, so None removes every ingested row from
+  every match — and the adduct's trailing sign is not a derivation of polarity but a spelling of
+  it. Polarity is now read off the adduct, with unresolvable labels left None and reported.
 
 ## exp_054 RAN: the bar is 3.7x harsher on the CV mix than on NP chemistry — 2026-11-03
 - **Measured, not argued.** Colab GPU, 2.6 min, tier Better, run folder

@@ -32,6 +32,7 @@ measures data, and only a training run measures a scorer.
 """
 from __future__ import annotations
 
+import re
 import numpy as np
 import pandas as pd
 
@@ -179,14 +180,40 @@ def assert_permitted(report, certification=None):
 
 # ---- 2. schema -------------------------------------------------------------------------------
 
+def parse_peak_list(value):
+    """A peak list as numbers, from whatever the library ships it as.
+
+    A TSV cannot hold an array, so a library distributed as one ships its peaks as a delimited
+    string -- MassSpecGym writes `91.0542,125.0233,...`. Passing that straight on would make
+    `list()` yield single characters and read a spectrum as nonsense, so the string form is parsed
+    here rather than guessed at by every caller. A token that is not a number is skipped; a row
+    left with no peaks is dropped by the caller, which already reports that count.
+    """
+    if value is None:
+        return []
+    if isinstance(value, str):
+        out = []
+        for token in re.split(r'[,;\s]+', value.strip().strip('[]')):
+            if not token:
+                continue
+            try:
+                out.append(float(token))
+            except ValueError:
+                continue
+        return out
+    if np.isscalar(value):
+        return [] if pd.isna(value) else [float(value)]
+    return list(value)
+
+
 def normalise_peaks(mzs, intensities):
     """Peaks sorted by m/z with intensities base-peak normalised to 1.0 (docs/DATA.md contract).
 
     Returns empty lists when the spectrum has no positive intensity, which the caller drops: a
     spectrum with nothing above zero carries no signal and would train on noise.
     """
-    mzs = np.asarray(list(mzs), dtype=float)
-    intensities = np.asarray(list(intensities), dtype=float)
+    mzs = np.asarray(parse_peak_list(mzs), dtype=float)
+    intensities = np.asarray(parse_peak_list(intensities), dtype=float)
     if len(mzs) == 0 or len(mzs) != len(intensities):
         return [], []
     keep = np.isfinite(mzs) & np.isfinite(intensities) & (intensities > 0)
@@ -196,6 +223,56 @@ def normalise_peaks(mzs, intensities):
     order = np.argsort(mzs, kind='stable')
     mzs, intensities = mzs[order], intensities[order] / intensities.max()
     return mzs.tolist(), intensities.tolist()
+
+
+POLARITY = {'+': 'positive', '-': 'negative'}
+
+
+def ionization_mode_from_adduct(adduct):
+    """`'positive'`/`'negative'` read off the adduct's own charge sign, or None when it has none.
+
+    This READS polarity, it does not infer it. In the `[M+H]+` notation the trailing sign *is* the
+    charge sign of the ion, so a library that ships an adduct column but no polarity column has
+    not omitted polarity -- it has spelled it in another column. Only the charge token after the
+    closing bracket is consulted, so a label that carries no trailing sign (`[M+H]`, or a bare
+    `M+H` whose internal `+` is an addition and not a charge) returns None rather than a guess.
+
+    None matters downstream: `layer_a` selects library rows with `mode == query_mode`, exact string
+    equality, so a wrong polarity silently removes a row from every match and a *defaulted* one
+    silently adds it to the wrong half. A gap we can see beats either.
+    """
+    text = str(adduct if adduct is not None else '').strip()
+    if not text:
+        return None
+    suffix = text.rsplit(']', 1)[1] if ']' in text else text[-1:]
+    signs = {c for c in suffix if c in POLARITY}
+    return POLARITY[signs.pop()] if len(signs) == 1 else None
+
+
+def add_ionization_mode(frame, adduct_column, column='ionization_mode'):
+    """`frame` with `column` filled from `adduct_column`, plus a report of what did not resolve.
+
+    Returned as `(frame, report)` so the caller can print and archive the resolution before it
+    trains on the result. `report['unresolved']` is the number the caller has to look at: it is
+    the count of rows whose polarity is still unknown, not a count of rows that failed.
+    """
+    # Built as object dtype on purpose: `.map` would coerce a returned None to NaN, and the
+    # caller checks for None when it decides whether a polarity is missing.
+    derived = pd.Series([ionization_mode_from_adduct(a) for a in frame[adduct_column]],
+                        index=frame.index, dtype=object)
+    out = frame.copy()
+    out[column] = derived
+    by_mode = {}
+    for value, count in derived.value_counts(dropna=False).items():
+        label = 'unresolved' if value is None or pd.isna(value) else str(value)
+        by_mode[label] = by_mode.get(label, 0) + int(count)
+    unresolved = sorted({str(a) for a, m in zip(frame[adduct_column], derived) if m is None})
+    return out, dict(derived_from=adduct_column, column=column,
+                     resolved=int(derived.notna().sum()),
+                     unresolved=int(derived.isna().sum()),
+                     by_mode=by_mode,
+                     distinct_unresolved_adducts=len(unresolved),
+                     unresolved_adducts=unresolved[:20])
 
 
 def harmonise(frame, mapping, library_name):
