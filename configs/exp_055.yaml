@@ -1,0 +1,60 @@
+{
+  "exp_id": "exp_055",
+  "slug": "massspecgym-ingest",
+  "revision": "v1",
+  "runs_on": "colab",
+  "seed": 42,
+  "tier": "Better",
+  "external_data": true,
+  "external_assets": [
+    "massspecgym"
+  ],
+  "dependency_pins": [
+    "rdkit==2026.03.3",
+    "pyarrow==21.0.0",
+    "tqdm==4.67.1",
+    "huggingface_hub==0.35.3"
+  ],
+  "hf_repo": "roman-bushuiev/MassSpecGym",
+  "hf_files": [
+    "data/MassSpecGym1.5.tsv"
+  ],
+  "library_name": "massspecgym",
+  "provenance_columns": [
+    "source",
+    "library",
+    "origin",
+    "dataset",
+    "collection",
+    "ingest_lib"
+  ],
+  "provenance_certification": {
+    "sources": [
+      "MoNA",
+      "MassBank",
+      "GNPS",
+      "MSnLib"
+    ],
+    "publication": "MassSpecGym (Bushuiev et al., NeurIPS 2024), arXiv:2410.23326, https://arxiv.org/html/2410.23326v1 \u2014 data collection section",
+    "read_on": "2026-11-03",
+    "ruling": "742991",
+    "statement": "Spectra were exhaustively collected from the largest publicly available spectral libraries \u2014 MoNA, MassBank and GNPS, downloaded from their official websites on 2024-05-27 \u2014 plus their in-house MSnLib. NIST appears in the paper only in related work, described as for-purchase and \"not available for machine learning due to licensing restrictions\"; mzCloud is described as not downloadable outside its web interface. No vendor library is a source."
+  },
+  "column_map": {
+    "normalized_smiles": "smiles",
+    "molecular_formula": "formula",
+    "ionization_mode": "ionmode",
+    "instrument_type": "instrument_type",
+    "adduct": "adduct",
+    "precursor_mz": "precursor_mz",
+    "ms2_mzs": "mzs",
+    "ms2_normalized_intensities": "intensities",
+    "collision_energy_ev": "collision_energy"
+  },
+  "headline_library": "enveda-np-examples",
+  "heldout_fold": 4,
+  "added_structures_bar": 5000,
+  "smoke_rows": 2000,
+  "tqdm_miniters": 200,
+  "archive_timeout_s": 45
+}

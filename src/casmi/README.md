@@ -9,7 +9,7 @@ modules it imports**, plus whatever those import themselves, because the whole-p
 copy had reached ~740 KB per notebook. That makes this file the place to look for what
 else is available: add the import to a cell, re-stamp, and it travels with the notebook.
 
-43 modules, 10,016 lines.
+44 modules, 10,304 lines.
 
 | module | lines | what it is for |
 |---|---:|---|
@@ -22,7 +22,8 @@ else is available: add the import to a cell, re-stamp, and it travels with the n
 | `dupcheck.py` | 114 | Train/test spectrum-duplication checks (idea_038, exp_009) |
 | `encoder.py` | 228 | Contrastive spectrum-structure encoder (idea_015 / idea_009, run by exp_013) |
 | `experiment_validation.py` | 280 | Shared, frozen validation contract for the repaired own-weights experiments |
-| `external_pool.py` | 308 | External candidate pool (path B, J 2026-10-18) and the external-data switch both paths obey |
+| `external_pool.py` | 310 | External candidate pool (path B, J 2026-10-18) and the external-data switch both paths obey |
+| `external_spectra.py` | 286 | exp_055: ingest an external MS/MS library as TRAINING data, not as a candidate pool |
 | `formula_model.py` | 153 | Own bounded molecular-formula enumeration and spectrum-conditional scoring, no SIRIUS |
 | `formula_window.py` | 208 | exp_047: what a molecular formula is worth as a candidate filter (idea_114) |
 | `fp_predictor.py` | 352 | exp_046: supervised fingerprint prediction from a peak set (idea_113) |
@@ -64,3 +65,4 @@ Every other notebook in `notebooks/` predates the change and carries the whole p
 | notebook | modules | carries |
 |---|---:|---|
 | `exp_054_np-chemistry-ranking.ipynb` | 15 | `analog`, `experiment_validation`, `external_pool`, `fp_ranker`, `fusion_gate`, `layer_a`, `metric`, `next72`, `np_chemistry`, `ownweights`, `paths`, `pool_cv`, `ranker_prod`, `source_prior`, `submission` |
+| `exp_055_massspecgym-ingest.ipynb` | 13 | `analog`, `coverage_census`, `experiment_validation`, `external_pool`, `external_spectra`, `fp_ranker`, `metric`, `next72`, `ownweights`, `paths`, `ranker_prod`, `source_prior`, `submission` |
