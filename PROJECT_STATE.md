@@ -33,6 +33,52 @@
   highest-value measurement, and exp_056 — the 0.244 champion with forward evidence as the single
   change — still unbuilt and still awaiting J's go.
 
+## The 0.480 public notebook, mined for ideas; exp_057 and exp_058 built to test them — 2026-11-03
+- **Nothing was run.** One new module (`casmi.rank_fusion`, 25 tests), two new notebooks, ledger
+  rows. No training, no submission, no external asset, no merge.
+- **What the 0.480 notebook is, read as text for ideas only.** It is a fork of the public 0.477
+  lineage J supplied on 10-28: a shared public base pipeline that already scores **0.465** (library
+  search, two engines, a gated PubChem channel, GLACIER/ICEBERG), plus knobs worth ≤ 0.012 in total
+  on a public split of ~125–130 molecules, where one rank-2→1 move is ~0.004. **Our 0.244 → 0.48 gap
+  is the base (reach and scorer strength), not their constants.** None of their weights, candidate
+  lists, constants or code is used; their datasets are competitor artifacts under §0.7.
+- **What transfers, and where it went.** (1) Rank 1 chosen conservatively and ranks 2–25 re-sorted
+  harder by reciprocal-rank fusion (idea_117) → **exp_057** RRF arm. (2) Same-formula swaps gated
+  by spectral evidence, measured on a frozen slate (idea_118) → **exp_057** swap overlay, built on
+  our own `parallel_avenues.fragment_masses`. (3) Ensemble a new scorer, never swap it in: their
+  self-trained scorer ensembled gave 0.480, alone 0.460, and a net 26.5% better offline lost on all
+  seven board swaps → **idea_124**, aimed at exp_053 / exp_056, not built here. (4) In-list
+  InChIKey14 dedup and the 25-slot fill are **already ours** (`ranker_prod.fuse`, exp_028's
+  padding). (5) Their documentation prior is idea_047, unchanged.
+- **exp_057 (Colab, ~35–60 min T4, Better).** exp_030's two-scenario design and fold-4 split
+  exactly, with the champion's ranker (λ +1.0, depth 25) and Layer A top 50, so both new rules are
+  ordering-only on the champion's candidates. 216 RRF settings and 9 swap settings are chosen on
+  the calibration half. The report half carries three pre-registered paired gains at exp_030's
+  0.005 bar: **A** RRF vs the gate, **B** gate + swaps vs the gate, **C** RRF + swaps vs RRF.
+  The λ 0 gate must reproduce exp_030's baseline (0.8949 / 0.1018 ± 0.01); a miss is printed, not
+  gated. The gain over reachable rows is printed beside each verdict (exp_054's reading). Output
+  `exp058_settings.json`, with `submit` false unless something cleared.
+- **exp_058 (Kaggle, offline, ~30–60 min CPU).** exp_028 v4 with exp_057's settings as the single
+  change. The control file is the champion's own code path, unchanged. A molecule whose new order
+  fails keeps its control list, and if the candidate file fails validation `submission.csv` is the
+  control; both fallbacks are printed and recorded. Inputs are recorded by path, size and mtime;
+  exp_028 v4's content digests are dropped (§0.9). `write_submission` refuses unless exp_057's
+  `submit` is true and the versions, reviewed CV and predicted LB are filled.
+- **Checks done here, without Colab or Kaggle.** Both notebooks pass the precheck with 0 errors and
+  are stamped `--minimal`. exp_057's cells 10–14 ran end to end on synthetic rows. exp_058's
+  fusion and validation cells ran on synthetic molecules, and with `fusion_rule='gate'` and no
+  overlay the candidate file **equals the control on every molecule**. That proves the key-based
+  path reproduces the champion's SMILES path, so any board difference is the ordering rule.
+- **Tests: 638 passed, 0 failed, 2 skipped** with rdkit and torch installed in this container.
+  Adding `rank_fusion.py` changes the whole-package stamp, so the 14 whole-package queue notebooks
+  main keeps current (exp_017–023, exp_042–048) were re-stamped to carry it. No `_vN` bump, since
+  their own cells are unchanged (§1.3b.5). Without that re-stamp,
+  `test_experiment_design_repairs` fails on exp_017 v3, exp_020 v2 and exp_021 v3.
+- **Next step is J's:** run exp_057 on Colab (Better, T4 High-RAM). If `exp058_settings.json`
+  says `submit: true`, paste it into exp_058 CONFIG, do a dry run on Kaggle, then fill the versions,
+  reviewed CV and predicted LB and submit. If it says false, exp_058 is not submitted and the gate
+  stays. Expectation, stated so it can be checked: exp_030 found the gate itself worth only
+  +0.0013, so a pass here is plausible but small, a few thousandths, and not a route to 0.48.
 ## exp_055 RAN to the gate and stopped at the schema — two real schema bugs, both fixed — 2026-11-03
 - **The gate works.** `PASS-BY-DOCUMENTATION` on column `None`, four sources
   `['GNPS', 'MSnLib', 'MassBank', 'MoNA']`, none prohibited, and the registry entry resolved, so
