@@ -23,7 +23,7 @@ EXPORT = dict(**COMMON, exp_id='exp_052', revision='v1-comparison-export', runs_
     parent_relative='exp_046/v1/3ba983f5e4cfe47c2996', source_relative='exp_050/v1/af4c7e22cf2a87c59957',
     replay_relative='exp_050/v2-evidence-replay/20261027-2213', expected_source_version='8f6128791aec',
     final_seeds=[42, 1337], dataset_slug='casmi26-forward-comparison-v1', parity_candidates=2,
-    parity_atol=.002, parity_rtol=.0002, fragment_read_workers=32, fragment_read_batch=1024,
+    parity_atol=.002, parity_rtol=.0002, fragment_read_workers=32, fragment_read_batch=1024, fragment_keep_mtime=False,
     fragment_minimum=81048, listing_attempts=24, listing_confirmations=2, listing_retry_seconds=5,
     dependency_pins=['rdkit==2026.03.3', 'pyarrow==21.0.0', 'tqdm==4.67.1'])
 INFER = dict(**COMMON, exp_id='exp_053', revision='v1-forward-comparison', runs_on='kaggle',

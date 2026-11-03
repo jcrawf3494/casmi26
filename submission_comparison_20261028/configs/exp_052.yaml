@@ -25,6 +25,7 @@
   "parity_rtol": 0.0002,
   "fragment_read_workers": 32,
   "fragment_read_batch": 1024,
+  "fragment_keep_mtime": false,
   "fragment_minimum": 81048,
   "listing_attempts": 24,
   "listing_confirmations": 2,

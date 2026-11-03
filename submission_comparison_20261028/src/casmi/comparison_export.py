@@ -21,13 +21,25 @@ def copy_atomic(source, target):
     os.replace(temporary, target)
 
 
-def read_fragment(path):
-    """One saved vocabulary's bytes and modification time, read in a worker thread."""
-    modified = time.localtime(path.stat().st_mtime)[:6]
-    return path.read_bytes(), modified
+# The ZIP epoch. Used as every entry's timestamp unless `fragment_keep_mtime` is set; see below.
+FIXED_TIME = (1980, 1, 1, 0, 0, 0)
 
 
-def read_fragments(fragments, workers, batch):
+def read_fragment(path, keep_mtime=False):
+    """One saved vocabulary's bytes, and the timestamp to record for its ZIP entry.
+
+    Reading the modification time costs a SECOND round trip to the mount for every file, and on
+    the measured Drive mount round trips are the entire cost of this step. Nothing reads these
+    timestamps: `DeploymentBank` looks entries up by name and uses only `mass`, `features`, `raw`
+    and `censored` from inside each `.npz`. So the default records the ZIP epoch and makes one
+    request per file; `fragment_keep_mtime` restores the original times at twice the requests.
+    """
+    if keep_mtime:
+        return path.read_bytes(), time.localtime(path.stat().st_mtime)[:6]
+    return path.read_bytes(), FIXED_TIME
+
+
+def read_fragments(fragments, workers, batch, keep_mtime=False):
     """`(path, (bytes, mtime))` in the given order, with `workers` reads outstanding at once.
 
     Serial reads of the 81k-file bank over the Drive mount ran at about 1.3 files/s, which is
@@ -39,7 +51,7 @@ def read_fragments(fragments, workers, batch):
     with ThreadPoolExecutor(max_workers=workers) as pool:
         for start in range(0, len(fragments), batch):
             window = fragments[start:start + batch]
-            yield from zip(window, pool.map(read_fragment, window))
+            yield from zip(window, pool.map(lambda path: read_fragment(path, keep_mtime), window))
 
 
 def pack_fragments(fragments, cfg, progress):
@@ -53,7 +65,9 @@ def pack_fragments(fragments, cfg, progress):
         if len(path.stem) != 14 or not path.stem.isalpha():
             raise ValueError('Unexpected fragment filename: ' + path.name)
     staged = Path(tempfile.mkdtemp(prefix='exp_052_fragments_')) / 'saved_fragments.zip'
-    stream = read_fragments(fragments, cfg['fragment_read_workers'], cfg['fragment_read_batch'])
+    stream = read_fragments(fragments, int(cfg['fragment_read_workers']),
+                            int(cfg['fragment_read_batch']),
+                            bool(cfg.get('fragment_keep_mtime', False)))
     with zipfile.ZipFile(staged, 'w', compression=zipfile.ZIP_STORED, allowZip64=True) as archive:
         for path, (data, modified) in progress(stream, total=len(fragments),
                                                desc='Package original saved fragment vocabulary'):

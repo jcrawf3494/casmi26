@@ -1,6 +1,27 @@
 # CASMI 2026 — PROJECT STATE
 
 ## exp_052 export: the fragment ZIP was a 17-hour serial read of Drive — 2026-11-03
+- **The x30.9 projection did not hold, and that is the lesson.** With the listing working and 32
+  concurrent readers the live run measured **6.77 files/s**, a 5.2x gain over the 1.29 files/s
+  serial baseline, not the 30.9x a latency simulation had predicted. The simulation modelled
+  independent per-request latency; the real mount appears to cap concurrency around five to ten
+  operations, so adding workers past that buys nothing. Projected ETA 3h19 — better than 17 hours
+  and still not acceptable. **Do not quote a simulated speedup as a projection again; measure on
+  the mount.**
+- **One avoidable cost found: two round trips per file.** `read_fragment` stat'ed each file for its
+  modification time and then read it, so the step made 162,096 requests for 81,048 files. Nothing
+  consumes those timestamps — `DeploymentBank` looks entries up by name and reads only `mass`,
+  `features`, `raw` and `censored` — so `fragment_keep_mtime` now defaults to False and entries
+  carry the ZIP epoch. The test asserts the names, order, bytes and `ZIP_STORED` still match a
+  serial pass in both modes, and the timestamps only under `fragment_keep_mtime=True`.
+- **Handed J a benchmark instead of another guess:**
+  `/mnt/project-files/exp_052_rescue/cell_bench_drive_reads.py` times 32/64/128/256 readers with
+  and without the stat on 160 fresh files per trial, and
+  `cell_04c_package_with_measured_settings.py` packages with the winning pair. If the best rate is
+  still under ~40 files/s then reading 81k files through the FUSE mount is the wrong approach at
+  any worker count, and the open alternatives are the Drive API over HTTP (exp_052 runs on Colab
+  with internet, so this is allowed) or shipping a subset and letting exp_053 enumerate the rest.
+
 - **Third failure: the mount will not enumerate that folder at all.** `os.listdir` on the
   81,048-entry bank raised `OSError [Errno 5] Input/output error`, not a short listing. Retrying a
   listing cannot fix that, so the earlier settled-listing work was necessary but not sufficient,
