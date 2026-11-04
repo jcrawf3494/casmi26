@@ -168,9 +168,11 @@
       cell, a loader for the wrong platform, an import `CASMI_MODULES` does not list, a listed
       module missing from `src/casmi/`, and on Kaggle a missing `casmi26-code` or a header
       `Attach on Kaggle:` line that differs from `CASMI_ATTACH` are ERRORs.
-   8. **Old notebooks keep their embedded cell 00** (J, 2026-11-04: only new notebooks use the
+   8. **Old notebooks keep their embedded cell 00 and are FROZEN** (J, 2026-11-04: only new notebooks use the
       loader). `casmi.stamp` stays only so those still pass the precheck; nothing new is stamped,
-      and a code change no longer re-stamps anything. Do not convert old notebooks.
+      and a code change no longer re-stamps anything. Do not convert old notebooks. Frozen means
+      they run the code they carry: the precheck judges cell 00 only against itself (a hand edit,
+      or an import cell 00 does not carry), never against today's `src/casmi/`.
    9. No hashing (§0.9): the version is Kaggle's own version integer; commit and build time are
       recorded as references.
 3c. **Kaggle API authentication — KGAT access token only, never kaggle.json.** (Added 2026-10-21

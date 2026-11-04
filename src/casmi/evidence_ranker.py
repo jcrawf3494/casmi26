@@ -245,9 +245,34 @@ def stack(slates):
             else pd.DataFrame(columns=['key', *FEATURES, 'group', 'label']))
 
 
-def fit(train, cfg, valid=None):
-    """LightGBM LambdaRank on groups that contain their answer. Returns the fitted booster."""
+def scenario_weights(frame, shares):
+    """Per-row weights so each scenario's answer-bearing groups carry its target share in total.
+
+    Only groups that contain their answer train a LambdaRank model, and in the CV design that is
+    ~95% of in-library groups but ~21% of not-in-library ones, so unweighted training is
+    in-library heavy (exp_059 v1: ~770 vs ~600 groups against a 0.16 : 0.45 target). Every row of
+    a group gets the group's weight; weights average 1 over groups.
+    """
+    if not shares:
+        return None
+    groups = frame.drop_duplicates('group')
+    scen = groups.group.map(scenario_of)
+    counts = scen.value_counts().to_dict()
+    total = float(sum(shares.get(s, 0.0) for s in counts)) or 1.0
+    per_group = {g: shares.get(s, 0.0) / total * len(groups) / counts[s]
+                 for g, s in zip(groups.group, scen)}
+    return frame.group.map(per_group).astype(float).to_numpy()
+
+
+def fit(train, cfg, valid=None, features=FEATURES, shares=None):
+    """LightGBM LambdaRank on groups that contain their answer. Returns the fitted booster.
+
+    `shares` ({scenario: target share}) re-weights groups so the training mix matches the board's
+    class shares (exp_059 v2). Early stopping reads ndcg@25 only: with several `eval_at` values
+    LightGBM sorts them and `first_metric_only` then reads ndcg@1 (exp_059 v1 stopped at 40 trees).
+    """
     import lightgbm as lgb
+    features = list(features)
 
     def dataset(frame):
         frame = frame[frame.groupby('group').label.transform('max') > 0]
@@ -256,7 +281,7 @@ def fit(train, cfg, valid=None):
         return frame, sizes
 
     tr, tr_sizes = dataset(train)
-    params = dict(objective='lambdarank', metric='ndcg', eval_at=[25, 5, 1],   # ndcg@25 drives stopping
+    params = dict(objective='lambdarank', metric='ndcg', eval_at=[25],
                   learning_rate=cfg['lgb_learning_rate'], num_leaves=cfg['lgb_num_leaves'],
                   min_data_in_leaf=cfg['lgb_min_data_in_leaf'],
                   feature_fraction=cfg['lgb_feature_fraction'],
@@ -264,13 +289,14 @@ def fit(train, cfg, valid=None):
                   lambda_l2=cfg['lgb_lambda_l2'], lambdarank_truncation_level=25,
                   seed=cfg['seed'], deterministic=True, force_row_wise=True, num_threads=0,
                   verbose=-1)
-    dtrain = lgb.Dataset(tr[list(FEATURES)].astype(float), label=tr.label, group=tr_sizes,
-                         feature_name=list(FEATURES), free_raw_data=False)
+    dtrain = lgb.Dataset(tr[features].astype(float), label=tr.label, group=tr_sizes,
+                         weight=scenario_weights(tr, shares), feature_name=features,
+                         free_raw_data=False)
     sets, callbacks = [dtrain], [lgb.log_evaluation(cfg.get('lgb_log_every', 100))]
     va, va_sizes = dataset(valid) if valid is not None else (None, None)
     if va is not None and len(va):
-        sets.append(lgb.Dataset(va[list(FEATURES)].astype(float), label=va.label, group=va_sizes,
-                                reference=dtrain))
+        sets.append(lgb.Dataset(va[features].astype(float), label=va.label, group=va_sizes,
+                                weight=scenario_weights(va, shares), reference=dtrain))
         callbacks.append(lgb.early_stopping(cfg['lgb_early_stopping'], first_metric_only=True,
                                             verbose=True))
     return lgb.train(params, dtrain, num_boost_round=cfg['lgb_rounds'], valid_sets=sets,
@@ -288,10 +314,11 @@ def model_order(frame, scores, fallback, n=25):
     return fg.dedupe_keys(keys + list(fallback), n)
 
 
-def predict_orders(booster, stacked, fallbacks, n=25):
+def predict_orders(booster, stacked, fallbacks, n=25, features=None):
     """{group: ordered keys} for every group in `stacked` (and every fallback-only group)."""
     out = {}
-    scores = booster.predict(stacked[list(FEATURES)].astype(float)) if len(stacked) else []
+    features = list(features or booster.feature_name())
+    scores = booster.predict(stacked[features].astype(float)) if len(stacked) else []
     stacked = stacked.assign(_s=scores)
     for gid, frame in stacked.groupby('group', sort=True):
         out[gid] = model_order(frame.reset_index(drop=True), frame._s.to_numpy(),
@@ -324,8 +351,23 @@ def save_model(booster, folder, meta):
     folder.mkdir(parents=True, exist_ok=True)
     booster.save_model(str(folder / 'evidence_ranker.txt'))
     (folder / 'evidence_ranker_meta.json').write_text(json.dumps(
-        dict(meta, features=list(FEATURES)), indent=1, default=str))
+        dict(meta, features=list(booster.feature_name())), indent=1, default=str))
     return folder
+
+
+def load_run(folder):
+    """An exp_059 run folder's slates and groups, with the list columns restored.
+
+    Lets a later notebook (exp_060) add feature columns to the same slates without recomputing
+    Layer A and the ranker windows (~33 min of exp_059's 35).
+    """
+    folder = Path(folder)
+    stacked = pd.read_parquet(folder / 'slates.parquet')
+    groups = pd.read_parquet(folder / 'groups.parquet')
+    for col in ('gate', 'ranker', 'layer_a'):
+        groups[col] = groups[col].map(lambda s: [k for k in str(s).split(';') if k] if s is not None else [])
+    la_scores = json.loads((folder / 'layer_a_scores.json').read_text())
+    return stacked, groups, la_scores
 
 
 def reach(slate_keys, answer):
@@ -335,3 +377,51 @@ def reach(slate_keys, answer):
 def gate_order(layer_a, top, ranker, gate, n=25):
     """The champion's order, through the same function exp_057 scored it with."""
     return rf.gate_order(layer_a, top, ranker, gate, n)
+
+
+# ---- evaluation shared by exp_059 v2 / exp_060 ---------------------------------------------------
+
+BASE_ARMS = ('gate', 'ranker', 'layer_a')
+
+
+def score_groups(groups, stacked, models, n=25):
+    """`groups` plus one ordered-keys column and one `rr_<arm>` column per arm.
+
+    `models` maps an arm name to a booster; each is ordered over `stacked` with the gate as its
+    fallback. The champion's own lists (gate, ranker, Layer A) are scored as they are.
+    """
+    t = groups.reset_index(drop=True).copy()
+    fb = dict(zip(t.group, t.gate))
+    sub = stacked[stacked.group.isin(set(t.group))]
+    for name, booster in models.items():
+        orders = predict_orders(booster, sub, fb, n)
+        t[name] = [orders[g] for g in t.group]
+    for arm in (*models, *BASE_ARMS):
+        t[f'rr_{arm}'] = [fg.reciprocal_rank(o, a, n) for o, a in zip(t[arm], t.canonical_key)]
+    return t
+
+
+def compare(t, new, base, weights, seed=42, draws=2000):
+    """exp_059 cell 12's reading of `new` vs `base`: weighted gain, not-in-library gain, reach, rank 1."""
+    g = rf.weighted_paired_gain(t[f'rr_{new}'], t[f'rr_{base}'], t.scenario, weights, seed, draws)
+    g['given_reach'] = rf.given_reach(t[f'rr_{new}'], t[f'rr_{base}'], t.reach_slate)
+    g['top1_changed'] = rf.changed_top1(list(t[new]), list(t[base]))
+    nl = t[t.scenario == 'not_in_library']
+    g['not_in_library'] = (rf.weighted_paired_gain(nl[f'rr_{new}'], nl[f'rr_{base}'], nl.scenario,
+                                                   {'not_in_library': 1.0}, seed, draws)
+                           if len(nl) else None)
+    return g
+
+
+def table(t, arms, weights):
+    """(by scenario, by scenario x class, weighted) mean reciprocal ranks for printing."""
+    cols = [f'rr_{a}' for a in arms]
+    by = t.groupby('scenario', sort=True)[cols].mean()
+    by_cls = t.groupby(['scenario', 'novelty'], sort=True)[cols].mean()
+    weighted = {a: float(sum(weights[s] * by.loc[s, f'rr_{a}'] for s in by.index)) for a in arms}
+    return by, by_cls, weighted
+
+
+def clears(gain, bar):
+    """Estimate at or above `bar` with the 95% CI above 0."""
+    return bool(gain and gain.get('ci95') and gain['estimate'] >= bar and gain['ci95'][0] > 0)

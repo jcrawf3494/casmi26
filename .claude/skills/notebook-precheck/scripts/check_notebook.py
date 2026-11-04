@@ -422,7 +422,8 @@ def check_casmi_stamp(nb, cells) -> list:
     why = stamp.staleness(nb, stamp.package_files(_REPO_ROOT / "src" / "casmi"))
     if why:
         out.append(("ERROR", 1, 0, f"stale code copy — {why}",
-                    "re-run `python -m casmi.stamp <notebook>` and commit it with the code change"))
+                    "re-run `python -m casmi.stamp <notebook>` (old notebooks are otherwise frozen, "
+                    "rules.md §1.3b.8)"))
     return out
 
 

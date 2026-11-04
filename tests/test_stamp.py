@@ -33,10 +33,14 @@ def test_stamp_inserts_before_first_code_cell_and_is_idempotent(tmp_path):
     assert stamp.stamped_hash(json.loads(p.read_text())) == stamp.code_hash(stamp.package_files())
 
 
-def test_restamp_replaces_a_stale_cell(tmp_path):
+def test_a_hand_edited_cell_00_is_caught_and_a_restamp_repairs_it(tmp_path):
     p = _nb(tmp_path, [_md("# header"), _code("x = 1")])
     stamp.stamp_notebook(p, {"paths.py": "OLD = 1\n"})
-    assert stamp.main(["--check", str(p)]) == 1                 # stale against the real src/casmi/
+    assert stamp.main(["--check", str(p)]) == 0                 # frozen copy: src drift is fine
+    nb = json.loads(p.read_text())
+    nb["cells"][1]["source"] = ["".join(nb["cells"][1]["source"]).replace("OLD = 1", "OLD = 2")]
+    p.write_text(json.dumps(nb))
+    assert stamp.main(["--check", str(p)]) == 1                 # edited by hand
     stamp.stamp_notebook(p)
     assert stamp.main(["--check", str(p)]) == 0
     assert len(json.loads(p.read_text())["cells"]) == 3         # replaced in place, not duplicated
@@ -134,10 +138,10 @@ def test_a_slim_notebook_is_judged_against_its_own_modules_not_the_package(tmp_p
     assert stamp.staleness(nb, dict(FILES, brand_new=("q = 1\n"))) is None
 
 
-def test_a_slim_notebook_goes_stale_when_a_module_it_carries_changes(tmp_path):
+def test_a_frozen_notebook_does_not_go_stale_when_src_changes(tmp_path):
+    """rules.md §1.3b.8 (2026-11-04): old notebooks run the code they carry; never re-stamped."""
     _, nb = _slim_nb(tmp_path, "from casmi import a\n")
-    why = stamp.staleness(nb, dict(FILES, **{"b.py": "x = 99\n"}))
-    assert why and "hash to" in why
+    assert stamp.staleness(nb, dict(FILES, **{"b.py": "x = 99\n"})) is None
 
 
 def test_a_new_import_with_no_restamp_is_stale_even_though_the_hash_matches(tmp_path):
@@ -150,11 +154,10 @@ def test_a_new_import_with_no_restamp_is_stale_even_though_the_hash_matches(tmp_
     assert why and "lonely.py" in why and "does not carry" in why
 
 
-def test_a_module_deleted_from_the_package_is_stale(tmp_path):
+def test_a_module_deleted_from_the_package_does_not_break_a_frozen_notebook(tmp_path):
     _, nb = _slim_nb(tmp_path, "from casmi import a\n")
     shrunk = {k: v for k, v in FILES.items() if k != "b.py"}
-    why = stamp.staleness(nb, shrunk)
-    assert why and "no longer has" in why
+    assert stamp.staleness(nb, shrunk) is None                  # it still carries b.py itself
 
 
 def test_the_real_slim_notebooks_run_their_own_cell_00_and_import_what_they_need(tmp_path):
