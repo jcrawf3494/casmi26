@@ -1,5 +1,41 @@
 # CASMI 2026 — PROJECT STATE
 
+## Rebuild started: docs/REBUILD_PLAN.md, and exp_059 (learned evidence ranker) built — 2026-11-04
+- **Nothing was run.** One plan doc, one new module (`casmi.evidence_ranker`, 14 tests), one
+  notebook, one idea row (idea_125). The first notebook on the new loader cell 00 (rules §1.3b),
+  which mounts Drive first (§1.3d).
+- **The plan (J: "Lets rebuild").** One learned evidence ranker decides the order, and every other
+  component becomes a feature column or a candidate source. Build order: exp_059 ranker → exp_060
+  Kaggle inference (first board read) → exp_061 exp_046/exp_050 features → exp_062 DreaMS →
+  exp_063 PubChem with a documentation prior → de novo last. Each step's bar is +0.02 weighted
+  CV, with the NP arm reported beside it. **exp_056 is folded into exp_061; exp_053 and the old
+  queue are shelved.**
+- **exp_059 (Colab T4 High-RAM, Better ~60–100 min).** It uses exp_057's exact split, so the gate
+  must reproduce exp_057's 0.1952 / 0.8871 / 0.1185 within 0.005, else INCONCLUSIVE.
+  - **Slate:** ranker top 100 by prior-adjusted score ∪ Layer A top 50 ∪ the champion's own 25,
+    so the slate is always a superset of the champion's candidates.
+  - **Features (32):** fingerprint score/z/rank/gap with and without λ, Layer A sim/rank/gap/top,
+    mass error, source, formula composition, isomer group and rank, own fragment share.
+  - **Training:** LightGBM LambdaRank on exp_057's calibration half plus 700 more fold-4 molecules
+    per class. Every `enveda-np-examples` molecule is excluded from training.
+  - **Verdict rule:** SUPPORTED at +0.02 with CI > 0 → exp_060. NP-ONLY if only the NP arm clears
+    → exp_060 anyway. Otherwise REJECTED.
+- **Checked here without Colab:** precheck 0 errors. Cells 05–14 ran end to end on a synthetic
+  world (fake pools, real RDKit, real LightGBM). The dry run caught two bugs, both fixed: the
+  slate missed the champion's nearest-mass filler, and `fit` failed on an empty validation set.
+  Full suite 670 passed, 2 skipped.
+- **Stamp test changed, no notebook changed:** `test_experiment_design_repairs` compared old
+  notebooks with the whole current package, so any new module failed it. It now uses
+  `stamp.staleness` (each notebook against the modules it carries), the precheck's own check
+  (§1.3b.8: old notebooks are never re-stamped). `src/casmi/README.md` regenerated with
+  loader-era wording.
+- **Caveat to read the result with:** in the not-in-library scenario the answer is always an
+  external (COCONUT) structure, so the model learns a source preference from the CV mix. Training
+  groups are ~22:78 in-library to not-in-library against the board's assumed 26:74, so roughly the
+  right mix, but the NP arm is the check.
+- **Next step is J's:** merge the PR (the Action publishes the new module), then run
+  `notebooks/exp_059_evidence-ranker.ipynb` on Colab T4 High-RAM, Better.
+
 ## exp_057 RAN: RRF and gated isomer swaps REJECTED; exp_058 is not submitted — 2026-11-04
 - Colab GPU, 16.8 min (estimate 35–60). It reproduced exp_030's baseline exactly (0.8949 / 0.1018).
   On the report half, weighted 0.16 in-library + 0.45 not-in-library: **A** RRF vs gate +0.0001
