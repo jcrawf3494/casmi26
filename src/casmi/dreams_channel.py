@@ -75,7 +75,30 @@ def fetch_checkpoint(url, dest, min_bytes=10_000_000, timeout=600):
 
 # ---- installing and describing the package -------------------------------------------------------
 
-def install(spec, import_name='dreams', max_rounds=12, pip=None, importer=None):
+def apply_shims():
+    """Known API renames DreaMS's code predates. Returns the shims applied.
+
+    matchms 0.32 renamed `ModifiedCosine` to `ModifiedCosineGreedy` with the same constructor and
+    `.pair()` output (docs/ENV.md); DreaMS imports the old name and Colab installs a new matchms
+    (exp_060's first run stopped on exactly this ImportError).
+    """
+    applied = []
+    try:
+        import matchms.similarity as mss
+    except ImportError:
+        return applied
+    if not hasattr(mss, 'ModifiedCosine') and hasattr(mss, 'ModifiedCosineGreedy'):
+        mss.ModifiedCosine = mss.ModifiedCosineGreedy
+        applied.append('matchms.similarity.ModifiedCosine = ModifiedCosineGreedy')
+    return applied
+
+
+def _forget(import_name):
+    for m in [m for m in sys.modules if m == import_name or m.startswith(import_name + '.')]:
+        del sys.modules[m]
+
+
+def install(spec, import_name='dreams', max_rounds=40, pip=None, importer=None):
     """`pip install --no-deps <spec>`, then add missing imports one at a time until it imports.
 
     `--no-deps` keeps the runtime's pinned torch / rdkit / numpy untouched; each round installs
@@ -97,7 +120,14 @@ def install(spec, import_name='dreams', max_rounds=12, pip=None, importer=None):
                 raise
             pip(PIP_NAMES.get(missing, missing))
             added.append(missing)
-            importlib.invalidate_caches()
+        except ImportError:
+            # a renamed name inside an installed package ("cannot import name ..."): shim it once
+            shims = apply_shims()
+            if not shims or 'shims' in added:
+                raise
+            added.append('shims')
+        _forget(import_name)
+        importlib.invalidate_caches()
     raise RuntimeError(f'{import_name} still does not import after installing {added}')
 
 
@@ -137,6 +167,34 @@ def write_mgf(spectra, path):
     return path
 
 
+def to_msdata(spectra, hdf5_path, du):
+    """spectra -> a DreaMS `MSData`, numeric columns only, without the MGF reader.
+
+    DreaMS's MGF path adds text columns (`TITLE`, `file_name`) and converts them for HDF5 only when
+    they are `object` dtype; pandas 3 stores text as its own `str` dtype, so h5py raises
+    "Object dtype has no native HDF5 equivalent" (found running DreaMS locally, 2026-11-04). It also
+    parsed `PEPMASS=300.000000` as the integer 300. Building the frame here avoids both: a (2, n)
+    peak array per spectrum (DreaMS's own layout), a float precursor m/z and an integer charge.
+    """
+    peaks, precs = [], []
+    for mz, inten, prec in spectra:
+        mz, inten = np.asarray(mz, dtype=float), np.asarray(inten, dtype=float)
+        ok = np.isfinite(mz) & np.isfinite(inten) & (mz > 0) & (inten > 0)
+        mz, inten = mz[ok], inten[ok]
+        prec = float(prec) if np.isfinite(prec) and prec > 0 else 100.0
+        if not len(mz):                           # DreaMS needs one peak; keep the row count
+            mz, inten = np.array([prec]), np.array([1.0])
+        order = np.argsort(mz, kind='stable')
+        peaks.append(np.stack([mz[order], inten[order] / inten.max()]))
+        precs.append(prec)
+    frame = pd.DataFrame({'spectrum': peaks, 'precursor_mz': np.asarray(precs, dtype=float),
+                          'charge': np.ones(len(precs), dtype=np.int64)})
+    import contextlib
+    import io
+    with contextlib.redirect_stdout(io.StringIO()):          # DreaMS prints a line per load
+        return du.MSData.from_pandas(frame, hdf5_pth=Path(hdf5_path), in_mem=True)
+
+
 def _as_matrix(result, n):
     """Coerce whatever the API returned into an (n, d) float32 array, or raise."""
     if isinstance(result, dict):
@@ -156,50 +214,95 @@ def _as_matrix(result, n):
     return arr
 
 
-def make_embedder(ckpt_path, workdir, batch_size=256, api=None, model_cls=None):
-    """A function `spectra -> (n, d) float32` using only the SSL checkpoint.
+def find_entry_point(package='dreams', name='compute_dreams_predictions'):
+    """`name` wherever it lives in the installed package (it is not always in `dreams.api`).
 
-    Tries `api.compute_dreams_predictions(ckpt, mgf, ...)` with the keyword arguments its
-    signature accepts (batch size, the model class, last-layer precursor-token output), each
-    variant validated on the first call. Raises with every attempt if none works.
+    Returns (function or None, sorted 'module.func(signature)' strings of every callable whose name
+    mentions predict / embed / infer), so a miss still prints what the package does offer.
     """
-    ckpt = str(assert_allowed_checkpoint(ckpt_path))
+    import pkgutil
+    root = importlib.import_module(package)
+    found, seen = None, set()
+    for info in pkgutil.walk_packages(getattr(root, '__path__', []), package + '.'):
+        try:
+            mod = importlib.import_module(info.name)
+        except Exception:                       # an optional submodule that cannot import here
+            continue
+        for attr, obj in list(vars(mod).items()):
+            if not (callable(obj) and str(getattr(obj, '__module__', '')).startswith(package)):
+                continue
+            if any(w in attr.lower() for w in ('predict', 'embed', 'infer')):
+                try:
+                    sig = str(inspect.signature(obj))
+                except (TypeError, ValueError):
+                    sig = '(?)'
+                seen.add(f'{obj.__module__}.{attr}{sig}')
+            if attr == name and found is None:
+                found = obj
+    return found, sorted(seen)
+
+
+SAFE_GLOBAL_PREFIXES = ('dreams.', 'argparse.', 'pathlib.', 'collections.', 'builtins.', 'numpy.', 'datetime.',
+                        'typing.')
+
+
+def load_backbone(api, ckpt, model_cls, n_highest_peaks, max_rounds=20):
+    """`PreTrainedModel.from_ckpt` under torch >= 2.6's weights_only loading.
+
+    DreaMS stores its hyperparameters as an `argparse.Namespace`, which torch 2.6+ refuses by
+    default (exp_060's third stop). Rather than turning safe loading off, each refused global is
+    allow-listed only if it is a plain container type from `SAFE_GLOBAL_PREFIXES`; anything else
+    is re-raised. Returns (model, allowed globals).
+    """
+    import pickle
+    import re
+    import torch
+    allowed = []
+    for _ in range(max_rounds):
+        try:
+            return api.PreTrainedModel.from_ckpt(ckpt, model_cls, n_highest_peaks), allowed
+        except pickle.UnpicklingError as exc:
+            m = re.search(r'Unsupported global: GLOBAL ([\w\.]+)', str(exc))
+            if not m or not m.group(1).startswith(SAFE_GLOBAL_PREFIXES) or m.group(1) in allowed:
+                raise
+            mod, _, name = m.group(1).rpartition('.')
+            torch.serialization.add_safe_globals([getattr(importlib.import_module(mod), name)])
+            allowed.append(m.group(1))
+    raise RuntimeError(f'checkpoint still refuses to load after allow-listing {allowed}')
+
+
+def make_embedder(ckpt_path, workdir=None, batch_size=256, api=None, model_cls=None, n_highest_peaks=60):
+    """A function `spectra -> (n, d) float32` of DreaMS SSL embeddings, from `ssl_model.ckpt` only.
+
+    Uses `dreams.api.dreams_intermediates` (read from the installed api.py, 2026-11-04): it loads the
+    checkpoint as the bare pretrained `DreaMS` backbone and returns the last transformer layer's
+    precursor-token output, which is the self-supervised representation. `dreams_embeddings` is
+    never used: it goes through `ContrastiveHead`, the fine-tuned `embedding_model.ckpt`. The model
+    is loaded once; each call writes an MGF to local scratch (not Drive) and removes it.
+    """
+    import shutil
+    import tempfile
+    ckpt = assert_allowed_checkpoint(ckpt_path)
     api = api or importlib.import_module('dreams.api')
-    fn = getattr(api, 'compute_dreams_predictions', None)
-    if fn is None:
-        raise RuntimeError('dreams.api has no compute_dreams_predictions; describe() lists what it has')
-    params = set(inspect.signature(fn).parameters)
-    base = {k: v for k, v in dict(batch_size=batch_size, tqdm_batches=False, write_log=False).items()
-            if k in params}
-    extra = {'model_cls': model_cls} if model_cls is not None and 'model_cls' in params else {}
-    last = {'layers_idx': [-1]} if 'layers_idx' in params else {}
-    if last and 'precursor_only' in params:
-        last['precursor_only'] = True
-    # Last-layer precursor-token output first: that is the embedding; the plain call last, since
-    # on the SSL model it may return a pretraining head instead (the shape check catches most).
-    variants = []
-    for kw in (dict(base, **extra, **last), dict(base, **extra), dict(base)):
-        if kw not in variants:
-            variants.append(kw)
-    workdir = Path(workdir)
-    workdir.mkdir(parents=True, exist_ok=True)
-    state = {'chosen': None, 'errors': []}
+    for name in ('dreams_intermediates', 'PreTrainedModel', 'DreaMSModel', 'du'):
+        if not hasattr(api, name):
+            raise RuntimeError(f'dreams.api has no {name}; describe() lists what it has')
+    model, allowed = load_backbone(api, ckpt, model_cls or api.DreaMSModel, n_highest_peaks)
+    state = {'chosen': dict(call='dreams_intermediates', layer='last', precursor_only=True,
+                            n_highest_peaks=n_highest_peaks, ckpt=str(ckpt), safe_globals=allowed),
+             'errors': []}
 
     def embed(spectra):
         spectra = list(spectra)
-        mgf = write_mgf(spectra, workdir / f'batch_{time.time_ns()}.mgf')
+        tmp = Path(tempfile.mkdtemp(prefix='dreams_', dir=workdir if workdir and Path(workdir).is_dir() else None))
         try:
-            tried = [state['chosen']] if state['chosen'] is not None else variants
-            for kw in tried:
-                try:
-                    out = _as_matrix(fn(ckpt, str(mgf), **kw), len(spectra))
-                    state['chosen'] = kw
-                    return out
-                except Exception as exc:          # recorded, then the next variant is tried
-                    state['errors'].append(f'{sorted(kw)}: {type(exc).__name__}: {str(exc)[:300]}')
-            raise RuntimeError('no DreaMS call worked:\n  ' + '\n  '.join(state['errors'][-len(tried):]))
+            msdata = to_msdata(spectra, tmp / 'batch.hdf5', api.du)
+            out = api.dreams_intermediates(model, msdata, precursor_only=True, batch_size=batch_size,
+                                           progress_bar=False, n_highest_peaks=n_highest_peaks,
+                                           compute_attn_matrices=False, compute_embeddings=True)
         finally:
-            mgf.unlink(missing_ok=True)
+            shutil.rmtree(tmp, ignore_errors=True)
+        return _as_matrix(out, len(spectra))
 
     embed.state = state
     return embed
