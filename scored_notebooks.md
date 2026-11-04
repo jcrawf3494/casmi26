@@ -64,6 +64,7 @@ Track the CV↔LB relationship so final picks can be made on CV with confidence:
 
 | sub-1104-1 | 11-04 | Champion + exp_060 ranker_v2 learned order (LightGBM LambdaRank over ranker top 100 ∪ Layer A top 50 ∪ champion 25) | exp_061 | exp_061_evidence-ranker-submission_v2__20261104-1700.ipynb | casmi26-code (256726a); casmi26-wheels; casmi26-exp004-keys; casmi26-ranker-b; casmi26-evidence-ranker (versions: latest 2026-11-04) | exp_060 report +0.0026; NP not-in-library +0.0572 | 0.247 | 0.247 | | | +0.003 vs 0.244, < one molecule; 0/400 fallbacks, 22 min |
 
+| sub-1104-2 | 11-04 | Own 046-final + 050 forward evidence replacing ranker-b | exp_053 | exp_053_forward-comparison-submission_v3__20261104-1531.ipynb | casmi26-forward-comparison-v1 v1; casmi26-wheels v1 | NP C1/C2/C3 .685/.366/0 (dev proxy) | 0.27 | 0.248 | | | = exp_061 within noise from a different scorer; 0.58 h T4 |
 ## Champion correction — 2026-10-28
 
 J reports **0.244** from the executed exp028v4 source-prior notebook run2026-10-25. [Review](next72_20261025/results.md). This supersedes0.237 as the current best. The appended final cell publishes the prior arm; exact submission ID and dataset slug/version mapping remain unrecorded. Metadata version IDs20444841/20652793/20987674 do not establish the mapping by themselves. No per-class CV was run in that notebook.

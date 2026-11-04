@@ -1,5 +1,13 @@
 # CASMI 2026 — PROJECT STATE
 
+## exp_053 SCORED 0.248 (sub-1104-2): a different scorer, the same score — 2026-11-04
+- 046-final + 050 forward evidence replacing ranker-b: **0.248**, against 0.247 (exp_061) and 0.244.
+  Its NP development proxy promised C2 0.366 vs 0.262; the board did not move.
+- **Two very different scorers land on the same number.** So the board is not bound by which scorer
+  orders our candidates. It is bound by something both share: the train + COCONUT candidate universe
+  and the library-led top slots. And our NP proxy (48–240 molecules, already used in development)
+  does not predict the board, so it cannot be the bar for the next step.
+
 ## exp_053a RAN: `casmi26-forward-comparison-v1` version 1 published (2026-11-04 18:18, 0.76 GB, 12 files match the meta, 50 s upload)
 
 ## exp_053 ready for Kaggle (v2 + publisher exp_053a); ranker v3 (exp_062) designed — 2026-11-04
