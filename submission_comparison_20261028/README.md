@@ -3,8 +3,8 @@
 Built 2026-10-28. No training, Kaggle upload or leaderboard submission has been performed here.
 
 1. Run [exp_052 export](notebooks/exp_052_forward-comparison-export.ipynb) in **Colab CPU + High-RAM**. It reads your existing046 finals,050 model/caches and completed050v2 replay. No retraining. It packages the assets and checks two cached candidates' raw scores against the completed replay.
-2. Upload the printed ZIP from Drive as your **private** Kaggle Dataset **casmi26-forward-comparison-v1**.
-3. Open [exp_053 submission](notebooks/exp_053_forward-comparison-submission.ipynb) on **Kaggle GPU T4, Internet OFF**. Attach the new package, your **casmi26-wheels**, and the competition. No other weights/datasets are required.
+2. Publish the package with [exp_053a](../notebooks/exp_053a_publish-forward-comparison.ipynb) (Colab CPU, ~10–40 min). It creates the **private** Kaggle Dataset **casmi26-forward-comparison-v1** and prints its version. Do not upload the ZIP in the browser: Kaggle unpacks ZIPs, and `saved_fragments.zip` must stay one (exp_053 v2's cell 02b repairs it if that happens, at the cost of a re-pack).
+3. Open [exp_053 submission](notebooks/exp_053_forward-comparison-submission_v2.ipynb) on **Kaggle GPU T4, Internet OFF**. Attach the new package, your **casmi26-wheels**, and the competition. No other weights/datasets are required.
 4. Fill `CONFIG['dataset_versions']` with the actual version integers for both own datasets and pin those versions in Kaggle's attachments. Run all with the default `write_submission=False` for the full visible dry run.
 5. After validation/timing passes, set `write_submission=True`, Save Version/Run all, and submit that version's **submission.csv**. Keep the0.244 champion version. Return the executed notebook and score.
 
