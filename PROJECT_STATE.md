@@ -1,5 +1,15 @@
 # CASMI 2026 — PROJECT STATE
 
+## exp_061 SCORED: public LB 0.247 (sub-1104-1), new nominal best — 2026-11-04
+- Champion + exp_060 `ranker_v2` learned order: **0.247** vs 0.244. That is +0.003, under one
+  molecule, and exactly the prediction. 0/400 fallbacks, 22 min on Kaggle CPU.
+- **Read:** the hidden set does not behave like the NP not-in-library arm (that predicted ~0.26),
+  and the in-library cost did not dominate either. Re-ordering the same candidates, learned or hand
+  tuned, is worth about +0.003 (exp_057, exp_061).
+- **Decision (pre-registered in the header):** the learned ranker is the base. Every next step adds an
+  evidence column or a candidate source to it: idea_127 (submit exp_053 in replace and ensemble
+  shapes, blocked on J's upload of `casmi26-forward-comparison-v1`), then idea_128–131.
+
 ## exp_061 v2: ready to submit — 2026-11-04
 - v1 dry run on Kaggle passed: 40 min, 0 of 400 fallbacks, both files full-25, 400 molecules
   re-ordered, 0 new leaders (expected: the visible test is in-library), projected 0.82 h.
