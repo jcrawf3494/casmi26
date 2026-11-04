@@ -75,7 +75,29 @@ def test_glob_under_kaggle_input_is_allowed(tmp_path):
 
 def test_unstamped_notebook_that_imports_casmi(tmp_path):
     errs = _errors(tmp_path, CONFIG, GUARD, stamped=False)
-    assert any("no stamped cell 00" in e for e in errs)
+    assert any("no cell 00 loader" in e for e in errs)
+
+
+def _loader_cell(platform, modules, attach=()):
+    import sys
+    sys.path.insert(0, str(_SCRIPT.parents[4] / "tools"))
+    import casmi_code
+    return casmi_code.render_cell(platform, list(modules), list(attach))
+
+
+def test_loader_notebook_is_clean_and_its_text_is_not_read_as_the_guard(tmp_path):
+    # rules.md §1.3b (2026-11-04): the loader replaces the embedded copy. It mentions both platform
+    # markers itself, so it must not satisfy cell 02's guard check on the notebook's behalf.
+    assert _errors(tmp_path, _loader_cell("colab", ["paths"]), CONFIG, GUARD, stamped=False) == []
+    errs = _errors(tmp_path, _loader_cell("colab", ["paths"]), CONFIG,
+                   "from casmi import paths\nassert paths.ENV == CONFIG['runs_on']\n", stamped=False)
+    assert any("runtime guard missing" in e for e in errs)
+
+
+def test_loader_notebook_with_an_unlisted_import_fails(tmp_path):
+    errs = _errors(tmp_path, _loader_cell("colab", ["paths"]), CONFIG,
+                   GUARD + "from casmi import metric\n", stamped=False)
+    assert any("does not check casmi.metric" in e for e in errs)
 
 
 def test_stale_stamp(tmp_path):

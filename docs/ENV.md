@@ -33,13 +33,17 @@ records what was observed, with the date.
 - **Dataset mount path.** A Kaggle Dataset we upload mounts at
   **`/kaggle/input/datasets/jcrawf1077/<slug>`** (owner `jcrawf1077`) — this is the general path
   for every dataset we attach. Kaggle may also expose the short form `/kaggle/input/<slug>`.
-- **Code no longer comes from a Dataset (2026-10-10).** The `casmi26-repo` Dataset and its
-  path-search loader are retired: each notebook carries `src/casmi/` in a generated cell 00
-  (`python -m casmi.stamp`, rules.md §1.3b). The lesson from that loader still holds for any
+- **Code comes from the `casmi26-code` Dataset (2026-11-04, rules.md §1.3b).** A merged PR that
+  touches `src/casmi/` publishes a new version automatically (`.github/workflows/publish-code.yml`).
+  New notebooks have a short loader cell 00 (`python tools/casmi_code.py cell <nb>`): Colab
+  downloads the code with the `KAGGLE_API_TOKEN` secret, Kaggle finds it attached (globbing both
+  `/kaggle/input/<slug>` and `/kaggle/input/datasets/<owner>/<slug>`). Notebooks from 2026-10-10 to
+  2026-11-04 carry an embedded stamped copy instead (`python -m casmi.stamp`), left as is; the
+  older `casmi26-repo` Dataset stays retired. The lesson from that loader still holds for any
   Dataset we attach (wheels, caches): its internal layout depends on how it was zipped, so find
   files by `glob` under `/kaggle/input`, never by a hardcoded path.
 - **Submission notebooks run only on Kaggle** (internet off, Datasets only). They must not import
-  `google.colab` or mount Drive at all; `casmi` comes from the stamped cell 00, and they
+  `google.colab` or mount Drive at all; `casmi` comes from the attached `casmi26-code` via cell 00, and they
   assert `paths.ENV == 'kaggle'`. See rules.md §1.3 / §0.4.
 
 ## Runtime contract — the ONLY way to tell Colab from Kaggle (rules.md §1.3a, verified 2026-10-09)
@@ -70,8 +74,8 @@ assert RUNTIME == CONFIG['runs_on'], (
     f"open it on {CONFIG['runs_on']} (rules.md §1.3a)")
 ```
 After `from casmi import paths`, also assert `paths.ENV == CONFIG['runs_on']`. `src/casmi/paths.py`
-uses the same two markers. Since 2026-10-10 the code comes from the notebook's stamped cell 00
-(rules.md §1.3b), so the copy of `paths.py` a notebook runs is always the one it was stamped with.
+uses the same two markers. The copy of `paths.py` a notebook runs is the one in the code version
+cell 00 loaded (or, for older notebooks, the one it was stamped with; rules.md §1.3b).
 
 Notebooks still on the old detection and without a stamped cell 00 (they fail the precheck; fix
 each one when it is next revised or re-run): exp_001, exp_003, exp_004, exp_005, exp_007 and exp_008

@@ -1,0 +1,37 @@
+# Publishes src/casmi/ as a new version of the private Kaggle Dataset <owner>/casmi26-code
+# whenever a PR that changes it is merged to main (rules.md §1.3b). Notebooks load that Dataset in
+# cell 00 (`python tools/casmi_code.py cell`), so nobody uploads code by hand.
+# Needs one repository secret: KAGGLE_API_TOKEN (the KGAT token; rules.md §1.3c).
+name: publish casmi code
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/casmi/**"
+      - "tools/casmi_code.py"
+      - ".github/workflows/publish-code.yml"
+  workflow_dispatch: {}          # Actions tab > "publish casmi code" > Run workflow, to publish by hand
+
+concurrency:
+  group: publish-casmi-code
+  cancel-in-progress: false      # two quick merges publish in order, never skip one
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install the Kaggle client
+        run: pip install "kaggle>=2,<3"
+      - name: Build and publish casmi26-code
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: python tools/casmi_code.py publish

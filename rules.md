@@ -28,7 +28,7 @@
 4. Kaggle submission notebooks assume **no internet and ≤9h runtime**, and run **only on
    Kaggle** — no Colab branch, no Drive mount; every input comes from an attached Dataset
    (see §1.3). Every notebook runs on exactly one platform and checks it with the §1.3a runtime guard.
-5. No secrets in the repo, ever (the Kaggle `KAGGLE_API_TOKEN` and any tokens → Colab Secrets only).
+5. No secrets in the repo, ever (the Kaggle `KAGGLE_API_TOKEN` and any tokens → Colab Secrets only, plus the `KAGGLE_API_TOKEN` GitHub Actions secret that publishes `casmi26-code`, §1.3b; Actions secrets are encrypted and never in the repo).
 6. **NO MERGES by agents.** Claude and any other AI agent only push to a branch and open or update a pull request. Never merge a PR, push directly to `main`, or enable auto-merge, even when asked to "push to GitHub". J reviews and merges every PR (decided 2026-10-10).
 7. **NO COMPETITOR WEIGHTS.** Never use model weights, checkpoints, embeddings, precomputed predictions, candidate lists or other trained artifacts from other competitors' Kaggle notebooks, Datasets, discussion posts or repos, even when their license would allow it. Competitors' code is read for ideas only: anything we adopt enters as an `ideas.md` entry (source cited) and is reimplemented and trained by us (§9.6). Applies to every thread and agent (decided 2026-10-11 by J).
 8. **TWO PATHS, KEPT APART** (decided 2026-10-18 by J). The external-data hold is lifted as a
@@ -102,12 +102,12 @@
 2. **Cell 2 — CONFIG.** One `CONFIG` dict with every tunable; `SEED=42` set for
    `random`/`numpy`/`torch` (+ cudnn deterministic). No magic numbers elsewhere.
 3. **Cell 3 — Setup.** Mount Drive (data and outputs), verify the `casmi` import (the code
-   itself comes from the stamped cell 00, §1.3b), install the pinned third-party dependencies (`rdkit==2026.03.3`), and print the
+   itself comes from the cell 00 loader, §1.3b), install the pinned third-party dependencies (`rdkit==2026.03.3`), and print the
    runtime environment. No notebook should clone or pull from GitHub or read a
    token-based auth flow; Git/GitHub remains local VS Code version control only.
    - **Submission notebooks are the exception: they run ONLY on Kaggle** — offline,
      inputs from attached Datasets only (§0.4). They MUST NOT import `google.colab` or
-     mount Drive. `casmi` comes from the stamped cell 00 (§1.3b), not a Dataset, and they
+     mount Drive. `casmi` comes from the attached `casmi26-code` Dataset via the cell 00 loader (§1.3b), and they
      assert `casmi.paths.ENV == 'kaggle'`.
    - Platform detection follows §1.3a, and nothing else.
 3a. **Runtime contract — every notebook runs on exactly ONE platform.** (Added 2026-10-09 after
@@ -133,35 +133,46 @@
    6. **One place to change it.** The guard's text lives in docs/ENV.md and the template. Any
       change to it updates docs/ENV.md, `src/casmi/paths.py`, the template and the precheck in
       the same commit.
-3b. **Code travels inside the notebook — the stamped cell 00.** (Added 2026-10-10: a Drive copy
-   of `src/` that was never re-synced broke exp_009, and the `casmi26-repo` Dataset needed a
-   manual re-upload after every code change.)
+3b. **Code comes from the `casmi26-code` Dataset — cell 00 is a short loader.** (Revised
+   2026-11-04, J: the embedded copy had reached ~220 KB even `--minimal` and ~690 KB whole-package,
+   and Colab froze rendering it. History: 2026-10-10 retired a Drive `src/` copy that went stale
+   (exp_009) and a `casmi26-repo` Dataset that needed a manual re-upload after every change; this
+   design keeps both of those fixed — publishing is automatic and every version is immutable.)
    1. `src/casmi/` in GitHub is the only place shared code is edited and tested.
-   2. Every notebook that imports `casmi` has a generated **cell 00** (first code cell) written
-      by `python -m casmi.stamp <notebook>`. It holds the text of the `src/casmi/*.py` modules the
-      notebook needs, writes them to the VM's local disk and puts that on `sys.path`. Nothing is
-      read from Drive `src/` or a `casmi26-repo` Dataset; both are retired.
-   2a. **Every notebook authored from 2026-10-25 on is stamped `--minimal`** (J: the whole-package
-      copy had reached ~740 KB per notebook, most of it modules the notebook never touches). The
-      minimal cell carries only the modules the notebook's own cells import, plus whatever those
-      modules import themselves, resolved by `casmi.stamp.notebook_closure`. Import another module
-      in a cell and **re-stamp**, or it will not be on disk at run time. `src/casmi/README.md` is
-      the generated inventory of what exists and which notebooks carry what; regenerate it with
-      `python -m casmi.stamp --readme`, which every stamping run also does.
-   2b. Notebooks authored before 2026-10-25 keep their whole-package cell 00 and are **not**
-      converted (J, 2026-10-25: do not go back and update older notebooks). Cell 00 records its own
-      mode and file list, so both kinds coexist and `python -m casmi.stamp <notebook>` without a
-      flag keeps a notebook in the mode it is already in — it never silently converts one.
-   3. Never edit cell 00 by hand. A change to `src/casmi/` re-stamps every notebook that will be
-      run again, in the same PR. Notebooks not being re-run are re-stamped when next revised. A
-      minimal notebook only goes stale when a module **it carries** changes, so adding a new module
-      no longer re-stamps the whole repo.
-   4. The precheck fails a notebook with no cell 00, a cell 00 whose version no longer matches the
-      modules it carries, a module it carries that `src/casmi/` no longer has, a cell that imports
-      a module cell 00 does **not** carry, or any leftover Drive-`src/` / `casmi26-repo` loader.
-      `casmi.stamp.staleness` is the one implementation of all five; `--check` prints them.
-   5. Re-stamping alone does not bump the notebook's `_vN` (the notebook's own cells did not
-      change); log it in the Changelog only when it ships a behaviour change the run depends on.
+   2. **Publishing is automatic.** When a PR that touches `src/casmi/` is merged to main, the
+      GitHub Action `.github/workflows/publish-code.yml` runs `python tools/casmi_code.py publish`:
+      it packs the package into `casmi.zip` (+ `code_info.json`: commit, build time, modules) and
+      publishes a new version of the **private** Kaggle Dataset `<owner>/casmi26-code`. It needs
+      one repository secret, `KAGGLE_API_TOKEN` (the KGAT token; GitHub Actions secrets are
+      encrypted and never in the repo). Nobody uploads code by hand. If the Action is unavailable,
+      `KAGGLE_API_TOKEN=... python tools/casmi_code.py publish` from a checkout of main does the same.
+   3. **Cell 00 is GENERATED by `python tools/casmi_code.py cell <notebook>`** — ~50 lines, no code
+      copy. Never edit it by hand; re-run the command after adding or removing a `casmi` import.
+      It is platform-specific (§1.3a), chosen from `CONFIG['runs_on']`:
+      - **Colab:** downloads `casmi26-code` with the `KAGGLE_API_TOKEN` Colab Secret —
+        `CASMI_CODE_VERSION = None` takes the latest version, an int pins one (to re-run an old
+        experiment on its own code). Nothing to attach or upload.
+      - **Kaggle:** internet stays off. `CASMI_ATTACH` lists every Dataset the notebook needs,
+        `casmi26-code` first; the cell stops and names any that are not attached.
+      Both extract the package to local disk, put it on `sys.path`, check that every module in
+      `CASMI_MODULES` (the notebook's own `casmi` imports) is in that version, and leave
+      `CASMI_CODE_INFO` (version, commit, build time).
+   4. **Every Kaggle notebook's header carries an `Attach on Kaggle:` line** naming the same
+      Datasets as `CASMI_ATTACH`, so J knows what to attach before pressing Run. Colab notebooks
+      write `Attach on Kaggle: none`.
+   5. **Record which code ran.** The LOG & PERSIST cell writes `CASMI_CODE_INFO` to
+      `code_version.json` in the run folder and its version + commit into `results.md`.
+   6. **Code and notebook ship in the same PR.** A notebook that needs new code runs once that PR
+      is merged and the Action has published (~1 min); cell 00 names any module it cannot find.
+   7. The precheck runs `tools/casmi_code.py check`: no loader, a loader that is not the first code
+      cell, a loader for the wrong platform, an import `CASMI_MODULES` does not list, a listed
+      module missing from `src/casmi/`, and on Kaggle a missing `casmi26-code` or a header
+      `Attach on Kaggle:` line that differs from `CASMI_ATTACH` are ERRORs.
+   8. **Old notebooks keep their embedded cell 00** (J, 2026-11-04: only new notebooks use the
+      loader). `casmi.stamp` stays only so those still pass the precheck; nothing new is stamped,
+      and a code change no longer re-stamps anything. Do not convert old notebooks.
+   9. No hashing (§0.9): the version is Kaggle's own version integer; commit and build time are
+      recorded as references.
 3c. **Kaggle API authentication — KGAT access token only, never kaggle.json.** (Added 2026-10-21
    after exp_011's Dataset upload failed with 401 Unauthorized: cell 06 passed the KGAT token as a
    legacy `KAGGLE_KEY` and wrote a `kaggle.json`, so the client sent username:key Basic auth, which

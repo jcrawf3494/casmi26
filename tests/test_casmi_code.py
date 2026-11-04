@@ -1,0 +1,184 @@
+"""Tests for tools/casmi_code.py — the casmi26-code bundle and the loader cell 00 (rules.md §1.3b)."""
+import json
+import os
+import subprocess
+import sys
+import types
+import zipfile
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+import casmi_code as cc  # noqa: E402
+
+
+def _code(text):
+    return {"cell_type": "code", "metadata": {}, "outputs": [], "execution_count": None,
+            "source": [text]}
+
+
+def _md(text):
+    return {"cell_type": "markdown", "metadata": {}, "source": [text]}
+
+
+def _nb(path, cells):
+    path.write_text(json.dumps({"cells": cells, "metadata": {}, "nbformat": 4, "nbformat_minor": 5}))
+    return path
+
+
+def test_build_packs_every_runtime_module_and_code_info(tmp_path):
+    info = cc.build(tmp_path)
+    names = zipfile.ZipFile(tmp_path / "casmi.zip").namelist()
+    assert "casmi/metric.py" in names and "casmi/paths.py" in names
+    assert "casmi/stamp.py" not in names                       # old cell-00 tooling stays out
+    assert "casmi/code_info.json" in names
+    assert set(info) >= {"commit", "built_utc", "modules"}
+    assert json.loads((tmp_path / "code_info.json").read_text())["modules"] == info["modules"]
+
+
+def test_notebook_imports_reads_every_import_form_and_skips_magics():
+    nb = {"cells": [
+        _code(cc.MARKER + "\nfrom casmi import stamp_should_be_ignored\n"),
+        _code("%pip install x\n!ls\nfrom casmi import paths, metric as m\nimport casmi.layer_a\n"),
+        _code("from casmi.ranker_prod import fuse\nfrom casmi import (\n    rank_fusion,\n)\n"),
+        _code("import pandas as pd\nfrom . import nothing\n"),
+        _md("from casmi import not_code"),
+    ]}
+    assert cc.notebook_imports(nb) == ["layer_a", "metric", "paths", "rank_fusion", "ranker_prod"]
+
+
+def _kaggle_nb(tmp_path, attach_line="Attach on Kaggle: `casmi26-code`, `casmi26-ranker-b`"):
+    return _nb(tmp_path / "k.ipynb", [
+        _md(f"# exp_999\n- **{attach_line}**\n"),
+        _code("CONFIG = dict(runs_on='kaggle')"),
+        _code("from casmi import paths"),
+    ])
+
+
+def test_write_cell_is_first_code_cell_idempotent_and_keeps_attach(tmp_path):
+    p = _kaggle_nb(tmp_path)
+    assert cc.write_cell(p, attach=["casmi26-ranker-b"]) is True
+    nb = json.loads(p.read_text())
+    assert cc.find_cell(nb) == 1
+    s = cc.cell_settings(nb)
+    assert s["CASMI_LOADER"] == "kaggle"
+    assert s["CASMI_ATTACH"] == ["casmi26-code", "casmi26-ranker-b"]
+    assert s["CASMI_MODULES"] == ["paths"]
+    assert cc.write_cell(p) is False                           # attach list kept, nothing changed
+    assert cc.check(json.loads(p.read_text())) == []
+
+
+def test_check_catches_drift(tmp_path):
+    p = _kaggle_nb(tmp_path, attach_line="Attach on Kaggle: `casmi26-code`")
+    cc.write_cell(p, attach=["casmi26-ranker-b"])
+    nb = json.loads(p.read_text())
+    nb["cells"].append(_code("from casmi import metric\nfrom casmi import no_such_module"))
+    issues = {i for _, i, _ in cc.check(nb)}
+    assert any("does not check casmi.metric, casmi.no_such_module" in i for i in issues)
+    assert any("differs from cell 00's CASMI_ATTACH" in i for i in issues)
+    nb["cells"][2] = _code("CONFIG = dict(runs_on='colab')")
+    assert any("kaggle loader but CONFIG runs_on is 'colab'" in i for _, i, _ in cc.check(nb))
+
+
+def test_check_requires_attach_line_on_kaggle_only(tmp_path):
+    p = _nb(tmp_path / "k.ipynb", [_md("# header"), _code("CONFIG = dict(runs_on='kaggle')")])
+    cc.write_cell(p)
+    assert any("no `Attach on Kaggle:` line" in i for _, i, _ in cc.check(json.loads(p.read_text())))
+    p = _nb(tmp_path / "c.ipynb", [_md("# header"), _code("CONFIG = dict(runs_on='colab')")])
+    cc.write_cell(p)
+    assert cc.check(json.loads(p.read_text())) == []
+
+
+def test_cell_is_small():
+    for platform in ("colab", "kaggle"):
+        assert len(cc.render_cell(platform, ["metric", "paths"])) < 4000   # was ~220-690 KB
+
+
+def _run_kaggle_cell(tmp_path, attach, modules, unpacked=False):
+    inp = tmp_path / "kaggle" / "input"
+    code = inp / "casmi26-code"
+    cc.build(code)
+    if unpacked:                                # Kaggle may unpack an uploaded zip server-side
+        zipfile.ZipFile(code / "casmi.zip").extractall(code)
+        (code / "casmi.zip").unlink()
+    (inp / "casmi26-ranker-b").mkdir()
+    text = cc.render_cell("kaggle", modules, attach).replace("/kaggle/input", str(inp))
+    text += "\nfrom casmi import paths\nprint('loaded', paths.__file__)\n"
+    return subprocess.run([sys.executable, "-I", "-c", text], cwd=tmp_path, capture_output=True,
+                          text=True, env={**os.environ, "KAGGLE_KERNEL_RUN_TYPE": "Batch"})
+
+
+@pytest.mark.parametrize("unpacked", [False, True])
+def test_kaggle_loader_imports_from_the_attached_dataset(tmp_path, unpacked):
+    r = _run_kaggle_cell(tmp_path, ["casmi26-ranker-b"], ["paths"], unpacked)
+    assert r.returncode == 0, r.stderr
+    assert "loaded /tmp/casmi_code/casmi/paths.py" in r.stdout
+
+
+def test_kaggle_loader_names_missing_datasets_and_modules(tmp_path):
+    r = _run_kaggle_cell(tmp_path, ["casmi26-not-attached"], ["paths"])
+    assert r.returncode != 0 and "casmi26-not-attached" in r.stderr
+    (tmp_path / "second").mkdir()
+    r = _run_kaggle_cell(tmp_path / "second", [], ["paths", "not_a_module"])
+    assert r.returncode != 0 and "casmi.not_a_module not in this code version" in r.stderr
+
+
+class _FakeApi:
+    calls = []
+
+    def __init__(self):
+        self.version = 3
+
+    def authenticate(self):
+        pass
+
+    def get_config_value(self, key):
+        return "someone"
+
+    def dataset_list(self, mine, search):
+        return [types.SimpleNamespace(ref="someone/casmi26-code")] if _FakeApi.exists else []
+
+    def dataset_status(self, ref, format=None):
+        return json.dumps({"status": "ready", "current_version_number": self.version})
+
+    def _upload(self, kind, folder):
+        f = Path(folder)
+        meta = json.loads((f / "dataset-metadata.json").read_text())
+        _FakeApi.calls.append((kind, meta["id"], sorted(p.name for p in f.iterdir())))
+        self.version += 1
+        return types.SimpleNamespace(error=None)
+
+    def dataset_create_version(self, folder, notes, **kw):
+        return self._upload("version", folder)
+
+    def dataset_create_new(self, folder, public, **kw):
+        assert public is False
+        return self._upload("new", folder)
+
+
+@pytest.mark.parametrize("exists,kind", [(True, "version"), (False, "new")])
+def test_publish_creates_or_versions_the_private_dataset(monkeypatch, exists, kind):
+    _FakeApi.exists, _FakeApi.calls = exists, []
+    mod = types.ModuleType("kaggle.api.kaggle_api_extended")
+    mod.KaggleApi = _FakeApi
+    for name in ("kaggle", "kaggle.api"):
+        monkeypatch.setitem(sys.modules, name, types.ModuleType(name))
+    monkeypatch.setitem(sys.modules, "kaggle.api.kaggle_api_extended", mod)
+    monkeypatch.setenv("KAGGLE_API_TOKEN", "KGAT_test")
+    assert cc.publish() == 4
+    assert _FakeApi.calls == [(kind, "someone/casmi26-code",
+                               ["casmi.zip", "code_info.json", "dataset-metadata.json"])]
+
+
+def test_publish_refuses_without_token(monkeypatch):
+    monkeypatch.delenv("KAGGLE_API_TOKEN", raising=False)
+    with pytest.raises(SystemExit, match="KAGGLE_API_TOKEN"):
+        cc.publish()
+
+
+def test_template_uses_the_loader_and_passes_check():
+    nb = json.loads((ROOT / "notebooks" / "templates" / "exp_template.ipynb").read_text())
+    assert cc.check(nb) == []
+    assert not any("".join(c["source"]).startswith("# [cell 00] casmi code") for c in nb["cells"])

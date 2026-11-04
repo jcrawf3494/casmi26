@@ -6,7 +6,7 @@ Catches, BEFORE running:
             typos); module-level use-before-definition
   ERROR   - runtime-contract violations (rules.md §1.3a): no CONFIG['runs_on'], no runtime
             guard, platform inferred from /kaggle/input or a google.colab import
-  ERROR   - casmi not loaded from a stamped cell 00 matching src/casmi/ (rules.md §1.3b)
+  ERROR   - casmi not loaded by a consistent cell 00 (loader, or an old stamped copy) (rules.md §1.3b)
   WARNING - names defined only in a LATER cell (works if cells were run out of
             order, breaks "Restart & Run All"); unknowns after a star-import
   NOTE    - shadowed builtins; duplicate imports; imported-but-unused modules
@@ -310,12 +310,14 @@ def _catches_import_error(handler) -> bool:
                             ("ImportError", "ModuleNotFoundError", "Exception") for x in names)
 
 
-STAMP_MARKER = "# [cell 00] casmi code"
+STAMP_MARKER = "# [cell 00] casmi code"       # old: the code itself, embedded (pre-2026-11-04)
+LOADER_MARKER = "# [cell 00] casmi loader"    # new: loads the casmi26-code Dataset (rules.md §1.3b)
 
 
 def _is_stamp(src: str) -> bool:
-    """The generated cell 00 holds casmi's source as data; its text is not the notebook's own code."""
-    return src.startswith(STAMP_MARKER)
+    """A generated cell 00 (embedded copy or loader) is tooling output, not the notebook's own code;
+    the loader is checked on its own by tools/casmi_code.py `check`."""
+    return src.startswith((STAMP_MARKER, LOADER_MARKER))
 
 
 def check_runtime_contract(parsed, cells) -> list:
@@ -377,8 +379,25 @@ def _load_stamp_module():
     return mod
 
 
+def _load_loader_tool():
+    path = _REPO_ROOT / "tools" / "casmi_code.py"
+    if not path.exists():
+        return None
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("_casmi_code", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
 def check_casmi_stamp(nb, cells) -> list:
     out = []
+    if any("".join(c.get("source", [])).startswith(LOADER_MARKER) for c in cells):
+        tool = _load_loader_tool()
+        if tool is None:
+            return [("WARNING", 1, 0, "cannot verify the loader cell 00 (tools/casmi_code.py not found)",
+                     "run the precheck from inside the repo")]
+        return [(sev, 1, 0, issue, fix) for sev, issue, fix in tool.check(nb)]
     srcs = ["" if _is_stamp(s) else s for s in ("".join(c.get("source", [])) for c in cells)]
     uses_casmi = any(re.search(r"^\s*(from casmi\b|import casmi\b)", s, re.M) for s in srcs)
     m = next(((i, mm) for i, s in enumerate(srcs, 1) for mm in [OLD_CASMI_SOURCES.search(s)] if mm), None)
@@ -395,8 +414,8 @@ def check_casmi_stamp(nb, cells) -> list:
                     "run the precheck from inside the repo"))
         return out
     if stamp.stamped_hash(nb) is None:
-        out.append(("ERROR", 1, 0, "notebook imports casmi but has no stamped cell 00",
-                    "run `python -m casmi.stamp --minimal <notebook>` (rules.md §1.3b)"))
+        out.append(("ERROR", 1, 0, "notebook imports casmi but has no cell 00 loader",
+                    "run `python tools/casmi_code.py cell <notebook>` (rules.md §1.3b)"))
         return out
     # `staleness` knows which modules THIS cell 00 carries, so a slim notebook is checked against
     # its own module set and against its own imports, and a whole-package one against the package.
