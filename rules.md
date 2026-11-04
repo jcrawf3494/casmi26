@@ -190,6 +190,21 @@
       `kaggle.json`, `KAGGLE_KEY` and `KAGGLE_USERNAME` in a notebook's own code as ERROR.
    5. Submission notebooks never call the Kaggle API (internet is off); this rule is for Colab
       build and download notebooks.
+3d. **Every new Colab notebook mounts Drive FIRST — before anything else runs.** (J, 2026-11-04:
+   "that way I can get it done and look away without risking it not going.") Every prompt that
+   needs J — the Drive authorisation and the Colab Secrets access grant — happens in the first
+   seconds of Run All, so nothing later stalls waiting on a click after J has walked away.
+   1. The generated loader cell 00 (§1.3b) is the first code cell, and its first actions are the
+      platform assert, `drive.mount('/content/drive')`, then the `KAGGLE_API_TOKEN` secret read.
+      No install, download, import of heavy libraries or data read comes before them.
+   2. No later cell may open a NEW interactive prompt (another `drive.mount` with a different
+      path, `input()`, an OAuth flow, a new `userdata.get` for a secret not read in cell 00). A
+      re-mount of the same path in the setup cell is fine — it is a no-op.
+   3. **Exemption only for a technical reason**, stated in the header's Runtime plan: Kaggle
+      notebooks (no Drive exists; offline submissions), and a Colab notebook that genuinely cannot
+      mount (say why). Convenience is not a reason.
+   4. Applies to notebooks created from 2026-11-04 on. **Already-made and already-run notebooks are
+      not changed** (J, 2026-11-04). `tools/casmi_code.py check` enforces 1 on loader notebooks.
 4. **Body cells** — thin orchestration; functions >15 lines move to `src/casmi/`.
 5. Every cell must have an output even it if is just "cell 15 ran" . 
 6. If it is running an epoch or training or things that take time it needs to have a tdqm bar. For training loops no less than per 5 and no more than per 20 to where it updates. 
