@@ -1,5 +1,29 @@
 # CASMI 2026 — PROJECT STATE
 
+## exp_061 built: ranker_v2 on Kaggle (publisher + offline submission), both run end to end here — 2026-11-04
+- **exp_061a (Colab, ~2 min, CPU):** copies exp_060's `ranker_v2` from Drive, with its meta and a
+  LightGBM 4.6.0 wheel, into the private Kaggle Dataset `casmi26-evidence-ranker`, and records the
+  version number. Tested with a stand-in Kaggle API on both the create and the new-version paths.
+- **exp_061 (Kaggle, offline, CPU ~35–75 min):** exp_058's champion code path kept verbatim as the
+  control, plus exp_060's learned order as the single change. It builds the same slate as exp_059
+  and pads with the champion's padding. Each molecule falls back to the champion on any error,
+  and the whole file falls back if validation fails.
+- **Attach:** casmi26-code, casmi26-wheels, casmi26-exp004-keys, casmi26-ranker-b,
+  casmi26-evidence-ranker, plus the competition data.
+- **Run end to end here** against a mock `/kaggle/input` with every Dataset in its real format (a
+  real `casmi26-code` bundle, the real RDKit wheel, a ranker Dataset from `export_dataset`, the
+  exp_004 key cache, the evidence Dataset with the LightGBM wheel, competition-shaped parquets):
+  - The learned slate's champion list matched the champion on 24 of 24 molecules, with 0 fallbacks.
+  - Both files validated full-25.
+  - The LightGBM path was tested with 4.5.0 preinstalled: it installs 4.6.0 from the Dataset
+    before any import.
+- **The DreaMS test was re-audited before moving on** (see the chat summary). It is valid for what
+  it tested (SSL embeddings as similarity features). One use was not tested: the answer in a
+  not-in-library row has no library spectra, so DreaMS could never score it directly.
+- **Next step is J's:** run exp_061a on Colab. Attach the new Dataset and do a dry run of exp_061
+  on Kaggle (`write_submission=False`). Then fill `dataset_versions`, `reviewed_cv_record`
+  (exp_060) and `predicted_lb`, set `write_submission=True`, and submit.
+
 ## exp_059 RAN (REJECTED at +0.02); exp_060 built: ranker v2 + DreaMS — 2026-11-04
 - **exp_059 v1, Colab T4, 35.4 min.** The gate reproduced exactly (0.1952 / 0.8871 / 0.1185).
   - **Report half:** model vs gate +0.0037 [0.0004, 0.0073], not-in-library +0.0080
