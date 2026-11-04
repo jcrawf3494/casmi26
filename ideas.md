@@ -359,3 +359,29 @@ deployed. Each step goes to the board in days, not after another measurement not
 | idea_129 | **GLACIER forward-simulation as a ranker feature** on the top ~30 candidates per molecule (official MassSpecGym checkpoint, host-cleared by name; [M+H]+ first), scored as entropy similarity of simulated vs observed spectrum | 11-04 | not-executed | unknown | Supersedes idea_046's same-formula-only gate: as a LambdaRank column it needs no hand rule. It is in the 0.465 base, and it is the one evidence engine orthogonal to every fingerprint score we have. Cost: one GPU pass on Kaggle (T4, ~12k candidates); prove runtime in a Kaggle dry run before CV | checkpoint pinned into a private `casmi26-glacier` Dataset; NIST-trained weights stay banned |
 | idea_130 | **Documentation prior built ourselves from PubChem counts** (CID→SID, CID→PMID, CID→patent from the PubChem FTP, joined on InChIKey14) as (1) a feature on every candidate, COCONUT included, and (2) a gated PubChem mass-window channel at fixed slots (idea_048) | 11-04 | not-executed | unknown | Refines idea_047 and differs from exp_033, which failed on depositor *membership*, not counts. The 0.465 base uses a documentation prior, and exp_043 says a blind prevalence prior is harmful only when it is the whole order; as one feature the ranker can weight it per molecule. PubChem host-cleared (741857) | — |
 | idea_131 | **Deployable formula evidence as a feature, not a filter**: per candidate formula, the share of observed peak intensity explained by its subformulae at 10 ppm, plus its rank among the window's formulae | 11-04 | not-executed | yes | exp_047's oracle prices perfect formula knowledge at +0.074 ranking given reach; its deployable arm was a null input. A hard filter throws away the answer when the predictor is wrong; a feature lets the ranker learn how far to trust it | with idea_128 |
+
+## Under-trained before judged, and the 0.42+ lineage pieces — 2026-11-04
+
+Registered against current main, whose maximum idea was 131 when checked 2026-11-04. J's rule
+(2026-11-04): do not reject a path as "too low" when its model only saw part of the data.
+
+Data-usage audit of what is on the board today:
+- **ranker-b (exp_027 path B)** trained on 4 of 5 folds: fold 4 (~20% of train structures) was held
+  out for checkpoint selection and report, and the shipped model was never refit on all data.
+  20,000 steps × 64 molecules ≈ 6 passes; the merged view's best step was 17,000 of 20,000, so it was
+  still improving at the cap.
+- **The learned evidence ranker (exp_059/060)** trained on fold 4 only: 2,792 molecules, of which only
+  ~600 not-in-library groups contain their answer (exp_059 cell 09), the population that is ~84% of
+  the hidden test.
+- **The wildcard scorers (exp_046/049/050)** mined 6,000 training identities (5,274 usable) and
+  selected on 96 calibration identities.
+- **At inference the ranker reads only the first 4 spectra of a molecule** (`spectra_eval: 4`);
+  molecules have up to 16.
+
+| ID | Idea | Added | Status | Valid? | Why | Revisit when |
+|----|------|-------|--------|--------|-----|--------------|
+| idea_132 | **Two-cut fragment evidence** (every bond and bond pair, ±2 H) in place of one cut inside the 0.247 champion | 11-04 | built → exp_064 (board-first, `write_submission=True`) | unknown | idea_045's MetFrag-lite, claimed ~+0.02 by the 0.42+ lineage. Already supported by `parallel_avenues.fragment_masses(max_cuts=2)`; measured ~4 ms per structure vs ~1 ms, so it is free at inference | after the board read |
+| idea_133 | **GLACIER in its own packed environment** (Python 3.11, torch 2.4.1 cu121, DGL 2.4.0, ms-pred) run as a subprocess on Kaggle, with a go/no-go on timsTOF `[M+H]+` true-vs-decoy separation before any Kaggle build | 11-04 | built → exp_065a (Colab T4) | unknown | DGL has no wheels for Kaggle's Python 3.13 / torch 2.11 image, which is why idea_046/129 never moved. `conda-pack` makes the environment relocatable and offline; our RDKit 2026.03.3 metric path is untouched | exp_065a GO → exp_065 (champion + z(GLACIER) on top candidates) |
+| idea_134 | **5-fold ranker-b**: train the exp_027 two-view ranker five times, one per held-out fold, at the Best tier (40,000 steps). Average the five at inference (each saw 80%, together all 100%), and use the out-of-fold scores to train the evidence ranker on every molecule instead of fold 4 alone | 11-04 | not-executed | yes | Fixes all three audit gaps at once: no structure unused, longer training where the merged view was still improving, and ~5x the LambdaRank training groups (~3,000 not-in-library groups instead of ~600). Cost ~5 A100 runs of 2–4 h; folds are independent and can run in parallel sessions | — |
+| idea_135 | **Score every spectrum of a molecule at inference**, not the first 4 (`spectra_eval` 4 → 16), then aggregate as now | 11-04 | not-executed | unknown | Predictions are per molecule (CLAUDE.md); throwing away spectra at inference is free information lost. Cheap: one config value in the Kaggle notebook, judged on the board | bundle with the next ranker submission |
+| idea_136 | **PubChem as a submission asset: approved by J 2026-11-04** for the gated PubChem tier + popularity prior (idea_130, idea_048, idea_047) | 11-04 | approved, not built | yes | Host-cleared (741857) and already ✔ in PROJECT_STATE §7 since 10-17; the remaining gate was J's go, given 2026-11-04. Every 0.42+ public notebook carries this channel | — |

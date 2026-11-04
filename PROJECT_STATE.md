@@ -1,5 +1,26 @@
 # CASMI 2026 — PROJECT STATE
 
+## Aggressive pivot built: two-cut (exp_064), GLACIER packaging (exp_065a); data-usage audit — 2026-11-04
+- **Where we stand:** 0.248 (exp_053) / 0.247 (exp_061). Two different scorers give the same score, so
+  the board is bound by candidates and evidence, not by re-ordering. The public 0.42+ notebooks carry
+  a PubChem tier + popularity prior, two-cut fragment scoring, GLACIER and two engines fused.
+- **exp_064 (Kaggle CPU, ~25–45 min, submits directly):** exp_061 v2 with `fragment.max_cuts` 1 → 2
+  (`max_fragments` 65,536). Two cuts measured at ~4 ms per structure. One change, board-judged.
+- **exp_065a (Colab T4, ~25–45 min):** builds a packed Python 3.11 + torch 2.4.1 + DGL 2.4.0 + ms-pred
+  environment (DGL has no wheels for Kaggle's Python 3.13 / torch 2.11), downloads the official
+  MassSpecGym GLACIER checkpoint, and runs a go/no-go on 40 timsTOF `[M+H]+` enveda-np-examples
+  molecules vs 9 same-nominal-mass decoys each (bar MRR 0.40, random 0.293). Publishes
+  `casmi26-glacier` only on GO. **Untested here** (no GPU or DGL in this session): expect one
+  iteration on package pins; the probe cell prints the failing import.
+- **PubChem approved by J for submission use** (§7 updated, idea_136).
+- **Data-usage audit (idea_134/135):** ranker-b never saw fold 4 (~20%) and was still improving at its
+  step cap; the evidence ranker trained on 2,792 fold-4 molecules (~600 useful not-in-library groups);
+  the wildcard scorers mined 6,000 identities; inference reads only 4 spectra per molecule.
+  Fix: 5-fold ranker-b at 40k steps, averaged at inference, with out-of-fold scores training the
+  evidence ranker on all molecules.
+- **Next builds, in order:** PubChem tier + popularity prior (Colab builder + Kaggle), 5-fold ranker-b
+  (exp_066, five parallel A100 runs), then exp_065 if GLACIER is GO.
+
 ## exp_053 SCORED 0.248 (sub-1104-2): a different scorer, the same score — 2026-11-04
 - 046-final + 050 forward evidence replacing ranker-b: **0.248**, against 0.247 (exp_061) and 0.244.
   Its NP development proxy promised C2 0.366 vs 0.262; the board did not move.
@@ -1497,7 +1518,7 @@ Layered ensemble, fused per molecule, always fill 25 slots, dedupe by InChIKey14
 > additionally needs published training code (rules.md §5.5).
 | Asset | Type | License | Verified? | Link/notes |
 |-------|------|---------|-----------|------------|
-| PubChem | DB | Public domain; **host-cleared by name** | ✔ 2026-10-17 | David Healey, discussion 741857: "PubChem structures for retrieval are acceptable for prize-eligible solutions" and "submitting subsets of PubChem is fine for prize-eligible solutions". The asker specifically raised NCBI depositor-copyright and the fact that offline use *requires* redistributing a subset as a Kaggle Dataset; the host approved anyway. The NCBI caveat we previously logged is not the competition's test. |
+| PubChem | DB | Public domain; **host-cleared by name** | ✔ 2026-10-17 | **Approved by J for submission use 2026-11-04** (gated PubChem tier + popularity prior, idea_136). David Healey, discussion 741857: "PubChem structures for retrieval are acceptable for prize-eligible solutions" and "submitting subsets of PubChem is fine for prize-eligible solutions". The asker specifically raised NCBI depositor-copyright and the fact that offline use *requires* redistributing a subset as a Kaggle Dataset; the host approved anyway. The NCBI caveat we previously logged is not the competition's test. |
 | COCONUT | DB | CC BY 4.0 / CC0; **host-cleared by name** | ✔ 2026-10-17 | David Healey, discussion 743234: "Yes, COCONUT's own license is sufficient." Asked with the hard case on the table — that source collections keep their own rights and FooDB is CC BY-NC — so **no source-collection filtering is required**. Also 745072: "the large molecule libraries like PubChem and COCONUT that are generally treated as open source" are fine. J's exp_005 strategy hold is unaffected; only the licensing objection is removed. |
 | matchms | Code | Apache-2.0 | ☐ | |
 | ms-pred (ICEBERG / GLACIER code) | Code | MIT (GitHub, re-read 2026-10-17) | ✔ 2026-10-17 | **Eligible: Marie Killian cleared the official GLACIER and ICEBERG MassSpecGym checkpoints by name (744556), and David Healey earlier said "MassSpecGym is allowed, so is GLACIER" (744338).** Caveat verified at source 2026-10-17: the repo is MIT but the MassSpecGym checkpoints are **Dropbox links with no stated licence**, and the README does not say MIT covers the weights — so eligibility rests on the by-name clearance, not on a weights licence. NIST-trained weights are gated behind proof of a NIST licence and remain BANNED. Belt-and-braces route if ever needed: retrain with their MIT code on MassSpecGym ourselves. See idea_046. |
