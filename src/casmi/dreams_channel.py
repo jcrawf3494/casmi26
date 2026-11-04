@@ -214,53 +214,37 @@ def find_entry_point(package='dreams', name='compute_dreams_predictions'):
     return found, sorted(seen)
 
 
-def make_embedder(ckpt_path, workdir, batch_size=256, api=None, model_cls=None):
-    """A function `spectra -> (n, d) float32` using only the SSL checkpoint.
+def make_embedder(ckpt_path, workdir=None, batch_size=256, api=None, model_cls=None, n_highest_peaks=60):
+    """A function `spectra -> (n, d) float32` of DreaMS SSL embeddings, from `ssl_model.ckpt` only.
 
-    Tries `api.compute_dreams_predictions(ckpt, mgf, ...)` with the keyword arguments its
-    signature accepts (batch size, the model class, last-layer precursor-token output), each
-    variant validated on the first call. Raises with every attempt if none works.
+    Uses `dreams.api.dreams_intermediates` (read from the installed api.py, 2026-11-04): it loads the
+    checkpoint as the bare pretrained `DreaMS` backbone and returns the last transformer layer's
+    precursor-token output, which is the self-supervised representation. `dreams_embeddings` is
+    never used: it goes through `ContrastiveHead`, the fine-tuned `embedding_model.ckpt`. The model
+    is loaded once; each call writes an MGF to local scratch (not Drive) and removes it.
     """
-    ckpt = str(assert_allowed_checkpoint(ckpt_path))
+    import shutil
+    import tempfile
+    ckpt = assert_allowed_checkpoint(ckpt_path)
     api = api or importlib.import_module('dreams.api')
-    fn = getattr(api, 'compute_dreams_predictions', None)
-    if fn is None:                              # exp_060's first run: not in dreams.api in this version
-        fn, offered = find_entry_point()
-        if fn is None:
-            raise RuntimeError('no compute_dreams_predictions anywhere in dreams; it offers:\n  '
-                               + '\n  '.join(offered))
-    params = set(inspect.signature(fn).parameters)
-    base = {k: v for k, v in dict(batch_size=batch_size, tqdm_batches=False, write_log=False).items()
-            if k in params}
-    extra = {'model_cls': model_cls} if model_cls is not None and 'model_cls' in params else {}
-    last = {'layers_idx': [-1]} if 'layers_idx' in params else {}
-    if last and 'precursor_only' in params:
-        last['precursor_only'] = True
-    # Last-layer precursor-token output first: that is the embedding; the plain call last, since
-    # on the SSL model it may return a pretraining head instead (the shape check catches most).
-    variants = []
-    for kw in (dict(base, **extra, **last), dict(base, **extra), dict(base)):
-        if kw not in variants:
-            variants.append(kw)
-    workdir = Path(workdir)
-    workdir.mkdir(parents=True, exist_ok=True)
-    state = {'chosen': None, 'errors': []}
+    for name in ('dreams_intermediates', 'PreTrainedModel', 'DreaMSModel'):
+        if not hasattr(api, name):
+            raise RuntimeError(f'dreams.api has no {name}; describe() lists what it has')
+    model = api.PreTrainedModel.from_ckpt(ckpt, model_cls or api.DreaMSModel, n_highest_peaks)
+    state = {'chosen': dict(call='dreams_intermediates', layer='last', precursor_only=True,
+                            n_highest_peaks=n_highest_peaks, ckpt=str(ckpt)), 'errors': []}
 
     def embed(spectra):
         spectra = list(spectra)
-        mgf = write_mgf(spectra, workdir / f'batch_{time.time_ns()}.mgf')
+        tmp = Path(tempfile.mkdtemp(prefix='dreams_', dir=workdir if workdir and Path(workdir).is_dir() else None))
         try:
-            tried = [state['chosen']] if state['chosen'] is not None else variants
-            for kw in tried:
-                try:
-                    out = _as_matrix(fn(ckpt, str(mgf), **kw), len(spectra))
-                    state['chosen'] = kw
-                    return out
-                except Exception as exc:          # recorded, then the next variant is tried
-                    state['errors'].append(f'{sorted(kw)}: {type(exc).__name__}: {str(exc)[:300]}')
-            raise RuntimeError('no DreaMS call worked:\n  ' + '\n  '.join(state['errors'][-len(tried):]))
+            mgf = write_mgf(spectra, tmp / 'batch.mgf')
+            out = api.dreams_intermediates(model, str(mgf), precursor_only=True, batch_size=batch_size,
+                                           progress_bar=False, n_highest_peaks=n_highest_peaks,
+                                           compute_attn_matrices=False, compute_embeddings=True)
         finally:
-            mgf.unlink(missing_ok=True)
+            shutil.rmtree(tmp, ignore_errors=True)
+        return _as_matrix(out, len(spectra))
 
     embed.state = state
     return embed

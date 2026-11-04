@@ -56,38 +56,47 @@ def test_write_mgf_one_block_per_spectrum_and_never_empty(tmp_path):
     assert '150.000000 1' in text.split('END IONS')[1]         # empty spectrum gets a stand-in peak
 
 
-def _fake_api(shape_fn, params=('model_ckpt', 'spectra', 'batch_size', 'layers_idx', 'precursor_only')):
-    seen = []
-    ns = {}
-    src = f"def compute_dreams_predictions({', '.join(p if i < 2 else p + '=None' for i, p in enumerate(params))}):\n" \
-          "    seen.append(dict(locals()))\n    return shape_fn(spectra, locals())\n"
-    exec(src, {'seen': seen, 'shape_fn': shape_fn}, ns)
-    return types.SimpleNamespace(compute_dreams_predictions=ns['compute_dreams_predictions']), seen
+def _fake_dreams_api(out_fn):
+    calls = []
+
+    class PreTrainedModel:
+        @classmethod
+        def from_ckpt(cls, ckpt, ckpt_cls, n_highest_peaks):
+            calls.append(('load', pathlib.Path(ckpt).name, ckpt_cls.__name__, n_highest_peaks))
+            return 'MODEL'
+
+    class DreaMSModel:
+        pass
+
+    def dreams_intermediates(model, msdata, **kw):
+        calls.append(('embed', model, kw))
+        return out_fn(pathlib.Path(msdata).read_text().count('BEGIN IONS'))
+
+    return types.SimpleNamespace(PreTrainedModel=PreTrainedModel, DreaMSModel=DreaMSModel,
+                                 dreams_intermediates=dreams_intermediates), calls
 
 
-def _n(mgf):
-    return pathlib.Path(mgf).read_text().count('BEGIN IONS')
-
-
-def test_embedder_uses_the_last_layer_variant_and_remembers_it(tmp_path):
-    api, seen = _fake_api(lambda mgf, kw: np.ones((1, _n(mgf), 16)) if kw.get('layers_idx') else np.ones((_n(mgf), 3)))
-    embed = dc.make_embedder(tmp_path / 'ssl_model.ckpt', tmp_path / 'w', api=api)
-    out = embed([([100.0], [1.0], 200.0)] * 3)
-    assert out.shape == (3, 16) and embed.state['chosen']['layers_idx'] == [-1]
+def test_embedder_loads_the_ssl_backbone_once_and_asks_for_last_layer_embeddings(tmp_path):
+    api, calls = _fake_dreams_api(lambda n: np.ones((n, 1024)))
+    embed = dc.make_embedder(tmp_path / 'ssl_model.ckpt', tmp_path, api=api)
+    assert embed([([100.0], [1.0], 200.0)] * 3).shape == (3, 1024)
     embed([([100.0], [1.0], 200.0)] * 2)
-    assert len(seen) == 2                                      # the chosen variant only, no retries
-    assert not list((tmp_path / 'w').glob('*.mgf'))            # temp files cleaned up
+    loads = [c for c in calls if c[0] == 'load']
+    assert loads == [('load', 'ssl_model.ckpt', 'DreaMSModel', 60)]          # loaded once, bare backbone
+    kw = [c for c in calls if c[0] == 'embed'][0][2]
+    assert kw['compute_embeddings'] is True and kw['compute_attn_matrices'] is False and kw['precursor_only'] is True
+    assert not [p for p in tmp_path.iterdir() if p.name.startswith('dreams_')]  # scratch removed
 
 
-def test_embedder_falls_back_and_reports_everything_it_tried(tmp_path):
-    api, _ = _fake_api(lambda mgf, kw: (_ for _ in ()).throw(KeyError('nope')) if kw.get('layers_idx')
-                       else np.ones((_n(mgf), 32)))
-    embed = dc.make_embedder(tmp_path / 'ssl_model.ckpt', tmp_path / 'w', api=api)
-    assert embed([([1.0], [1.0], 2.0)]).shape == (1, 32)
-    assert any('KeyError' in e for e in embed.state['errors'])
-    api, _ = _fake_api(lambda mgf, kw: np.ones((2, 2)))
-    with pytest.raises(RuntimeError, match='no DreaMS call worked'):
-        dc.make_embedder(tmp_path / 'ssl_model.ckpt', tmp_path / 'w', api=api)([([1.0], [1.0], 2.0)])
+def test_embedder_refuses_the_fine_tuned_checkpoint_and_a_wrong_shape(tmp_path):
+    api, _ = _fake_dreams_api(lambda n: np.ones((n, 1024)))
+    with pytest.raises(ValueError):
+        dc.make_embedder(tmp_path / 'embedding_model.ckpt', api=api)
+    api, _ = _fake_dreams_api(lambda n: np.ones((n + 1, 1024)))
+    with pytest.raises(ValueError):
+        dc.make_embedder(tmp_path / 'ssl_model.ckpt', api=api)([([1.0], [1.0], 2.0)])
+    with pytest.raises(RuntimeError):
+        dc.make_embedder(tmp_path / 'ssl_model.ckpt', api=types.SimpleNamespace())
 
 
 def test_embed_all_normalises_in_chunks():
@@ -130,7 +139,7 @@ def test_merge_features_is_a_left_join():
 def test_module_never_names_the_banned_call_or_hashes():
     text = pathlib.Path(dc.__file__).read_text()
     code = text.split('"""', 2)[2]                              # skip the module docstring
-    assert 'dreams_embeddings(' not in code and 'hashlib' not in text
+    assert 'dreams_embeddings(' not in code and 'ContrastiveHead' not in code.replace('`ContrastiveHead`', '') and 'hashlib' not in text
 
 
 def test_install_applies_the_matchms_shim_on_a_renamed_import(monkeypatch):
