@@ -68,12 +68,19 @@ def _fake_dreams_api(out_fn):
     class DreaMSModel:
         pass
 
+    class MSData:
+        @staticmethod
+        def from_pandas(frame, hdf5_pth, in_mem):
+            calls.append(('msdata', list(frame.columns), str(frame.precursor_mz.dtype)))
+            return frame
+
     def dreams_intermediates(model, msdata, **kw):
         calls.append(('embed', model, kw))
-        return out_fn(pathlib.Path(msdata).read_text().count('BEGIN IONS'))
+        return out_fn(len(msdata))
 
     return types.SimpleNamespace(PreTrainedModel=PreTrainedModel, DreaMSModel=DreaMSModel,
-                                 dreams_intermediates=dreams_intermediates), calls
+                                 dreams_intermediates=dreams_intermediates,
+                                 du=types.SimpleNamespace(MSData=MSData)), calls
 
 
 def test_embedder_loads_the_ssl_backbone_once_and_asks_for_last_layer_embeddings(tmp_path):
@@ -83,6 +90,7 @@ def test_embedder_loads_the_ssl_backbone_once_and_asks_for_last_layer_embeddings
     embed([([100.0], [1.0], 200.0)] * 2)
     loads = [c for c in calls if c[0] == 'load']
     assert loads == [('load', 'ssl_model.ckpt', 'DreaMSModel', 60)]          # loaded once, bare backbone
+    assert [c for c in calls if c[0] == 'msdata'][0][1:] == (['spectrum', 'precursor_mz', 'charge'], 'float64')
     kw = [c for c in calls if c[0] == 'embed'][0][2]
     assert kw['compute_embeddings'] is True and kw['compute_attn_matrices'] is False and kw['precursor_only'] is True
     assert not [p for p in tmp_path.iterdir() if p.name.startswith('dreams_')]  # scratch removed
@@ -217,3 +225,21 @@ def test_load_backbone_allowlists_only_plain_container_globals(monkeypatch):
             raise pickle.UnpicklingError('Unsupported global: GLOBAL os.system was not an allowed global')
     with pytest.raises(pickle.UnpicklingError):
         dc.load_backbone(types.SimpleNamespace(PreTrainedModel=Evil), 'ssl_model.ckpt', object, 60)
+
+
+def test_to_msdata_is_numeric_only_and_keeps_rows():
+    seen = {}
+
+    class MSData:
+        @staticmethod
+        def from_pandas(frame, hdf5_pth, in_mem):
+            seen['frame'] = frame
+            return 'MS'
+
+    out = dc.to_msdata([([150.0, 100.0], [0.5, 2.0], 300.25), ([], [], float('nan'))], '/tmp/x.hdf5',
+                       types.SimpleNamespace(MSData=MSData))
+    f = seen['frame']
+    assert out == 'MS' and len(f) == 2 and f.precursor_mz.tolist() == [300.25, 100.0]
+    assert f.spectrum.iat[0].shape == (2, 2) and f.spectrum.iat[0][0].tolist() == [100.0, 150.0]
+    assert f.spectrum.iat[0][1].max() == 1.0                      # intensities relative to the base peak
+    assert all(str(t) != 'object' for c, t in f.dtypes.items() if c != 'spectrum')

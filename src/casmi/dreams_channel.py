@@ -98,7 +98,7 @@ def _forget(import_name):
         del sys.modules[m]
 
 
-def install(spec, import_name='dreams', max_rounds=12, pip=None, importer=None):
+def install(spec, import_name='dreams', max_rounds=40, pip=None, importer=None):
     """`pip install --no-deps <spec>`, then add missing imports one at a time until it imports.
 
     `--no-deps` keeps the runtime's pinned torch / rdkit / numpy untouched; each round installs
@@ -167,6 +167,34 @@ def write_mgf(spectra, path):
     return path
 
 
+def to_msdata(spectra, hdf5_path, du):
+    """spectra -> a DreaMS `MSData`, numeric columns only, without the MGF reader.
+
+    DreaMS's MGF path adds text columns (`TITLE`, `file_name`) and converts them for HDF5 only when
+    they are `object` dtype; pandas 3 stores text as its own `str` dtype, so h5py raises
+    "Object dtype has no native HDF5 equivalent" (found running DreaMS locally, 2026-11-04). It also
+    parsed `PEPMASS=300.000000` as the integer 300. Building the frame here avoids both: a (2, n)
+    peak array per spectrum (DreaMS's own layout), a float precursor m/z and an integer charge.
+    """
+    peaks, precs = [], []
+    for mz, inten, prec in spectra:
+        mz, inten = np.asarray(mz, dtype=float), np.asarray(inten, dtype=float)
+        ok = np.isfinite(mz) & np.isfinite(inten) & (mz > 0) & (inten > 0)
+        mz, inten = mz[ok], inten[ok]
+        prec = float(prec) if np.isfinite(prec) and prec > 0 else 100.0
+        if not len(mz):                           # DreaMS needs one peak; keep the row count
+            mz, inten = np.array([prec]), np.array([1.0])
+        order = np.argsort(mz, kind='stable')
+        peaks.append(np.stack([mz[order], inten[order] / inten.max()]))
+        precs.append(prec)
+    frame = pd.DataFrame({'spectrum': peaks, 'precursor_mz': np.asarray(precs, dtype=float),
+                          'charge': np.ones(len(precs), dtype=np.int64)})
+    import contextlib
+    import io
+    with contextlib.redirect_stdout(io.StringIO()):          # DreaMS prints a line per load
+        return du.MSData.from_pandas(frame, hdf5_pth=Path(hdf5_path), in_mem=True)
+
+
 def _as_matrix(result, n):
     """Coerce whatever the API returned into an (n, d) float32 array, or raise."""
     if isinstance(result, dict):
@@ -214,7 +242,7 @@ def find_entry_point(package='dreams', name='compute_dreams_predictions'):
     return found, sorted(seen)
 
 
-SAFE_GLOBAL_PREFIXES = ('argparse.', 'pathlib.', 'collections.', 'builtins.', 'numpy.', 'datetime.',
+SAFE_GLOBAL_PREFIXES = ('dreams.', 'argparse.', 'pathlib.', 'collections.', 'builtins.', 'numpy.', 'datetime.',
                         'typing.')
 
 
@@ -256,7 +284,7 @@ def make_embedder(ckpt_path, workdir=None, batch_size=256, api=None, model_cls=N
     import tempfile
     ckpt = assert_allowed_checkpoint(ckpt_path)
     api = api or importlib.import_module('dreams.api')
-    for name in ('dreams_intermediates', 'PreTrainedModel', 'DreaMSModel'):
+    for name in ('dreams_intermediates', 'PreTrainedModel', 'DreaMSModel', 'du'):
         if not hasattr(api, name):
             raise RuntimeError(f'dreams.api has no {name}; describe() lists what it has')
     model, allowed = load_backbone(api, ckpt, model_cls or api.DreaMSModel, n_highest_peaks)
@@ -268,8 +296,8 @@ def make_embedder(ckpt_path, workdir=None, batch_size=256, api=None, model_cls=N
         spectra = list(spectra)
         tmp = Path(tempfile.mkdtemp(prefix='dreams_', dir=workdir if workdir and Path(workdir).is_dir() else None))
         try:
-            mgf = write_mgf(spectra, tmp / 'batch.mgf')
-            out = api.dreams_intermediates(model, str(mgf), precursor_only=True, batch_size=batch_size,
+            msdata = to_msdata(spectra, tmp / 'batch.hdf5', api.du)
+            out = api.dreams_intermediates(model, msdata, precursor_only=True, batch_size=batch_size,
                                            progress_bar=False, n_highest_peaks=n_highest_peaks,
                                            compute_attn_matrices=False, compute_embeddings=True)
         finally:
