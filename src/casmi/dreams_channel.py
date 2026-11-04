@@ -243,7 +243,35 @@ def find_entry_point(package='dreams', name='compute_dreams_predictions'):
 
 
 SAFE_GLOBAL_PREFIXES = ('dreams.', 'argparse.', 'pathlib.', 'collections.', 'builtins.', 'numpy.', 'datetime.',
-                        'typing.')
+                        'typing.', 'torch.', 'pytorch_lightning.', 'lightning_fabric.', 'lightning.')
+
+
+def checkpoint_globals(ckpt):
+    """Every 'module.name' a torch zip checkpoint pickles, read from its data.pkl without loading it."""
+    import pickletools
+    import zipfile
+    with zipfile.ZipFile(ckpt) as z:
+        data = z.read(next(n for n in z.namelist() if n.endswith('data.pkl')))
+    return sorted({a.replace(' ', '.') for op, a, _ in pickletools.genops(data) if op.name == 'GLOBAL' and a})
+
+
+def preallow_checkpoint_globals(ckpt):
+    """Allow-list every class the checkpoint names, by its EXACT pickled name, before loading.
+
+    The real ssl_model.ckpt was pickled on Python <= 3.12 and names `pathlib.PosixPath`, which
+    Python 3.13 resolves to `pathlib._local.PosixPath`; allow-listing the class alone never matches
+    (exp_060's fifth stop). Anything outside SAFE_GLOBAL_PREFIXES raises before torch.load runs.
+    """
+    import torch
+    names = checkpoint_globals(ckpt)
+    other = [n for n in names if not n.startswith(SAFE_GLOBAL_PREFIXES)]
+    if other:
+        raise ValueError(f'checkpoint pickles classes outside the safe list: {other}')
+    for n in names:
+        mod, _, attr = n.rpartition('.')
+        obj = getattr(importlib.import_module(mod), attr)
+        torch.serialization.add_safe_globals([obj, (obj, n)])
+    return names
 
 
 def load_backbone(api, ckpt, model_cls, n_highest_peaks, max_rounds=20):
@@ -258,6 +286,11 @@ def load_backbone(api, ckpt, model_cls, n_highest_peaks, max_rounds=20):
     import re
     import torch
     allowed = []
+    if Path(str(ckpt)).is_file():
+        try:
+            allowed = list(preallow_checkpoint_globals(ckpt))
+        except (OSError, KeyError, StopIteration, __import__('zipfile').BadZipFile):
+            allowed = []                          # not a zip checkpoint: fall back to the loop below
     for _ in range(max_rounds):
         try:
             return api.PreTrainedModel.from_ckpt(ckpt, model_cls, n_highest_peaks), allowed
@@ -266,7 +299,11 @@ def load_backbone(api, ckpt, model_cls, n_highest_peaks, max_rounds=20):
             if not m or not m.group(1).startswith(SAFE_GLOBAL_PREFIXES) or m.group(1) in allowed:
                 raise
             mod, _, name = m.group(1).rpartition('.')
-            torch.serialization.add_safe_globals([getattr(importlib.import_module(mod), name)])
+            obj = getattr(importlib.import_module(mod), name)
+            # Register under the EXACT name the file uses as well as the class's own: the real
+            # checkpoint was pickled on Python <= 3.12 as `pathlib.PosixPath`, which Python 3.13
+            # resolves to `pathlib._local.PosixPath`, so allow-listing the class alone never matches.
+            torch.serialization.add_safe_globals([obj, (obj, m.group(1))])
             allowed.append(m.group(1))
     raise RuntimeError(f'checkpoint still refuses to load after allow-listing {allowed}')
 

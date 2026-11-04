@@ -243,3 +243,37 @@ def test_to_msdata_is_numeric_only_and_keeps_rows():
     assert f.spectrum.iat[0].shape == (2, 2) and f.spectrum.iat[0][0].tolist() == [100.0, 150.0]
     assert f.spectrum.iat[0][1].max() == 1.0                      # intensities relative to the base peak
     assert all(str(t) != 'object' for c, t in f.dtypes.items() if c != 'spectrum')
+
+
+def test_load_backbone_registers_the_name_the_file_uses(monkeypatch):
+    """The real ssl_model.ckpt names `pathlib.PosixPath` (pickled on Python <= 3.12)."""
+    import pathlib
+    import pickle
+    torch = pytest.importorskip('torch')
+    added = []
+    monkeypatch.setattr(torch.serialization, 'add_safe_globals', lambda xs: added.extend(xs))
+
+    class PTM:
+        @classmethod
+        def from_ckpt(cls, ckpt, model_cls, n):
+            if (pathlib.PosixPath, 'pathlib.PosixPath') not in added:
+                raise pickle.UnpicklingError('Unsupported global: GLOBAL pathlib.PosixPath was not allowed')
+            return 'MODEL'
+
+    model, allowed = dc.load_backbone(types.SimpleNamespace(PreTrainedModel=PTM), 'ssl_model.ckpt', object, 60)
+    assert model == 'MODEL' and allowed == ['pathlib.PosixPath']
+
+
+def test_checkpoint_globals_are_read_without_loading_and_preallowed(tmp_path, monkeypatch):
+    import argparse
+    import pathlib
+    torch = pytest.importorskip('torch')
+    p = tmp_path / 'ssl_model.ckpt'
+    torch.save({'hyper_parameters': {'args': argparse.Namespace(x=pathlib.Path('/a'))},
+                'state_dict': {'w': torch.zeros(2)}}, p)
+    names = dc.checkpoint_globals(p)
+    assert 'argparse.Namespace' in names and any(n.endswith('PosixPath') for n in names)
+    added = []
+    monkeypatch.setattr(torch.serialization, 'add_safe_globals', lambda xs: added.extend(xs))
+    assert dc.preallow_checkpoint_globals(p) == names
+    assert (argparse.Namespace, 'argparse.Namespace') in added
