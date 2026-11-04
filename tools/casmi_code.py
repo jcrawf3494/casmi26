@@ -218,7 +218,7 @@ import os, sys, json, subprocess
 assert os.path.exists('/var/colab/hostname'), 'this cell 00 is the Colab loader; this is not Colab'
 from google.colab import userdata
 os.environ['KAGGLE_API_TOKEN'] = userdata.get('KAGGLE_API_TOKEN').strip()   # never printed
-subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', 'kaggle>=2,<3'], check=True)
+subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', 'kaggle>=2,<3', 'six'], check=True)
 from kaggle.api.kaggle_api_extended import KaggleApi
 _api = KaggleApi(); _api.authenticate()
 _ref = f"{{_api.get_config_value('username')}}/casmi26-code"
