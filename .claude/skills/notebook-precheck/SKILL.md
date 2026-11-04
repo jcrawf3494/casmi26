@@ -75,11 +75,15 @@ Read the notebook top to bottom as if executing it fresh, and check:
 5b1. **Kaggle auth (rules.md §1.3c).** The script flags as ERROR any `kaggle.json`,
    `KAGGLE_KEY` or `KAGGLE_USERNAME` in the notebook's own code. The fix is the canonical cell in
    docs/ENV.md "Kaggle API authentication": `KAGGLE_API_TOKEN` set before `import kaggle`.
-5b2. **Stamped code (rules.md §1.3b).** The script also flags as ERROR a notebook that imports
-   `casmi` with no generated cell 00, a cell 00 whose version differs from `src/casmi/`, and any
-   leftover Drive-`src/` or `casmi26-repo` loader. The fix is `python -m casmi.stamp <notebook>`,
-   never a hand edit of cell 00. The script ignores cell 00's text for every other check: it is
-   casmi's source carried as data.
+5b2. **Cell 00 (rules.md §1.3b).** New notebooks have a generated **loader** cell 00
+   (`# [cell 00] casmi loader`); the script runs `tools/casmi_code.py check` on it and flags as
+   ERROR: no cell 00 in a notebook that imports `casmi`, a loader that is not the first code cell
+   or is for the wrong platform, a `casmi` import missing from `CASMI_MODULES`, a listed module not
+   in `src/casmi/`, and on Kaggle a `CASMI_ATTACH` without `casmi26-code` or a header
+   `Attach on Kaggle:` line that differs from it. The fix is `python tools/casmi_code.py cell
+   <notebook>` (plus `--attach ...` on Kaggle), never a hand edit. Old notebooks with an embedded
+   stamped cell 00 are still checked for staleness as before (fix: `python -m casmi.stamp
+   <notebook>`); do not convert them. The script ignores cell 00's text for every other check.
 5c. **Third-party API drift.** A name that exists in a library's docs may not exist in the
    version the runtime installs, and a static check cannot see that. Cross-check every
    third-party import against [docs/ENV.md](docs/ENV.md), which records what Colab's Python

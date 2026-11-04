@@ -36,14 +36,21 @@ author (J, 2026-10-13). Agent authorship belongs in the commit trailer and the p
 request, nowhere inside the notebook. Existing notebooks are not retrofitted.
 
 ## Mandatory cell structure (in this order)
-- **Cell 00 (between the header and Config) — stamped casmi code (generated).** Never write or edit it by hand. After creating
-   the notebook, and after any change to `src/casmi/`, run
-   `python -m casmi.stamp --minimal <notebook>` (rules.md §1.3b). It is the only source of `casmi`
-   at runtime: no Drive `src/`, no `casmi26-repo` Dataset. `--minimal` is required on every new
-   notebook: cell 00 then carries only the modules the notebook's cells import, plus what those
-   import themselves, instead of all ~42 modules (~740 KB). **Add an import, re-stamp** — a module
-   cell 00 does not carry is not on disk at run time, and the precheck says so by name.
-   `src/casmi/README.md` is the generated inventory of every module and what it is for.
+- **Cell 00 (between the header and Config) — the casmi loader (generated).** Never write or edit it
+   by hand, and never paste casmi code into a notebook. After creating the notebook, and whenever you
+   add or remove a `casmi` import, run `python tools/casmi_code.py cell <notebook>` (rules.md §1.3b).
+   The loader (~50 lines) gets the code from the private Kaggle Dataset `casmi26-code`, which the
+   GitHub Action publishes automatically when a PR touching `src/casmi/` merges to main:
+   - **Colab** (`runs_on='colab'`): downloads it with the `KAGGLE_API_TOKEN` Colab Secret.
+     `CASMI_CODE_VERSION = None` = latest; `--pin N` pins a version. Header: `Attach on Kaggle: none`.
+   - **Kaggle** (`runs_on='kaggle'`): pass `--attach <slug> ...` for every Dataset the notebook needs
+     (`casmi26-code` is added first automatically). Put the SAME list on the header's
+     `Attach on Kaggle:` line; the precheck fails if they differ, and cell 00 stops at run time
+     naming any Dataset that is not attached.
+   - The LOG & PERSIST cell writes `CASMI_CODE_INFO` to `code_version.json` (the template does).
+   - New code and the notebook that uses it go in the **same PR**; it runs after J merges and the
+     Action publishes (~1 min). `src/casmi/README.md` is the inventory of modules.
+   - Do NOT run `python -m casmi.stamp` on a new notebook, and do not convert old stamped notebooks.
 1. **Header (markdown).** Experiment ID, date, author, one-sentence hypothesis,
    inputs (data + upstream exp IDs), expected outputs, and an empty `Verdict:` line
    to fill in after the run.

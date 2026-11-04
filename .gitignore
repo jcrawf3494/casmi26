@@ -45,3 +45,4 @@ access_token
 *.npy
 *.npz
 *.bin
+dist/                # tools/casmi_code.py build output

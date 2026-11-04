@@ -21,8 +21,11 @@ that skips this checklist.
    attached Kaggle Datasets; estimated runtime with the full hidden test size (~1,500
    spectra / ~400 molecules) fits comfortably inside 9h — target ≤6h for safety margin.
    - **Kaggle-only, no Colab.** A submission notebook has no Colab branch and never mounts
-     Drive. `casmi` comes from the stamped cell 00 (no `casmi26-repo` Dataset; run
-     `python -m casmi.stamp --check <notebook>` before uploading it), and cell 02 asserts
+     Drive. `casmi` comes from the attached `casmi26-code` Dataset via the loader cell 00
+     (`python tools/casmi_code.py cell <nb> --attach ...`, rules.md §1.3b); older submission
+     notebooks with an embedded stamped cell 00 run `python -m casmi.stamp --check <nb>` instead.
+     Before submitting, check cell 00's printed commit is the main commit you meant to submit —
+     Kaggle keeps the Dataset version you attached until you update it. Cell 02 asserts
      `casmi.paths.ENV == 'kaggle'`. `CONFIG['runs_on']='kaggle'`, and cell 02 opens with the
      runtime guard (rules.md §1.3a, docs/ENV.md "Runtime contract"). Never use
      `/kaggle/input` or `import google.colab` to decide the platform.
