@@ -277,3 +277,21 @@ def test_checkpoint_globals_are_read_without_loading_and_preallowed(tmp_path, mo
     monkeypatch.setattr(torch.serialization, 'add_safe_globals', lambda xs: added.extend(xs))
     assert dc.preallow_checkpoint_globals(p) == names
     assert (argparse.Namespace, 'argparse.Namespace') in added
+
+
+def test_msml_names_resolve_to_dreams_classes_without_msml(tmp_path, monkeypatch):
+    """The real ssl_model.ckpt pickles msml.utils.* (DreaMS's former package name)."""
+    import sys
+    torch = pytest.importorskip('torch')
+    fake_dreams_data = types.ModuleType('dreams.utils.data')
+
+    class SpectrumPreprocessor:
+        pass
+    fake_dreams_data.SpectrumPreprocessor = SpectrumPreprocessor
+    monkeypatch.setitem(sys.modules, 'dreams.utils.data', fake_dreams_data)
+    monkeypatch.setattr(dc, 'checkpoint_globals', lambda ckpt: ['msml.utils.data.SpectrumPreprocessor'])
+    added = []
+    monkeypatch.setattr(torch.serialization, 'add_safe_globals', lambda xs: added.extend(xs))
+    assert dc.preallow_checkpoint_globals('x') == ['msml.utils.data.SpectrumPreprocessor']
+    assert (SpectrumPreprocessor, 'msml.utils.data.SpectrumPreprocessor') in added
+    assert 'msml' not in sys.modules

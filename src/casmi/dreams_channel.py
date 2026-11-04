@@ -242,7 +242,7 @@ def find_entry_point(package='dreams', name='compute_dreams_predictions'):
     return found, sorted(seen)
 
 
-SAFE_GLOBAL_PREFIXES = ('dreams.', 'argparse.', 'pathlib.', 'collections.', 'builtins.', 'numpy.', 'datetime.',
+SAFE_GLOBAL_PREFIXES = ('dreams.', 'msml.', 'argparse.', 'pathlib.', 'collections.', 'builtins.', 'numpy.', 'datetime.',
                         'typing.', 'torch.', 'pytorch_lightning.', 'lightning_fabric.', 'lightning.')
 
 
@@ -269,7 +269,10 @@ def preallow_checkpoint_globals(ckpt):
         raise ValueError(f'checkpoint pickles classes outside the safe list: {other}')
     for n in names:
         mod, _, attr = n.rpartition('.')
-        obj = getattr(importlib.import_module(mod), attr)
+        # The real file was written by `msml`, DreaMS's former package name (exp_060's sixth stop):
+        # msml.utils.* resolves to the same classes under dreams.utils.*, with no msml install.
+        target = 'dreams.' + mod[len('msml.'):] if mod.startswith('msml.') else mod
+        obj = getattr(importlib.import_module(target), attr)
         torch.serialization.add_safe_globals([obj, (obj, n)])
     return names
 
