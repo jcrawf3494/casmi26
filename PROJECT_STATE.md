@@ -1,5 +1,81 @@
 # CASMI 2026 — PROJECT STATE
 
+## exp_043 v2 ARCHIVED: the headline reproduces, and reach is the binding limit — 2026-11-03
+- **The headline is a REPRODUCTION, not a discovery, and that has to be said first.** exp_043 v2's
+  `+0.233` same-formula gain over random and `+0.226` over the spectrum-blind order were already
+  quoted verbatim in `ideas.md` (idea_113, idea_114) and exp_047 v2's whole design rested on them.
+  What was missing was the archived record, which this file's own open item named. This run closes
+  it and reproduces the earlier execution to every quoted digit: **0.23310 CI [0.18402, 0.28181]**
+  against the quoted +0.233 [0.184, 0.282]. Colab GPU, 12.9 min, code `8372a7380cbf`, run folder
+  `ckpts/exp_043/v2/20261103-2333`. Verdict DIAGNOSTIC_ONLY, which is the notebook's design.
+- **NEW #1 — the spectrum-blind baseline is worthless, and on NP chemistry it is harmful.**
+  `blind_vs_random` is **+0.0070 CI [−0.0201, 0.0369]** overall, crossing zero, and **−0.0620 CI
+  [−0.0972, −0.0269]** on the NP report — *significantly worse than random*. Expected direction,
+  worth stating plainly: a "what is common" prior points away from natural products. **This retires
+  v1's defect for good.** v1's "blind" order sorted same-formula isomers by mass then key and they
+  tie on mass, so it was a second random order; v2's real prevalence baseline turns out to be no
+  better than the thing it replaced. So `+0.226` vs blind is not a weaker claim than `+0.233` vs
+  random — the two baselines are the same baseline.
+- **NEW #2 — half the cohort never lets the scorer try, and that answers exp_054's question.** Of
+  327 molecules, **55 (16.8%) have ZERO same-formula candidates** in the window and score a
+  guaranteed **0.000** mean RR whatever the scorer does; 16 have exactly one (mean RR 0.5625); only
+  **164 (50.2%)** have the answer present among ≥2, which is the analysed set. exp_054 asked which
+  revived target has headroom — formula-side or same-formula-isomer discrimination — and this
+  resolves **toward reach**. Stated carefully, because it is the claim most worth attacking: it does
+  **not** prove isomer discrimination is maxed out. It shows the ranker beats both available
+  baselines by a wide margin there, while 16.8% of queries are unreachable by construction. Those
+  are different kinds of evidence and only the second is a hard ceiling.
+- **NEW #3 — size groups (vs blind):** 2–5 +0.1488 [−0.0298, 0.3214] **not significant**; 6–10
+  **+0.3241** [0.1839, 0.4663]; 11–25 **+0.3041** [0.1370, 0.4624]; 26+ +0.1967 [0.1281, 0.2708].
+  Peaks mid-size, weakest where the group is smallest and there is least to discriminate.
+- **NEW #4 — the prior's price, both sides.** C2 external-only all-queries 0.2120 (λ=0) →
+  **0.2441** (λ=1.0) n=327; NP 0.3564 → **0.3926** n=27; C1 spectrum holdout 0.6645 → 0.6453 n=26,
+  `c1_cost_side` **−0.0192 CI [−0.0442, 0.000]**. So `prior_lam` 1.0 buys +0.032 C2 / +0.036 NP and
+  costs −0.019 C1 — the champion's own trade, measured independently, reproducing exp_036. C3 is
+  0.0 in every arm, as a deletion proxy with no generation must be.
+- **Ledger consequence: idea_107's first trigger is NOT met.** It read "exp_043 shows within-formula
+  discrimination weak against the prevalence baseline"; discrimination against that baseline is
+  **strong**. idea_107 is left to its second trigger, exp_045.
+- **The caveat that matters most:** the same-formula group is defined with the **true formula as a
+  labelled oracle**, which we do not have at inference, so +0.2261 measures discrimination ability
+  under a condition we do not hold — exactly why it reads as no headroom there. NP n=27 with
+  `small_np: True` against the notebook's 60-molecule minimum, so every NP figure including the
+  −0.0620 rests on 27 molecules; C1 has only 26 eligible. `experiments.csv`'s cv columns carry the
+  λ=1.0 operating point and are **proxies, not the honest CV**.
+
+## exp_055 RAN AND IS REJECTED: MassSpecGym adds 78 structures against a bar of 5,000 — 2026-11-03
+- **The pre-registered expectation held, and it held hard.** 28,817 of MassSpecGym v1.5's 28,895
+  structures are **already in `train.parquet`** — 99.73% overlap, added share **0.27%**, **78 added
+  structures** against a pre-registered bar of 5,000. That was written down before the run because
+  all four of its sources (MoNA, MassBank, GNPS, the authors' in-house MSnLib) are already ingest
+  libraries there as `mona`, `massbank`, `gnps`, `pluskal_ms2`, so the overlap is structural, not
+  incidental. Colab CPU, 15.8 min, code `556a2c66404c`, run folder `ckpts/exp_055/v1/20261103-2019`.
+- **Thin on its own terms too.** 310 spectra on those 78, median 2 per structure, 34 singletons.
+  Even a bar of 78 would not fund a scorer retrain.
+- **The leak guard did real work: 5,830 of the library's own structures are identities we report
+  on** — `enveda-np-examples` plus frozen held-out fold 4 — dropped before anything was written
+  (54,434 rows removed of 231,104, 176,670 kept). Had they been kept, every honest CV number
+  downstream would have been measuring memorisation. This is the count that cell exists to print.
+- **Both schema fixes confirmed over all 231,104 rows.** Polarity read off the adduct: **231,104
+  resolved, 0 unresolved, all positive** — so the v1 probe's observation did hold, but this run
+  *measured* it instead of assuming it, and an adduct with no charge sign would have arrived as
+  None and been reported rather than defaulted. Peak parsing: **0 rows dropped, 0 unparseable
+  SMILES, no entirely-empty column.** Cell 06 spent 878s of the 15.8 min canonical-keying 231,104
+  SMILES.
+- **Gate: `PASS-BY-DOCUMENTATION`**, column `None`, four sources, none prohibited. v1.5 still
+  carries no source column, so the certification rests on arXiv:2410.23326 read 2026-11-03 and is
+  archived in `provenance.json` — the documented route, used as designed.
+- **What this closes: MassSpecGym as a source of added training structures.** idea_120 is answered
+  with a count, not an argument, and should not be revisited on structure-count grounds. The asset
+  is **not disqualified** — eligible, logged, now harmonised — it is redundant with what we hold.
+- **What it does NOT test, flagged and not pursued:** 176,670 trainable rows survived the leak
+  guard, and every one is an additional *spectrum* on a structure `train.parquet` already holds.
+  The bar was pre-registered on added *structures*, so REJECTED answers the question asked;
+  whether more spectra per known structure trains a better scorer is untested.
+- **Open work after this:** exp_053 (needs the Kaggle Dataset upload J holds), exp_043 v2 as the
+  highest-value measurement, and exp_056 — the 0.244 champion with forward evidence as the single
+  change — still unbuilt and still awaiting J's go.
+
 ## The 0.480 public notebook, mined for ideas; exp_057 and exp_058 built to test them — 2026-11-03
 - **Nothing was run.** One new module (`casmi.rank_fusion`, 25 tests), two new notebooks, ledger
   rows. No training, no submission, no external asset, no merge.
@@ -646,7 +722,8 @@
 - Nothing was run. No `src/casmi/` change, so no re-stamp: the three notebooks keep stamp `78f997640de9`.
   Precheck 0 errors / 0 warnings on all three; tests 423 pass, 7 skip, with the same 12 failures and one
   collection error that this container always has for the missing `torch`.
-- **Still open:** no executed record exists on main for exp_042, exp_043 v2, exp_044 v2, exp_045, or the
+- **Still open (exp_043 v2 CLOSED 2026-11-03, see the section above):** no executed record exists
+  on main for exp_042, exp_044 v2, exp_045, or the
   GitHub-track exp_046 / exp_047 / exp_048 — no `experiments.csv` rows, no `executed_experiments/`
   folders, no open PRs. The `exp_046` and `exp_050` rows that `experiments.csv` does carry are the **local
   wildcard namespace**, a different experiment from the fingerprint predictor. Runs reported in chat are
