@@ -24,6 +24,43 @@
   on Kaggle (`write_submission=False`). Then fill `dataset_versions`, `reviewed_cv_record`
   (exp_060) and `predicted_lb`, set `write_submission=True`, and submit.
 
+## exp_060 RAN: ranker v2 NP-ONLY (ships to Kaggle); DreaMS SSL features REJECTED — 2026-11-04
+- Colab A100, 24.3 min, code v5. In-session cells 08d (checkpoint class names) and 09b (pickle
+  saves) were added; both fixes are now in PR #140.
+- **A, ranker v2: NP-ONLY.**
+  - Report half +0.0026 [−0.0015, 0.0070]; NP +0.0176 [−0.0066, 0.0467].
+  - **NP not-in-library +0.0572 [0.0088, 0.1171]** clears the bar.
+  - It trades in-library rank (NP 0.861 → 0.810) for not-in-library rank (0.390 → 0.447).
+  - Per the pre-registered rule, **exp_061 ships `ranker_v2` to Kaggle** as the board probe of
+    which population the test resembles.
+- **B, DreaMS: REJECTED.**
+  - −0.0007 on the report half; −0.0319 [−0.0698, −0.0021] on NP not-in-library.
+  - Alone it is weaker than entropy Layer A (in-library 0.810 vs 0.886; analog Tanimoto 0.200 vs
+    0.210).
+  - Real weights confirmed: smoke cosine 0.122, 310,708 spectra embedded in 4.8 min.
+  - DreaMS stays off the submission path. Revisit only as an encoder initialisation (idea_076).
+- **Standing signal:** the plain ranker alone still beats every learned order on not-in-library
+  rows (NP 0.4745 vs v2 0.4471). The learned models do not yet route as well as "trust the ranker
+  when the answer is not in the library".
+- **Correction:** I blamed the parquet failure on a pyarrow upgrade. The run printed pyarrow
+  21.0.0 both in memory and on disk, so that was wrong, and I could not reproduce the failure
+  here. Most likely another Arrow copy loaded by a DreaMS dependency (pyopenms is the suspect).
+  The pickle save is what fixed it. PR #140's no-upgrade installer is still a sound safeguard but
+  does not address this.
+- Review: `executed_experiments/exp_060/results.md`.
+
+## exp_060 v2: pinned to casmi26-code v5, whole notebook run against real DreaMS — 2026-11-04
+- v1's Colab run stopped five times in cells 08–09 on DreaMS mismatches I could not test from here:
+  matchms rename, API entry point, torch 2.6 safe loading, DreaMS's own pickled classes, and the MGF
+  reader breaking on pandas 3. J's fork of DreaMS (`jcrawf3494/DreaMS`) made it installable in this
+  session, and every fix is now in casmi26-code **v5** (PR #138).
+- **v2 pins cell 00 to v5**, so a session cannot load older code again. Cells 05–15 were run end to
+  end here against the real DreaMS package, with a full-size replica checkpoint built from
+  `pre_train.sh` (random weights, so the run checks the code path, not the embeddings), on the
+  synthetic world. Part A ships v2 as NP-ONLY, unchanged. Remaining unknown: the real
+  `ssl_model.ckpt` file, which the same training code saved.
+- J: delete any v1 drop-in cells; run v2 fresh.
+
 ## exp_059 RAN (REJECTED at +0.02); exp_060 built: ranker v2 + DreaMS — 2026-11-04
 - **exp_059 v1, Colab T4, 35.4 min.** The gate reproduced exactly (0.1952 / 0.8871 / 0.1185).
   - **Report half:** model vs gate +0.0037 [0.0004, 0.0073], not-in-library +0.0080
