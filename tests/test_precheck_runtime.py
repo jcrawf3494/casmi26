@@ -100,10 +100,12 @@ def test_loader_notebook_with_an_unlisted_import_fails(tmp_path):
     assert any("does not check casmi.metric" in e for e in errs)
 
 
-def test_stale_stamp(tmp_path):
-    stale = stamp.render_cell({"paths.py": "ENV = 'old'\n"})
-    errs = _errors(tmp_path, stale, CONFIG, GUARD, stamped=False)
-    assert any("stale code copy" in e for e in errs)
+def test_frozen_stamp_is_judged_on_itself(tmp_path):
+    # rules.md §1.3b.8: an old notebook's copy differing from src/casmi/ is fine; a hand edit is not.
+    frozen = stamp.render_cell({"paths.py": "ENV = 'old'\n"})
+    assert not any("stale code copy" in e for e in _errors(tmp_path, frozen, CONFIG, GUARD, stamped=False))
+    edited = frozen.replace("ENV = 'old'", "ENV = 'hand edit'")
+    assert any("edited by hand" in e for e in _errors(tmp_path, edited, CONFIG, GUARD, stamped=False))
 
 
 @pytest.mark.parametrize("loader", ["SRC = '/content/drive/MyDrive/casmi26/src'",

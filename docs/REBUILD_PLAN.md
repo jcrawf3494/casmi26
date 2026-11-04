@@ -42,11 +42,11 @@ similarity and learns when to trust it. exp_057 found the gate costs not-in-libr
 
 | # | exp | what | runs on | adds | status |
 |---|---|---|---|---|---|
-| 1 | **exp_059** | Evidence ranker v1: deeper slate (ranker top 100 ∪ Layer A top 50) + LightGBM LambdaRank over the features above. Report: exp_057's report half (reproduces the 0.1952 gate) **and** the NP arm (all fold-4 `enveda-np-examples` molecules, excluded from training) | Colab GPU, ~1–1.5 h | the learned ranker and the deeper slate | **built 2026-11-04** |
-| 2 | exp_060 | Kaggle offline inference of #1 on the test: champion candidates + learned order. First leaderboard read of the rebuild | Kaggle CPU/GPU | the deployment path | after #1 passes |
-| 3 | exp_061 | Feature additions to #1: exp_046 fingerprint predictor scores, exp_050 forward evidence, both already trained by us | Colab GPU | stronger scorer features | after #1 |
-| 4 | exp_062 | DreaMS embeddings (`ssl_model.ckpt`, licence ✔ 2026-10-17, never loaded) as a library-search channel and a similarity feature | Colab GPU | a second spectral engine | parallel with #3 |
-| 5 | exp_063 | Second candidate source: PubChem mass window gated by our own documentation/NP prior (idea_047), with the learned ranker absorbing the density that sank whole-PubChem before | Colab | reach beyond COCONUT | after #3 |
+| 1 | **exp_059** | Evidence ranker v1: deeper slate (ranker top 100 ∪ Layer A top 50 ∪ champion 25) + LightGBM LambdaRank | Colab T4, 35 min | the learned ranker and the deeper slate | **ran 2026-11-04: REJECTED at +0.02** (+0.0037 [0.0004, 0.0073]; NP +0.0133, CI crosses 0). The slate lifts NP not-in-library reach 0.708 → 0.833, but training was in-library heavy and stopped at 40 trees |
+| 2 | **exp_060** | **Part A**, ranker v2: class-share group weights, ndcg@25 stopping, on exp_059's saved slates. **Part B**, DreaMS `ssl_model.ckpt` embeddings as 5 feature columns, v2 vs v2 + DreaMS on identical molecules | Colab L4, ~1–2 h (A in ~10 min) | the fixed ranker; a second spectral engine | **built 2026-11-04** |
+| 3 | exp_061 | Kaggle offline inference of exp_060's shipped model on the test. First leaderboard read of the rebuild. With DreaMS, its code and checkpoint go into a Kaggle Dataset | Kaggle | the deployment path | after exp_060 ships a model |
+| 4 | exp_062 | Feature additions: exp_046 fingerprint predictor scores, exp_050 forward evidence, both already trained by us (exp_056 folded in) | Colab GPU | stronger scorer features | after exp_060 |
+| 5 | exp_063 | Second candidate source: PubChem mass window gated by our own documentation/NP prior (idea_047), with the learned ranker absorbing the density that sank whole-PubChem before | Colab | reach beyond COCONUT | after exp_062 |
 | 6 | exp_064+ | De novo (Layer C) as a deliberate bet, only once 1–5 are on the board | — | class-3 credit | December |
 
 Each step ships as **one Colab notebook plus at most one Kaggle notebook**, and the leaderboard is

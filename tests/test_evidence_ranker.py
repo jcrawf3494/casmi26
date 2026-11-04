@@ -208,3 +208,58 @@ def test_fit_without_a_usable_validation_set_still_trains():
     empty = train.assign(label=0)                     # no group contains its answer
     booster = er.fit(train, dict(LGB_CFG, lgb_rounds=5), valid=empty)
     assert booster.num_trees() > 0
+
+
+def test_scenario_weights_give_each_scenario_its_share():
+    f = pd.DataFrame({'group': [er.group_id(f'M{i}', 'in_library') for i in range(8)] * 2
+                      + [er.group_id(f'N{i}', 'not_in_library') for i in range(2)] * 3})
+    w = er.scenario_weights(f, {'in_library': 0.16, 'not_in_library': 0.45})
+    g = f.assign(w=w).drop_duplicates('group')
+    by = g.groupby(g.group.map(er.scenario_of)).w.sum()
+    assert by['not_in_library'] / by['in_library'] == pytest.approx(0.45 / 0.16)
+    assert g.w.mean() == pytest.approx(1.0)
+    assert er.scenario_weights(f, None) is None
+
+
+def test_weighted_fit_trains_and_predicts_with_a_feature_subset():
+    pytest.importorskip('lightgbm')
+    train, fallback = _toy_stack(40, seed=6)
+    feats = [f for f in er.FEATURES if f != 'frag_mean']
+    booster = er.fit(train, LGB_CFG, valid=train, features=feats,
+                     shares={'in_library': 0.16, 'not_in_library': 0.45})
+    assert booster.feature_name() == feats
+    assert len(er.predict_orders(booster, train, fallback)) == len(fallback)
+
+
+def test_load_run_round_trips_what_exp_059_saves(tmp_path):
+    from casmi import next72 as n72
+    import json
+    stacked = pd.DataFrame({'key': ['a'], 'group': ['M|in_library'], 'label': [1]})
+    groups = pd.DataFrame({'group': ['M|in_library'], 'gate': [['a', 'b']], 'ranker': [['b']], 'layer_a': [[]]})
+    n72.save_frame(stacked, tmp_path / 'slates.parquet')
+    n72.save_frame(groups.assign(**{c: groups[c].map(';'.join) for c in ('gate', 'ranker', 'layer_a')}),
+                   tmp_path / 'groups.parquet')
+    (tmp_path / 'layer_a_scores.json').write_text(json.dumps({'M': {'a': 0.5}}))
+    s, g, la = er.load_run(tmp_path)
+    assert g.gate.iat[0] == ['a', 'b'] and g.layer_a.iat[0] == [] and la == {'M': {'a': 0.5}}
+    assert s.equals(stacked)
+
+
+def test_score_groups_compare_table_and_clears():
+    pytest.importorskip('lightgbm')
+    stacked, fallback = _toy_stack(30, seed=7)
+    booster = er.fit(stacked, dict(LGB_CFG, lgb_rounds=20))
+    gids = sorted(fallback)
+    answers = {g: stacked[(stacked.group == g) & (stacked.label == 1)].key.iat[0] for g in gids}
+    groups = pd.DataFrame(dict(group=gids, canonical_key=[answers[g] for g in gids],
+                               scenario='not_in_library', novelty='C2', gate=[fallback[g] for g in gids],
+                               ranker=[fallback[g] for g in gids], layer_a=[[] for _ in gids],
+                               reach_slate=True))
+    t = er.score_groups(groups, stacked, {'model': booster})
+    assert {'rr_model', 'rr_gate', 'rr_ranker', 'rr_layer_a'} <= set(t.columns)
+    g = er.compare(t, 'model', 'gate', {'in_library': 0.16, 'not_in_library': 0.45}, draws=50)
+    assert g['estimate'] > 0 and g['not_in_library']['estimate'] > 0
+    by, by_cls, w = er.table(t, ['model', 'gate'], {'in_library': 0.16, 'not_in_library': 0.45})
+    assert w['model'] == pytest.approx(0.45 * t.rr_model.mean())
+    assert er.clears(dict(estimate=0.03, ci95=[0.01, 0.05]), 0.02)
+    assert not er.clears(dict(estimate=0.03, ci95=[-0.01, 0.05]), 0.02) and not er.clears(None, 0.02)

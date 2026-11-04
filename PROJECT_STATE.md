@@ -1,5 +1,46 @@
 # CASMI 2026 — PROJECT STATE
 
+## exp_059 RAN (REJECTED at +0.02); exp_060 built: ranker v2 + DreaMS — 2026-11-04
+- **exp_059 v1, Colab T4, 35.4 min.** The gate reproduced exactly (0.1952 / 0.8871 / 0.1185).
+  - **Report half:** model vs gate +0.0037 [0.0004, 0.0073], not-in-library +0.0080
+    [0.0008, 0.015]. Real, but 5x under the bar.
+  - **NP arm (48):** +0.0133 [−0.0012, 0.0274], not-in-library +0.0246 [−0.0066, 0.0532].
+  - **The deeper slate works for reach:** NP not-in-library 0.708 → 0.833, report 0.220 → 0.241.
+  - **The model under-uses it:** the ranker alone beats it on not-in-library rows (report 0.1305;
+    NP 0.4745 vs model 0.4146 vs gate 0.3900). Two causes in the outputs:
+    1. **In-library-heavy training.** Only groups that contain their answer train, so ~770
+       in-library vs ~600 not-in-library groups trained it, against a 0.16 : 0.45 target.
+    2. **Early stopping read ndcg@1**, because LightGBM sorts `eval_at`; it stopped at 40 trees.
+  - Review: `executed_experiments/exp_059/results.md`.
+- **exp_060 built (Colab L4 High-RAM, Better ~1–2 h), reusing exp_059's saved slates** (no Layer
+  A recompute).
+  - **Part A, ranker v2:** class-share group weights (`evidence_ranker.scenario_weights`) and
+    ndcg@25-only stopping. Scored vs gate and vs v1. Saved to `part_a.json` before any DreaMS step.
+  - **Part B, DreaMS:** `ssl_model.ckpt` ONLY. `embedding_model.ckpt` is refused by name.
+    - Code installed `--no-deps` from GitHub, adding only the imports it reports missing; torch and
+      rdkit are asserted unchanged. The checkpoint is fetched once from Zenodo into Drive
+      `assets/dreams/`.
+    - The embedder adapts to the installed API's signature and smoke-tests on real spectra, so an
+      API mismatch stops at cell 09 with the listing.
+    - Five features: best cosine to each candidate's library spectra from another library, plus
+      rank, top, gap and presence. The answer is removed in the not-in-library scenario.
+    - v2 vs v2 + DreaMS on the same molecules and split. Diagnostics: a DreaMS-alone order, and
+      analog quality (Tanimoto of the answer to the top-1 hit, Layer A vs DreaMS).
+  - **Decision:** exp_061 (Kaggle) ships v2 + DreaMS only if it adds over v2 and clears the gate;
+    else v2 if v2 clears; else no Kaggle step.
+- **Infrastructure:**
+  - **Old stamped notebooks are FROZEN** (rules §1.3b.8 tightened). `stamp.staleness` now judges
+    cell 00 only against itself (a hand edit, or a missing import), never against today's src. A
+    `src/casmi/` edit no longer turns every old notebook stale. Tests updated; no notebook changed.
+  - `dreams_ssl` is registered in `REGISTERED_ASSETS`, mirroring the §7 ✔ row.
+  - REBUILD_PLAN renumbered: exp_060 is v2 + DreaMS, exp_061 is Kaggle inference.
+- **Checked here:** exp_060 precheck 0 errors. Cells 05–15 ran end to end on a synthetic world:
+  exp_059's cells built the upstream run, with a fake DreaMS API. New tests: `test_dreams_channel.py`
+  (11) and evidence_ranker weights / helpers (+6).
+- **Next step is J's:** merge, then run `notebooks/exp_060_ranker-v2-dreams.ipynb` on Colab L4 or
+  A100 High-RAM, tier Better. Part A prints in ~10 min. If cell 09 stops on the DreaMS API, send
+  me its printout.
+
 ## Rebuild started: docs/REBUILD_PLAN.md, and exp_059 (learned evidence ranker) built — 2026-11-04
 - **Nothing was run.** One plan doc, one new module (`casmi.evidence_ranker`, 14 tests), one
   notebook, one idea row (idea_125). The first notebook on the new loader cell 00 (rules §1.3b),

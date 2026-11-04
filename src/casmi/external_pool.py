@@ -38,6 +38,9 @@ REGISTERED_ASSETS = {
     'pubchem': 'PubChem, public domain (NLM), host-cleared by name (745072); register row in §7',
     'massspecgym': 'MassSpecGym, MIT (code; HF dataset card read 2026-10-11), host-cleared by '
                    'name (742991); aggregate licence governs per §5.3; register row 2026-10-11',
+    'dreams_ssl': 'DreaMS ssl_model.ckpt ONLY (Zenodo 10997887, CC BY 4.0; code MIT), NIST-free '
+                  'gradient path, host-cleared by name (744556); register row 2026-10-17. '
+                  'embedding_model.ckpt is DO NOT USE',
 }
 # Kaggle Datasets that carry only competition data or our own artifacts (path A may attach them).
 COMPETITION_ONLY_DATASETS = ('enveda-casmi26-molecule-id-mass-spectra', 'casmi26-wheels',

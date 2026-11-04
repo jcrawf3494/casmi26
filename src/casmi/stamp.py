@@ -225,27 +225,27 @@ def stamped_files(nb: dict) -> dict[str, str] | None:
 
 
 def staleness(nb: dict, files: dict[str, str] | None = None) -> str | None:
-    """Why `nb`'s cell 00 no longer matches src/casmi/, or None when it matches.
+    """Why `nb`'s embedded cell 00 cannot be trusted to run, or None when it can.
 
-    A minimal notebook is checked against the files IT carries, not against the whole package, and
-    separately against its own imports: a notebook that gained an import its cell 00 does not carry
-    would otherwise pass while failing at runtime with a ModuleNotFoundError, which is the one
-    failure this mode could introduce.
+    Since 2026-11-04 (rules.md §1.3b.8) a stamped notebook is FROZEN: it runs the copy of the code
+    it carries and is never re-stamped, so a later change to src/casmi/ does not make it stale.
+    What can still be wrong is the notebook itself: cell 00 edited by hand (its version no longer
+    matches the modules it carries), or, on the slim stamp, a cell importing a module cell 00 does
+    not carry (a ModuleNotFoundError at run time). `files` is accepted for compatibility and only
+    used to resolve import names; the carried copies are what is judged.
     """
-    files = package_files() if files is None else files
     carried = stamped_files(nb)
     if carried is None:
         return "cell 00 is missing or unreadable"
-    mode = stamped_mode(nb)
-    gone = sorted(name for name in carried if name not in files)
-    if gone:
-        return f"carries {', '.join(gone)}, which src/casmi/ no longer has"
-    want = code_hash({name: files[name] for name in carried})
+    want = code_hash(carried)
     got = stamped_hash(nb)
     if got != want:
-        return f"cell 00 is {got or 'unstamped'}, its {len(carried)} modules now hash to {want}"
-    if mode == MINIMAL:
-        needed = set(notebook_closure(nb, files))
+        return (f"cell 00 says version {got or 'unstamped'} but its {len(carried)} modules hash to "
+                f"{want}: it was edited by hand")
+    if stamped_mode(nb) == MINIMAL:
+        known = dict(package_files() if files is None else files)
+        known.update(carried)
+        needed = set(notebook_closure(nb, known))
         missing = sorted(needed - set(carried))
         if missing:
             return f"cells below import {', '.join(missing)}, which cell 00 does not carry"
