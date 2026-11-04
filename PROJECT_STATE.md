@@ -1,5 +1,7 @@
 # CASMI 2026 — PROJECT STATE
 
+## exp_053a RAN: `casmi26-forward-comparison-v1` version 1 published (2026-11-04 18:18, 0.76 GB, 12 files match the meta, 50 s upload)
+
 ## exp_053 ready for Kaggle (v2 + publisher exp_053a); ranker v3 (exp_062) designed — 2026-11-04
 - **exp_053a (Colab CPU, ~10–40 min):** unpacks exp_052's ZIP from Drive, checks every file against
   `comparison_meta.json` and publishes the private Dataset `casmi26-forward-comparison-v1` with the
