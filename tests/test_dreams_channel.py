@@ -163,3 +163,20 @@ def test_an_unrelated_import_error_still_raises(monkeypatch):
         raise ImportError("cannot import name 'Something' from 'elsewhere'")
     with pytest.raises(ImportError):
         dc.install('x', pip=lambda *a: None, importer=importer)
+
+
+def test_find_entry_point_searches_the_whole_package(tmp_path, monkeypatch):
+    import sys
+    pkg = tmp_path / 'fakedreams'
+    (pkg / 'sub').mkdir(parents=True)
+    (pkg / '__init__.py').write_text('')
+    (pkg / 'api.py').write_text('def dreams_embeddings(msdata): pass\n')
+    (pkg / 'sub' / '__init__.py').write_text('')
+    (pkg / 'sub' / 'inference.py').write_text('def compute_dreams_predictions(model_ckpt, spectra, batch_size=32): pass\n')
+    (pkg / 'broken.py').write_text('import not_a_real_module\n')
+    monkeypatch.syspath_prepend(str(tmp_path))
+    fn, offered = dc.find_entry_point('fakedreams')
+    assert fn is not None and fn.__module__ == 'fakedreams.sub.inference'
+    assert any('dreams_embeddings' in o for o in offered)
+    for m in [m for m in sys.modules if m.startswith('fakedreams')]:
+        del sys.modules[m]

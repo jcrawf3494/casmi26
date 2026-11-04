@@ -186,6 +186,34 @@ def _as_matrix(result, n):
     return arr
 
 
+def find_entry_point(package='dreams', name='compute_dreams_predictions'):
+    """`name` wherever it lives in the installed package (it is not always in `dreams.api`).
+
+    Returns (function or None, sorted 'module.func(signature)' strings of every callable whose name
+    mentions predict / embed / infer), so a miss still prints what the package does offer.
+    """
+    import pkgutil
+    root = importlib.import_module(package)
+    found, seen = None, set()
+    for info in pkgutil.walk_packages(getattr(root, '__path__', []), package + '.'):
+        try:
+            mod = importlib.import_module(info.name)
+        except Exception:                       # an optional submodule that cannot import here
+            continue
+        for attr, obj in list(vars(mod).items()):
+            if not (callable(obj) and str(getattr(obj, '__module__', '')).startswith(package)):
+                continue
+            if any(w in attr.lower() for w in ('predict', 'embed', 'infer')):
+                try:
+                    sig = str(inspect.signature(obj))
+                except (TypeError, ValueError):
+                    sig = '(?)'
+                seen.add(f'{obj.__module__}.{attr}{sig}')
+            if attr == name and found is None:
+                found = obj
+    return found, sorted(seen)
+
+
 def make_embedder(ckpt_path, workdir, batch_size=256, api=None, model_cls=None):
     """A function `spectra -> (n, d) float32` using only the SSL checkpoint.
 
@@ -196,8 +224,11 @@ def make_embedder(ckpt_path, workdir, batch_size=256, api=None, model_cls=None):
     ckpt = str(assert_allowed_checkpoint(ckpt_path))
     api = api or importlib.import_module('dreams.api')
     fn = getattr(api, 'compute_dreams_predictions', None)
-    if fn is None:
-        raise RuntimeError('dreams.api has no compute_dreams_predictions; describe() lists what it has')
+    if fn is None:                              # exp_060's first run: not in dreams.api in this version
+        fn, offered = find_entry_point()
+        if fn is None:
+            raise RuntimeError('no compute_dreams_predictions anywhere in dreams; it offers:\n  '
+                               + '\n  '.join(offered))
     params = set(inspect.signature(fn).parameters)
     base = {k: v for k, v in dict(batch_size=batch_size, tqdm_batches=False, write_log=False).items()
             if k in params}
