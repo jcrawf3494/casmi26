@@ -1,5 +1,25 @@
 # CASMI 2026 — PROJECT STATE
 
+## exp_053 ready for Kaggle (v2 + publisher exp_053a); ranker v3 (exp_062) designed — 2026-11-04
+- **exp_053a (Colab CPU, ~10–40 min):** unpacks exp_052's ZIP from Drive, checks every file against
+  `comparison_meta.json` and publishes the private Dataset `casmi26-forward-comparison-v1` with the
+  Kaggle API. Each packaged `*.zip` is uploaded as `*.zip.bank`, because Kaggle unpacks ZIPs and
+  exp_053 reads `saved_fragments.zip` as a ZIP.
+- **exp_053 v2 (Kaggle T4, Internet OFF, est. 2–6 h):** new cell 02b copies the package to local disk
+  under its original names (restoring `.bank`, or rebuilding the ZIP if a browser upload left a folder),
+  checks every size against the meta, and points `input_root` at that copy. Tested locally on both
+  layouts. Nothing else changed. Attach `casmi26-forward-comparison-v1` + `casmi26-wheels` + the
+  competition data only. Dry run first; `write_submission=True` needs integer `dataset_versions`.
+- **exp_053 is the replace shape** (046-final + 050 forward evidence, no ranker-b), so a score below 0.247
+  is not evidence against forward evidence. The ensemble shape is folded into exp_062 rather than built twice.
+- **exp_062 (ranker v3) design, not built:** score every exp_059 slate candidate with the 046-final
+  inverse models and the 050 forward model and add them as feature columns; retrain LambdaRank.
+  **Leak rule found today:** 046/050 kept all NP identities out of supervised training, so the NP arm is
+  clean, but their 6,000 training identities come from train and can overlap exp_059's fold-4 molecules.
+  v3 must load those identity lists from Drive and drop them from v3's training and report halves.
+  Needs the 046/050 scoring code ported from `submission_comparison_20261028/src/casmi` into `src/casmi`
+  (published via casmi26-code) and a matching Kaggle inference notebook (exp_063).
+
 ## exp_061 SCORED: public LB 0.247 (sub-1104-1), new nominal best — 2026-11-04
 - Champion + exp_060 `ranker_v2` learned order: **0.247** vs 0.244. That is +0.003, under one
   molecule, and exactly the prediction. 0/400 fallbacks, 22 min on Kaggle CPU.
