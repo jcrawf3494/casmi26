@@ -248,7 +248,9 @@ def test_new_notebooks_config_and_syntax_are_consistent():
     for number,version in [(17,3),(20,2),(21,3)]:
         path=next((root/'notebooks').glob(f'exp_{number:03d}_*_v{version}.ipynb'))
         nb=json.loads(path.read_text(encoding='utf-8'))
-        assert stamp.stamped_hash(nb)==stamp.code_hash(stamp.package_files())
+        # Their cell 00 must still match the modules it carries (the precheck's test). Adding a new
+        # module to src/casmi/ does not make an old notebook stale: rules.md §1.3b.8, no re-stamping.
+        assert stamp.staleness(nb) is None, stamp.staleness(nb)
         for cell in nb['cells']:
             if cell['cell_type']=='code':
                 ast.parse(''.join(cell['source']))
