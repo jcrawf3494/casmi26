@@ -1,5 +1,16 @@
 # CASMI 2026 — PROJECT STATE
 
+## Rule: new Colab notebooks mount Drive first (rules.md §1.3d) — 2026-11-04
+- **J:** mount Drive as the very first thing "so I can get it done and look away without risking it
+  not going." Every prompt (Drive authorisation, then the Colab Secrets grant) now happens in the
+  first seconds of Run All; no later cell may open a new prompt. Exempt only for a technical reason
+  (Kaggle notebooks: no Drive).
+- Built into the generated Colab loader (cell 00 now mounts before the secret read, the pip install
+  and the code download) and enforced by `tools/casmi_code.py check`. Template regenerated.
+- **Scope (J):** notebooks already made or already run are NOT changed.
+- Same PR also fixes the second publish failure: `dataset_status` answers 403 while Kaggle
+  processes a new Dataset, so `publish` and the loader read the version from the listing.
+
 ## Code loading redone: casmi26-code Dataset + a ~50-line loader replaces the stamped cell 00 — 2026-11-04
 - **Why (J):** the embedded cell 00 had reached ~220 KB even `--minimal` (exp_057: 5,000+ lines in
   one cell) and ~690 KB whole-package (the template alone carried 463 KB), and Colab froze rendering

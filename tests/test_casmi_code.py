@@ -189,3 +189,46 @@ def test_template_uses_the_loader_and_passes_check():
     nb = json.loads((ROOT / "notebooks" / "templates" / "exp_template.ipynb").read_text())
     assert cc.check(nb) == []
     assert not any("".join(c["source"]).startswith("# [cell 00] casmi code") for c in nb["cells"])
+
+
+def test_colab_loader_mounts_drive_before_any_other_prompt_or_work(tmp_path):
+    """rules.md §1.3d: Drive auth, then the Secrets grant, before installs or downloads."""
+    fake = tmp_path / "fake"
+    (fake / "google" / "colab").mkdir(parents=True)
+    (fake / "kaggle" / "api").mkdir(parents=True)
+    for f in ("google/__init__.py", "kaggle/__init__.py", "kaggle/api/__init__.py"):
+        (fake / f).write_text("")
+    log = tmp_path / "order.txt"
+    (fake / "google" / "colab" / "__init__.py").write_text(
+        f"LOG = {str(log)!r}\n"
+        "class drive:\n    @staticmethod\n    def mount(p): open(LOG, 'a').write('mount\\n')\n"
+        "class userdata:\n    @staticmethod\n    def get(k): open(LOG, 'a').write('secret\\n'); return 'KGAT_x'\n")
+    code = tmp_path / "code"
+    cc.build(code)
+    (fake / "kaggle" / "api" / "kaggle_api_extended.py").write_text(
+        "import types, zipfile\n"
+        f"LOG, ZIP = {str(log)!r}, {str(code / 'casmi.zip')!r}\n"
+        "class KaggleApi:\n"
+        "    def authenticate(self): pass\n"
+        "    def get_config_value(self, k): return 'someone'\n"
+        "    def dataset_list(self, mine, search):\n"
+        "        return [types.SimpleNamespace(ref='someone/casmi26-code', current_version_number=5)]\n"
+        "    def dataset_download_files(self, ref, path, unzip, force, quiet):\n"
+        "        open(LOG, 'a').write('download ' + ref + '\\n'); zipfile.ZipFile(ZIP).extractall(path)\n")
+    text = cc.render_cell("colab", ["paths"])
+    text = text.replace("'/var/colab/hostname'", repr(str(log.parent))).replace("/content/", str(tmp_path) + "/")
+    text = "\n".join("pass  # pip skipped in test" if ln.startswith("subprocess.run(") else ln
+                     for ln in text.split("\n"))
+    r = subprocess.run([sys.executable, "-c", text], cwd=tmp_path, capture_output=True, text=True,
+                       env={**os.environ, "PYTHONPATH": str(fake)})
+    assert r.returncode == 0, r.stderr
+    assert log.read_text().splitlines()[:3] == ["mount", "secret", "download someone/casmi26-code/5"]
+
+
+def test_check_flags_a_colab_loader_that_does_not_mount_first(tmp_path):
+    p = _nb(tmp_path / "c.ipynb", [_md("# header"), _code("CONFIG = dict(runs_on='colab')")])
+    cc.write_cell(p)
+    nb = json.loads(p.read_text())
+    src = "".join(nb["cells"][1]["source"]).replace("drive.mount('/content/drive')\n", "")
+    nb["cells"][1]["source"] = [src]
+    assert any("does not mount Drive before everything else" in i for _, i, _ in cc.check(nb))

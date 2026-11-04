@@ -36,6 +36,12 @@ author (J, 2026-10-13). Agent authorship belongs in the commit trailer and the p
 request, nowhere inside the notebook. Existing notebooks are not retrofitted.
 
 ## Mandatory cell structure (in this order)
+- **Drive is mounted FIRST in every new Colab notebook (rules.md §1.3d, J 2026-11-04).** All of
+   J's clicks — the Drive authorisation and the Colab Secrets grant — happen in the first seconds
+   of Run All so J can look away. The generated cell 00 does this before any install, download or
+   data read; never add a later cell that opens a new prompt (`input()`, another mount path, a new
+   secret, an OAuth flow). Exempt only for a technical reason stated in the Runtime plan (Kaggle
+   notebooks have no Drive). Do not retrofit notebooks that are already made or already run.
 - **Cell 00 (between the header and Config) — the casmi loader (generated).** Never write or edit it
    by hand, and never paste casmi code into a notebook. After creating the notebook, and whenever you
    add or remove a `casmi` import, run `python tools/casmi_code.py cell <notebook>` (rules.md §1.3b).

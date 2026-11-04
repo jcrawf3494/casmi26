@@ -43,6 +43,11 @@ Key ledgers: `ideas.md` (§3b), `scored_notebooks.md` (§7), `resources_index.md
 - Layer C: de novo generation (spectrum+formula-conditioned).
 - Fusion: confidence-gated merge into one 25-slot list.
 
+- **New Colab notebooks mount Drive FIRST** (cell 00, before any install or data read), so every
+  prompt J must click comes at the start of Run All and nothing stalls later (rules.md §1.3d,
+  decided 2026-11-04). Exempt only for a technical reason (Kaggle has no Drive). Notebooks already
+  made or already run are not changed.
+
 ## Repo conventions
 - Logic lives in `src/casmi/`; notebooks are thin orchestrators.
 - Notebooks: ALWAYS follow the `notebook-authoring` skill. No exceptions.
