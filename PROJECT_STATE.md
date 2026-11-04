@@ -1,5 +1,16 @@
 # CASMI 2026 — PROJECT STATE
 
+## exp_061 v2: ready to submit — 2026-11-04
+- v1 dry run on Kaggle passed: 40 min, 0 of 400 fallbacks, both files full-25, 400 molecules
+  re-ordered, 0 new leaders (expected: the visible test is in-library), projected 0.82 h.
+- v2 fixes cell 07: a recursive glob matched `ranker_meta.json` twice under Kaggle's
+  `datasets/<user>/<slug>/<slug>/` layout. It sets `write_submission=True`, the reviewed CV record
+  (exp_060), `predicted_lb` 0.247, and Dataset versions as "latest as of 2026-11-04", because the
+  exact numbers were not read from the Input panel.
+- **Next (J):** import `notebooks/exp_061_evidence-ranker-submission_v2.ipynb` on Kaggle, attach
+  the same five Datasets plus the competition data, then Save Version and submit. Tag `sub-1104-N`
+  and fill in the LB in experiments.csv.
+
 ## exp_061 built: ranker_v2 on Kaggle (publisher + offline submission), both run end to end here — 2026-11-04
 - **exp_061a (Colab, ~2 min, CPU):** copies exp_060's `ranker_v2` from Drive, with its meta and a
   LightGBM 4.6.0 wheel, into the private Kaggle Dataset `casmi26-evidence-ranker`, and records the
