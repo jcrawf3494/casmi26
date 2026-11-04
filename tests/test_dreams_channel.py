@@ -131,3 +131,35 @@ def test_module_never_names_the_banned_call_or_hashes():
     text = pathlib.Path(dc.__file__).read_text()
     code = text.split('"""', 2)[2]                              # skip the module docstring
     assert 'dreams_embeddings(' not in code and 'hashlib' not in text
+
+
+def test_install_applies_the_matchms_shim_on_a_renamed_import(monkeypatch):
+    import sys
+    fake_sim = types.ModuleType('matchms.similarity')
+    fake_sim.ModifiedCosineGreedy = object
+    monkeypatch.setitem(sys.modules, 'matchms', types.ModuleType('matchms'))
+    monkeypatch.setitem(sys.modules, 'matchms.similarity', fake_sim)
+    sys.modules['matchms'].similarity = fake_sim
+
+    def importer(name):
+        if name == 'dreams.api' and not hasattr(fake_sim, 'ModifiedCosine'):
+            raise ImportError("cannot import name 'ModifiedCosine' from 'matchms.similarity'")
+        return types.ModuleType(name)
+
+    assert dc.install('x', pip=lambda *a: None, importer=importer) == ['shims']
+    assert fake_sim.ModifiedCosine is object
+    assert dc.apply_shims() == []                    # idempotent
+
+
+def test_an_unrelated_import_error_still_raises(monkeypatch):
+    import sys
+    fake_sim = types.ModuleType('matchms.similarity')
+    fake_sim.ModifiedCosine = object
+    monkeypatch.setitem(sys.modules, 'matchms', types.ModuleType('matchms'))
+    monkeypatch.setitem(sys.modules, 'matchms.similarity', fake_sim)
+    sys.modules['matchms'].similarity = fake_sim
+
+    def importer(name):
+        raise ImportError("cannot import name 'Something' from 'elsewhere'")
+    with pytest.raises(ImportError):
+        dc.install('x', pip=lambda *a: None, importer=importer)

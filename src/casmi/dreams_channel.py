@@ -75,6 +75,29 @@ def fetch_checkpoint(url, dest, min_bytes=10_000_000, timeout=600):
 
 # ---- installing and describing the package -------------------------------------------------------
 
+def apply_shims():
+    """Known API renames DreaMS's code predates. Returns the shims applied.
+
+    matchms 0.32 renamed `ModifiedCosine` to `ModifiedCosineGreedy` with the same constructor and
+    `.pair()` output (docs/ENV.md); DreaMS imports the old name and Colab installs a new matchms
+    (exp_060's first run stopped on exactly this ImportError).
+    """
+    applied = []
+    try:
+        import matchms.similarity as mss
+    except ImportError:
+        return applied
+    if not hasattr(mss, 'ModifiedCosine') and hasattr(mss, 'ModifiedCosineGreedy'):
+        mss.ModifiedCosine = mss.ModifiedCosineGreedy
+        applied.append('matchms.similarity.ModifiedCosine = ModifiedCosineGreedy')
+    return applied
+
+
+def _forget(import_name):
+    for m in [m for m in sys.modules if m == import_name or m.startswith(import_name + '.')]:
+        del sys.modules[m]
+
+
 def install(spec, import_name='dreams', max_rounds=12, pip=None, importer=None):
     """`pip install --no-deps <spec>`, then add missing imports one at a time until it imports.
 
@@ -97,7 +120,14 @@ def install(spec, import_name='dreams', max_rounds=12, pip=None, importer=None):
                 raise
             pip(PIP_NAMES.get(missing, missing))
             added.append(missing)
-            importlib.invalidate_caches()
+        except ImportError:
+            # a renamed name inside an installed package ("cannot import name ..."): shim it once
+            shims = apply_shims()
+            if not shims or 'shims' in added:
+                raise
+            added.append('shims')
+        _forget(import_name)
+        importlib.invalidate_caches()
     raise RuntimeError(f'{import_name} still does not import after installing {added}')
 
 
