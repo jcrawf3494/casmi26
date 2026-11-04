@@ -189,3 +189,31 @@ def test_find_entry_point_searches_the_whole_package(tmp_path, monkeypatch):
     assert any('dreams_embeddings' in o for o in offered)
     for m in [m for m in sys.modules if m.startswith('fakedreams')]:
         del sys.modules[m]
+
+
+def test_load_backbone_allowlists_only_plain_container_globals(monkeypatch):
+    import argparse
+    import pickle
+    torch = pytest.importorskip('torch')
+    added = []
+    monkeypatch.setattr(torch.serialization, 'add_safe_globals', lambda xs: added.extend(xs))
+    state = {'n': 0}
+
+    class PTM:
+        @classmethod
+        def from_ckpt(cls, ckpt, model_cls, n):
+            state['n'] += 1
+            if argparse.Namespace not in added:
+                raise pickle.UnpicklingError('Weights only load failed... Unsupported global: GLOBAL '
+                                             'argparse.Namespace was not an allowed global by default.')
+            return 'MODEL'
+
+    api = types.SimpleNamespace(PreTrainedModel=PTM)
+    assert dc.load_backbone(api, 'ssl_model.ckpt', object, 60) == ('MODEL', ['argparse.Namespace'])
+
+    class Evil:
+        @classmethod
+        def from_ckpt(cls, ckpt, model_cls, n):
+            raise pickle.UnpicklingError('Unsupported global: GLOBAL os.system was not an allowed global')
+    with pytest.raises(pickle.UnpicklingError):
+        dc.load_backbone(types.SimpleNamespace(PreTrainedModel=Evil), 'ssl_model.ckpt', object, 60)

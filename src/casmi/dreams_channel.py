@@ -214,6 +214,35 @@ def find_entry_point(package='dreams', name='compute_dreams_predictions'):
     return found, sorted(seen)
 
 
+SAFE_GLOBAL_PREFIXES = ('argparse.', 'pathlib.', 'collections.', 'builtins.', 'numpy.', 'datetime.',
+                        'typing.')
+
+
+def load_backbone(api, ckpt, model_cls, n_highest_peaks, max_rounds=20):
+    """`PreTrainedModel.from_ckpt` under torch >= 2.6's weights_only loading.
+
+    DreaMS stores its hyperparameters as an `argparse.Namespace`, which torch 2.6+ refuses by
+    default (exp_060's third stop). Rather than turning safe loading off, each refused global is
+    allow-listed only if it is a plain container type from `SAFE_GLOBAL_PREFIXES`; anything else
+    is re-raised. Returns (model, allowed globals).
+    """
+    import pickle
+    import re
+    import torch
+    allowed = []
+    for _ in range(max_rounds):
+        try:
+            return api.PreTrainedModel.from_ckpt(ckpt, model_cls, n_highest_peaks), allowed
+        except pickle.UnpicklingError as exc:
+            m = re.search(r'Unsupported global: GLOBAL ([\w\.]+)', str(exc))
+            if not m or not m.group(1).startswith(SAFE_GLOBAL_PREFIXES) or m.group(1) in allowed:
+                raise
+            mod, _, name = m.group(1).rpartition('.')
+            torch.serialization.add_safe_globals([getattr(importlib.import_module(mod), name)])
+            allowed.append(m.group(1))
+    raise RuntimeError(f'checkpoint still refuses to load after allow-listing {allowed}')
+
+
 def make_embedder(ckpt_path, workdir=None, batch_size=256, api=None, model_cls=None, n_highest_peaks=60):
     """A function `spectra -> (n, d) float32` of DreaMS SSL embeddings, from `ssl_model.ckpt` only.
 
@@ -230,9 +259,10 @@ def make_embedder(ckpt_path, workdir=None, batch_size=256, api=None, model_cls=N
     for name in ('dreams_intermediates', 'PreTrainedModel', 'DreaMSModel'):
         if not hasattr(api, name):
             raise RuntimeError(f'dreams.api has no {name}; describe() lists what it has')
-    model = api.PreTrainedModel.from_ckpt(ckpt, model_cls or api.DreaMSModel, n_highest_peaks)
+    model, allowed = load_backbone(api, ckpt, model_cls or api.DreaMSModel, n_highest_peaks)
     state = {'chosen': dict(call='dreams_intermediates', layer='last', precursor_only=True,
-                            n_highest_peaks=n_highest_peaks, ckpt=str(ckpt)), 'errors': []}
+                            n_highest_peaks=n_highest_peaks, ckpt=str(ckpt), safe_globals=allowed),
+             'errors': []}
 
     def embed(spectra):
         spectra = list(spectra)
