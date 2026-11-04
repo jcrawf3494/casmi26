@@ -25,6 +25,18 @@
   does not address this.
 - Review: `executed_experiments/exp_060/results.md`.
 
+## exp_060 v2: pinned to casmi26-code v5, whole notebook run against real DreaMS — 2026-11-04
+- v1's Colab run stopped five times in cells 08–09 on DreaMS mismatches I could not test from here:
+  matchms rename, API entry point, torch 2.6 safe loading, DreaMS's own pickled classes, and the MGF
+  reader breaking on pandas 3. J's fork of DreaMS (`jcrawf3494/DreaMS`) made it installable in this
+  session, and every fix is now in casmi26-code **v5** (PR #138).
+- **v2 pins cell 00 to v5**, so a session cannot load older code again. Cells 05–15 were run end to
+  end here against the real DreaMS package, with a full-size replica checkpoint built from
+  `pre_train.sh` (random weights, so the run checks the code path, not the embeddings), on the
+  synthetic world. Part A ships v2 as NP-ONLY, unchanged. Remaining unknown: the real
+  `ssl_model.ckpt` file, which the same training code saved.
+- J: delete any v1 drop-in cells; run v2 fresh.
+
 ## exp_059 RAN (REJECTED at +0.02); exp_060 built: ranker v2 + DreaMS — 2026-11-04
 - **exp_059 v1, Colab T4, 35.4 min.** The gate reproduced exactly (0.1952 / 0.8871 / 0.1185).
   - **Report half:** model vs gate +0.0037 [0.0004, 0.0073], not-in-library +0.0080

@@ -98,27 +98,53 @@ def _forget(import_name):
         del sys.modules[m]
 
 
-def install(spec, import_name='dreams', max_rounds=40, pip=None, importer=None):
-    """`pip install --no-deps <spec>`, then add missing imports one at a time until it imports.
+def installed_versions():
+    """{distribution name (lower case): version} for everything currently installed."""
+    import importlib.metadata as md
+    out = {}
+    for dist in md.distributions():
+        name = (dist.metadata.get('Name') or '').strip().lower()
+        if name:
+            out.setdefault(name, dist.version)
+    return out
 
-    `--no-deps` keeps the runtime's pinned torch / rdkit / numpy untouched; each round installs
-    only the module the import actually reported missing. Returns the list of installs made.
+
+def install(spec, import_name='dreams', max_rounds=40, pip=None, importer=None, frozen=None):
+    """Install `spec` and the modules its import reports missing, never changing anything installed.
+
+    `spec` goes in with `--no-deps`. Each missing module is installed under a pip constraints file
+    pinning every package already present, so nothing the session has loaded can be upgraded under
+    it. exp_060's run: a dependency upgraded pyarrow after pandas had imported it, and every parquet
+    write then failed with "scheme 'file' already registered". If the constraints cannot be met,
+    that one module goes in with `--no-deps`. Returns the list of installs made; `install.changed`
+    lists any package whose version still moved (expected empty).
     """
+    import tempfile
     pip = pip or (lambda *args: subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', *args],
                                                check=True))
     importer = importer or importlib.import_module
+    before = installed_versions() if frozen is None else dict(frozen)
+    pins = Path(tempfile.mkdtemp(prefix='pins_')) / 'constraints.txt'
+    pins.write_text(''.join(f'{n}=={v}\n' for n, v in sorted(before.items())))
     pip('--no-deps', spec)
     added = []
     for _ in range(max_rounds):
         try:
             importer(import_name)
             importer(f'{import_name}.api')
+            if frozen is None:
+                after = installed_versions()
+                install.changed = {n: (v, after.get(n)) for n, v in before.items() if after.get(n) != v}
             return added
         except ModuleNotFoundError as exc:
             missing = (exc.name or '').split('.')[0]
             if not missing or missing in NEVER_INSTALL or missing in added:
                 raise
-            pip(PIP_NAMES.get(missing, missing))
+            name = PIP_NAMES.get(missing, missing)
+            try:
+                pip('-c', str(pins), name)
+            except subprocess.CalledProcessError:
+                pip('--no-deps', name)            # its pins conflict with ours: take the module alone
             added.append(missing)
         except ImportError:
             # a renamed name inside an installed package ("cannot import name ..."): shim it once
@@ -129,6 +155,9 @@ def install(spec, import_name='dreams', max_rounds=40, pip=None, importer=None):
         _forget(import_name)
         importlib.invalidate_caches()
     raise RuntimeError(f'{import_name} still does not import after installing {added}')
+
+
+install.changed = {}
 
 
 def describe(module_name='dreams.api'):
@@ -242,8 +271,39 @@ def find_entry_point(package='dreams', name='compute_dreams_predictions'):
     return found, sorted(seen)
 
 
-SAFE_GLOBAL_PREFIXES = ('dreams.', 'argparse.', 'pathlib.', 'collections.', 'builtins.', 'numpy.', 'datetime.',
-                        'typing.')
+SAFE_GLOBAL_PREFIXES = ('dreams.', 'msml.', 'argparse.', 'pathlib.', 'collections.', 'builtins.', 'numpy.', 'datetime.',
+                        'typing.', 'torch.', 'pytorch_lightning.', 'lightning_fabric.', 'lightning.')
+
+
+def checkpoint_globals(ckpt):
+    """Every 'module.name' a torch zip checkpoint pickles, read from its data.pkl without loading it."""
+    import pickletools
+    import zipfile
+    with zipfile.ZipFile(ckpt) as z:
+        data = z.read(next(n for n in z.namelist() if n.endswith('data.pkl')))
+    return sorted({a.replace(' ', '.') for op, a, _ in pickletools.genops(data) if op.name == 'GLOBAL' and a})
+
+
+def preallow_checkpoint_globals(ckpt):
+    """Allow-list every class the checkpoint names, by its EXACT pickled name, before loading.
+
+    The real ssl_model.ckpt was pickled on Python <= 3.12 and names `pathlib.PosixPath`, which
+    Python 3.13 resolves to `pathlib._local.PosixPath`; allow-listing the class alone never matches
+    (exp_060's fifth stop). Anything outside SAFE_GLOBAL_PREFIXES raises before torch.load runs.
+    """
+    import torch
+    names = checkpoint_globals(ckpt)
+    other = [n for n in names if not n.startswith(SAFE_GLOBAL_PREFIXES)]
+    if other:
+        raise ValueError(f'checkpoint pickles classes outside the safe list: {other}')
+    for n in names:
+        mod, _, attr = n.rpartition('.')
+        # The real file was written by `msml`, DreaMS's former package name (exp_060's sixth stop):
+        # msml.utils.* resolves to the same classes under dreams.utils.*, with no msml install.
+        target = 'dreams.' + mod[len('msml.'):] if mod.startswith('msml.') else mod
+        obj = getattr(importlib.import_module(target), attr)
+        torch.serialization.add_safe_globals([obj, (obj, n)])
+    return names
 
 
 def load_backbone(api, ckpt, model_cls, n_highest_peaks, max_rounds=20):
@@ -258,6 +318,11 @@ def load_backbone(api, ckpt, model_cls, n_highest_peaks, max_rounds=20):
     import re
     import torch
     allowed = []
+    if Path(str(ckpt)).is_file():
+        try:
+            allowed = list(preallow_checkpoint_globals(ckpt))
+        except (OSError, KeyError, StopIteration, __import__('zipfile').BadZipFile):
+            allowed = []                          # not a zip checkpoint: fall back to the loop below
     for _ in range(max_rounds):
         try:
             return api.PreTrainedModel.from_ckpt(ckpt, model_cls, n_highest_peaks), allowed
@@ -266,7 +331,11 @@ def load_backbone(api, ckpt, model_cls, n_highest_peaks, max_rounds=20):
             if not m or not m.group(1).startswith(SAFE_GLOBAL_PREFIXES) or m.group(1) in allowed:
                 raise
             mod, _, name = m.group(1).rpartition('.')
-            torch.serialization.add_safe_globals([getattr(importlib.import_module(mod), name)])
+            obj = getattr(importlib.import_module(mod), name)
+            # Register under the EXACT name the file uses as well as the class's own: the real
+            # checkpoint was pickled on Python <= 3.12 as `pathlib.PosixPath`, which Python 3.13
+            # resolves to `pathlib._local.PosixPath`, so allow-listing the class alone never matches.
+            torch.serialization.add_safe_globals([obj, (obj, m.group(1))])
             allowed.append(m.group(1))
     raise RuntimeError(f'checkpoint still refuses to load after allow-listing {allowed}')
 

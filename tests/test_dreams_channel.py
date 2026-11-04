@@ -39,13 +39,14 @@ def test_install_adds_missing_modules_one_at_a_time_and_never_touches_torch():
                 raise ModuleNotFoundError(f'No module named {need!r}', name=need)
         return types.ModuleType(name)
 
-    assert dc.install('git+https://example/DreaMS.git', pip=pip, importer=importer) == ['lightning', 'pyteomics']
+    assert dc.install('git+https://example/DreaMS.git', pip=pip, importer=importer, frozen={'pyarrow': '21.0.0'}) == ['lightning', 'pyteomics']
     assert calls[0] == ('--no-deps', 'git+https://example/DreaMS.git')
+    assert calls[1][0] == '-c' and calls[1][2] == 'lightning'          # installed under the pins
 
     def importer_torch(name):
         raise ModuleNotFoundError("No module named 'torch'", name='torch')
     with pytest.raises(ModuleNotFoundError):
-        dc.install('x', pip=lambda *a: None, importer=importer_torch)
+        dc.install('x', pip=lambda *a: None, importer=importer_torch, frozen={})
 
 
 def test_write_mgf_one_block_per_spectrum_and_never_empty(tmp_path):
@@ -163,7 +164,7 @@ def test_install_applies_the_matchms_shim_on_a_renamed_import(monkeypatch):
             raise ImportError("cannot import name 'ModifiedCosine' from 'matchms.similarity'")
         return types.ModuleType(name)
 
-    assert dc.install('x', pip=lambda *a: None, importer=importer) == ['shims']
+    assert dc.install('x', pip=lambda *a: None, importer=importer, frozen={}) == ['shims']
     assert fake_sim.ModifiedCosine is object
     assert dc.apply_shims() == []                    # idempotent
 
@@ -179,7 +180,7 @@ def test_an_unrelated_import_error_still_raises(monkeypatch):
     def importer(name):
         raise ImportError("cannot import name 'Something' from 'elsewhere'")
     with pytest.raises(ImportError):
-        dc.install('x', pip=lambda *a: None, importer=importer)
+        dc.install('x', pip=lambda *a: None, importer=importer, frozen={})
 
 
 def test_find_entry_point_searches_the_whole_package(tmp_path, monkeypatch):
@@ -243,3 +244,81 @@ def test_to_msdata_is_numeric_only_and_keeps_rows():
     assert f.spectrum.iat[0].shape == (2, 2) and f.spectrum.iat[0][0].tolist() == [100.0, 150.0]
     assert f.spectrum.iat[0][1].max() == 1.0                      # intensities relative to the base peak
     assert all(str(t) != 'object' for c, t in f.dtypes.items() if c != 'spectrum')
+
+
+def test_load_backbone_registers_the_name_the_file_uses(monkeypatch):
+    """The real ssl_model.ckpt names `pathlib.PosixPath` (pickled on Python <= 3.12)."""
+    import pathlib
+    import pickle
+    torch = pytest.importorskip('torch')
+    added = []
+    monkeypatch.setattr(torch.serialization, 'add_safe_globals', lambda xs: added.extend(xs))
+
+    class PTM:
+        @classmethod
+        def from_ckpt(cls, ckpt, model_cls, n):
+            if (pathlib.PosixPath, 'pathlib.PosixPath') not in added:
+                raise pickle.UnpicklingError('Unsupported global: GLOBAL pathlib.PosixPath was not allowed')
+            return 'MODEL'
+
+    model, allowed = dc.load_backbone(types.SimpleNamespace(PreTrainedModel=PTM), 'ssl_model.ckpt', object, 60)
+    assert model == 'MODEL' and allowed == ['pathlib.PosixPath']
+
+
+def test_checkpoint_globals_are_read_without_loading_and_preallowed(tmp_path, monkeypatch):
+    import argparse
+    import pathlib
+    torch = pytest.importorskip('torch')
+    p = tmp_path / 'ssl_model.ckpt'
+    torch.save({'hyper_parameters': {'args': argparse.Namespace(x=pathlib.Path('/a'))},
+                'state_dict': {'w': torch.zeros(2)}}, p)
+    names = dc.checkpoint_globals(p)
+    assert 'argparse.Namespace' in names and any(n.endswith('PosixPath') for n in names)
+    added = []
+    monkeypatch.setattr(torch.serialization, 'add_safe_globals', lambda xs: added.extend(xs))
+    assert dc.preallow_checkpoint_globals(p) == names
+    assert (argparse.Namespace, 'argparse.Namespace') in added
+
+
+def test_msml_names_resolve_to_dreams_classes_without_msml(tmp_path, monkeypatch):
+    """The real ssl_model.ckpt pickles msml.utils.* (DreaMS's former package name)."""
+    import sys
+    torch = pytest.importorskip('torch')
+    fake_dreams_data = types.ModuleType('dreams.utils.data')
+
+    class SpectrumPreprocessor:
+        pass
+    fake_dreams_data.SpectrumPreprocessor = SpectrumPreprocessor
+    monkeypatch.setitem(sys.modules, 'dreams.utils.data', fake_dreams_data)
+    monkeypatch.setattr(dc, 'checkpoint_globals', lambda ckpt: ['msml.utils.data.SpectrumPreprocessor'])
+    added = []
+    monkeypatch.setattr(torch.serialization, 'add_safe_globals', lambda xs: added.extend(xs))
+    assert dc.preallow_checkpoint_globals('x') == ['msml.utils.data.SpectrumPreprocessor']
+    assert (SpectrumPreprocessor, 'msml.utils.data.SpectrumPreprocessor') in added
+    assert 'msml' not in sys.modules
+
+
+def test_install_pins_everything_installed_and_falls_back_to_no_deps(tmp_path):
+    import subprocess
+    calls, have = [], set()
+
+    def pip(*args):
+        calls.append(args)
+        if args[0] == '-c':
+            pins = pathlib.Path(args[1]).read_text()
+            assert 'pyarrow==21.0.0' in pins and 'numpy==2.0.2' in pins
+            raise subprocess.CalledProcessError(1, 'pip')       # the module wants a newer pyarrow
+        have.add(args[-1])
+
+    def importer(name):
+        if name == 'dreams.api' and 'wandb' not in have:
+            raise ModuleNotFoundError("No module named 'wandb'", name='wandb')
+        return types.ModuleType(name)
+
+    assert dc.install('x', pip=pip, importer=importer, frozen={'pyarrow': '21.0.0', 'numpy': '2.0.2'}) == ['wandb']
+    assert calls[-1] == ('--no-deps', 'wandb')
+
+
+def test_installed_versions_lists_real_packages():
+    v = dc.installed_versions()
+    assert 'numpy' in v and 'pandas' in v
