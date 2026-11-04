@@ -138,10 +138,16 @@ class _FakeApi:
         return "someone"
 
     def dataset_list(self, mine, search):
-        return [types.SimpleNamespace(ref="someone/casmi26-code")] if _FakeApi.exists else []
+        if not _FakeApi.exists and not _FakeApi.calls:
+            return []
+        if _FakeApi.calls and _FakeApi.polls < 1:     # first poll after upload: still processing
+            _FakeApi.polls += 1
+            raise RuntimeError("403 Client Error: Forbidden")
+        return [types.SimpleNamespace(ref="someone/casmi26-code",
+                                      current_version_number=self.version)]
 
-    def dataset_status(self, ref, format=None):
-        return json.dumps({"status": "ready", "current_version_number": self.version})
+    def dataset_status(self, ref, format=None):      # real Kaggle: 403 while a Dataset processes
+        raise AssertionError("publish must not depend on dataset_status")
 
     def _upload(self, kind, folder):
         f = Path(folder)
@@ -160,7 +166,8 @@ class _FakeApi:
 
 @pytest.mark.parametrize("exists,kind", [(True, "version"), (False, "new")])
 def test_publish_creates_or_versions_the_private_dataset(monkeypatch, exists, kind):
-    _FakeApi.exists, _FakeApi.calls = exists, []
+    _FakeApi.exists, _FakeApi.calls, _FakeApi.polls = exists, [], 0
+    monkeypatch.setattr("time.sleep", lambda s: None)
     mod = types.ModuleType("kaggle.api.kaggle_api_extended")
     mod.KaggleApi = _FakeApi
     for name in ("kaggle", "kaggle.api"):

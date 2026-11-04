@@ -95,10 +95,8 @@ def publish(version_notes: str | None = None) -> int:
         (folder / "dataset-metadata.json").write_text(json.dumps(
             {"title": TITLE, "id": ref, "licenses": [{"name": "other"}]}))
         notes = version_notes or f"{info['branch']} {info['commit']} {info['built_utc']}"
-        exists = any(getattr(x, "ref", None) == ref
-                     for x in (api.dataset_list(mine=True, search=SLUG) or []))
-        before = (json.loads(api.dataset_status(ref, format="json")).get("current_version_number")
-                  if exists else None)
+        before = current_version(api, ref)
+        exists = before is not None
         if exists:
             resp = api.dataset_create_version(str(folder), notes, quiet=True, convert_to_csv=False,
                                               dir_mode="skip")
@@ -108,21 +106,36 @@ def publish(version_notes: str | None = None) -> int:
         err = getattr(resp, "error", None)
         if err:
             raise SystemExit(f"Kaggle refused the upload: {err}")
-    # Kaggle processes an upload for a little while; wait until the new version is the current
-    # one, so the log names the version a notebook will actually get.
+    print(f"uploaded to {ref} ({'new version' if exists else 'new Dataset'}); waiting for Kaggle")
+    # Kaggle processes an upload for a little while (and answers 403 for a Dataset still being
+    # created), so poll the listing until the new version shows, tolerating errors meanwhile.
     import time
     version, deadline = None, time.time() + 300
     while time.time() < deadline:
-        status = json.loads(api.dataset_status(ref, format="json"))
-        version = status.get("current_version_number")
-        if status.get("status") == "ready" and (not exists or version != before):
+        try:
+            version = current_version(api, ref)
+        except Exception as e:                     # transient while Kaggle processes the upload
+            print(f"  still processing ({type(e).__name__})")
+            version = None
+        if version is not None and (not exists or version != before):
             break
-        time.sleep(10)
+        time.sleep(15)
     else:
-        print(f"warning: Kaggle still processing after 5 min; current version reads {version}")
+        print(f"warning: upload accepted but the new version is not listed after 5 min "
+              f"(last read {version}); check kaggle.com/datasets/{ref}")
     print(f"published {ref} version {version} ({len(info['modules'])} modules, "
           f"commit {info['commit']}, {info['built_utc']})")
     return version
+
+
+def current_version(api, ref: str) -> int | None:
+    """Current version number of one of OUR Datasets, from the listing (the status endpoint
+    answers 403 for a Dataset still being processed). None if it does not exist yet."""
+    owner, slug = ref.split("/")
+    for d in api.dataset_list(mine=True, search=slug) or []:
+        if getattr(d, "ref", None) == ref:
+            return getattr(d, "current_version_number", None) or None
+    return None
 
 
 # ---------------------------------------------------------------- notebook side
@@ -223,7 +236,9 @@ from kaggle.api.kaggle_api_extended import KaggleApi
 _api = KaggleApi(); _api.authenticate()
 _ref = f"{{_api.get_config_value('username')}}/casmi26-code"
 if CASMI_CODE_VERSION is None:
-    CASMI_CODE_VERSION = json.loads(_api.dataset_status(_ref, format='json'))['current_version_number']
+    CASMI_CODE_VERSION = next((d.current_version_number for d in _api.dataset_list(mine=True, search='casmi26-code') or []
+                               if d.ref == _ref), None)
+    assert CASMI_CODE_VERSION, f'{{_ref}} not found: has the publish Action run? (GitHub > Actions)'
 _dl = f'/content/casmi_code_dl/v{{CASMI_CODE_VERSION}}'
 _api.dataset_download_files(f'{{_ref}}/{{CASMI_CODE_VERSION}}', path=_dl, unzip=True, force=True, quiet=True)
 {common}
