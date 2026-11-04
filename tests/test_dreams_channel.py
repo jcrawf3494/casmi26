@@ -39,13 +39,14 @@ def test_install_adds_missing_modules_one_at_a_time_and_never_touches_torch():
                 raise ModuleNotFoundError(f'No module named {need!r}', name=need)
         return types.ModuleType(name)
 
-    assert dc.install('git+https://example/DreaMS.git', pip=pip, importer=importer) == ['lightning', 'pyteomics']
+    assert dc.install('git+https://example/DreaMS.git', pip=pip, importer=importer, frozen={'pyarrow': '21.0.0'}) == ['lightning', 'pyteomics']
     assert calls[0] == ('--no-deps', 'git+https://example/DreaMS.git')
+    assert calls[1][0] == '-c' and calls[1][2] == 'lightning'          # installed under the pins
 
     def importer_torch(name):
         raise ModuleNotFoundError("No module named 'torch'", name='torch')
     with pytest.raises(ModuleNotFoundError):
-        dc.install('x', pip=lambda *a: None, importer=importer_torch)
+        dc.install('x', pip=lambda *a: None, importer=importer_torch, frozen={})
 
 
 def test_write_mgf_one_block_per_spectrum_and_never_empty(tmp_path):
@@ -163,7 +164,7 @@ def test_install_applies_the_matchms_shim_on_a_renamed_import(monkeypatch):
             raise ImportError("cannot import name 'ModifiedCosine' from 'matchms.similarity'")
         return types.ModuleType(name)
 
-    assert dc.install('x', pip=lambda *a: None, importer=importer) == ['shims']
+    assert dc.install('x', pip=lambda *a: None, importer=importer, frozen={}) == ['shims']
     assert fake_sim.ModifiedCosine is object
     assert dc.apply_shims() == []                    # idempotent
 
@@ -179,7 +180,7 @@ def test_an_unrelated_import_error_still_raises(monkeypatch):
     def importer(name):
         raise ImportError("cannot import name 'Something' from 'elsewhere'")
     with pytest.raises(ImportError):
-        dc.install('x', pip=lambda *a: None, importer=importer)
+        dc.install('x', pip=lambda *a: None, importer=importer, frozen={})
 
 
 def test_find_entry_point_searches_the_whole_package(tmp_path, monkeypatch):
@@ -295,3 +296,29 @@ def test_msml_names_resolve_to_dreams_classes_without_msml(tmp_path, monkeypatch
     assert dc.preallow_checkpoint_globals('x') == ['msml.utils.data.SpectrumPreprocessor']
     assert (SpectrumPreprocessor, 'msml.utils.data.SpectrumPreprocessor') in added
     assert 'msml' not in sys.modules
+
+
+def test_install_pins_everything_installed_and_falls_back_to_no_deps(tmp_path):
+    import subprocess
+    calls, have = [], set()
+
+    def pip(*args):
+        calls.append(args)
+        if args[0] == '-c':
+            pins = pathlib.Path(args[1]).read_text()
+            assert 'pyarrow==21.0.0' in pins and 'numpy==2.0.2' in pins
+            raise subprocess.CalledProcessError(1, 'pip')       # the module wants a newer pyarrow
+        have.add(args[-1])
+
+    def importer(name):
+        if name == 'dreams.api' and 'wandb' not in have:
+            raise ModuleNotFoundError("No module named 'wandb'", name='wandb')
+        return types.ModuleType(name)
+
+    assert dc.install('x', pip=pip, importer=importer, frozen={'pyarrow': '21.0.0', 'numpy': '2.0.2'}) == ['wandb']
+    assert calls[-1] == ('--no-deps', 'wandb')
+
+
+def test_installed_versions_lists_real_packages():
+    v = dc.installed_versions()
+    assert 'numpy' in v and 'pandas' in v

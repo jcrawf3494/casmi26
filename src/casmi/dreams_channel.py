@@ -98,27 +98,53 @@ def _forget(import_name):
         del sys.modules[m]
 
 
-def install(spec, import_name='dreams', max_rounds=40, pip=None, importer=None):
-    """`pip install --no-deps <spec>`, then add missing imports one at a time until it imports.
+def installed_versions():
+    """{distribution name (lower case): version} for everything currently installed."""
+    import importlib.metadata as md
+    out = {}
+    for dist in md.distributions():
+        name = (dist.metadata.get('Name') or '').strip().lower()
+        if name:
+            out.setdefault(name, dist.version)
+    return out
 
-    `--no-deps` keeps the runtime's pinned torch / rdkit / numpy untouched; each round installs
-    only the module the import actually reported missing. Returns the list of installs made.
+
+def install(spec, import_name='dreams', max_rounds=40, pip=None, importer=None, frozen=None):
+    """Install `spec` and the modules its import reports missing, never changing anything installed.
+
+    `spec` goes in with `--no-deps`. Each missing module is installed under a pip constraints file
+    pinning every package already present, so nothing the session has loaded can be upgraded under
+    it. exp_060's run: a dependency upgraded pyarrow after pandas had imported it, and every parquet
+    write then failed with "scheme 'file' already registered". If the constraints cannot be met,
+    that one module goes in with `--no-deps`. Returns the list of installs made; `install.changed`
+    lists any package whose version still moved (expected empty).
     """
+    import tempfile
     pip = pip or (lambda *args: subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', *args],
                                                check=True))
     importer = importer or importlib.import_module
+    before = installed_versions() if frozen is None else dict(frozen)
+    pins = Path(tempfile.mkdtemp(prefix='pins_')) / 'constraints.txt'
+    pins.write_text(''.join(f'{n}=={v}\n' for n, v in sorted(before.items())))
     pip('--no-deps', spec)
     added = []
     for _ in range(max_rounds):
         try:
             importer(import_name)
             importer(f'{import_name}.api')
+            if frozen is None:
+                after = installed_versions()
+                install.changed = {n: (v, after.get(n)) for n, v in before.items() if after.get(n) != v}
             return added
         except ModuleNotFoundError as exc:
             missing = (exc.name or '').split('.')[0]
             if not missing or missing in NEVER_INSTALL or missing in added:
                 raise
-            pip(PIP_NAMES.get(missing, missing))
+            name = PIP_NAMES.get(missing, missing)
+            try:
+                pip('-c', str(pins), name)
+            except subprocess.CalledProcessError:
+                pip('--no-deps', name)            # its pins conflict with ours: take the module alone
             added.append(missing)
         except ImportError:
             # a renamed name inside an installed package ("cannot import name ..."): shim it once
@@ -129,6 +155,9 @@ def install(spec, import_name='dreams', max_rounds=40, pip=None, importer=None):
         _forget(import_name)
         importlib.invalidate_caches()
     raise RuntimeError(f'{import_name} still does not import after installing {added}')
+
+
+install.changed = {}
 
 
 def describe(module_name='dreams.api'):
