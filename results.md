@@ -69,3 +69,4 @@ These local experiment numbers are separate from GitHub's existing 046–048. Se
 - [0.244 champion review](next72_20261025/results.md): user-reported score from exp028v4 prior arm.
 - [exp052/053 comparison build](submission_comparison_20261028/README.md): unexecuted export/inference, no new score.
 - [References and qualified rules review](references.md): public0.477 is a competitor result, not our experiment.
+| exp_057 | exp_057_rrf-isomer-replay__20261104-0027.ipynb | weighted proxy gate 0.1952 · RRF 0.1954 · RRF+swaps 0.1959 (report half) | n/a | REJECTED: all three gains below 0.005 (A +0.0001, B +0.0004, C +0.0005); exp_058 not submitted, gate stays |

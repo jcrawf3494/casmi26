@@ -1,5 +1,19 @@
 # CASMI 2026 — PROJECT STATE
 
+## exp_057 RAN: RRF and gated isomer swaps REJECTED; exp_058 is not submitted — 2026-11-04
+- Colab GPU, 16.8 min (estimate 35–60). It reproduced exp_030's baseline exactly (0.8949 / 0.1018).
+  On the report half, weighted 0.16 in-library + 0.45 not-in-library: **A** RRF vs gate +0.0001
+  [−0.0011, 0.0013]; **B** gate+swaps +0.0004 [0.0000, 0.0008]; **C** RRF+swaps vs RRF +0.0005
+  [0.0001, 0.0010]. All three are below the 0.005 bar. `submit: false`, so the gate stays.
+- **What it settles:** re-ordering the champion's existing candidates is exhausted. RRF changes
+  rank 1 on only 1.2% of rows, and the swaps are real (CI above 0) but worth thousandths.
+- **Secondary:** on not-in-library rows the ranker alone (0.1305) beats the gate (0.1185), because
+  Layer A's 3 lead slots go to wrong library hits. A perfect in/not-in-library router is worth only
+  ~+0.0055 weighted, so routing is not the lever either. Reach on not-in-library rows is 0.22,
+  and MRR given reach is 0.757: **the answer is usually not in the list, and when it is we usually
+  rank it well.** This agrees with exp_043 v2 and points the rebuild at reach plus scorer strength.
+- Review: `executed_experiments/exp_057/results.md`.
+
 ## Rule: new Colab notebooks mount Drive first (rules.md §1.3d) — 2026-11-04
 - **J:** mount Drive as the very first thing "so I can get it done and look away without risking it
   not going." Every prompt (Drive authorisation, then the Colab Secrets grant) now happens in the
