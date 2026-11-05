@@ -1,5 +1,10 @@
 # CASMI 2026 — PROJECT STATE
 
+## exp_065a GLACIER GO; exp_065 Kaggle GPU rerank built — 2026-11-04
+- **exp_065a executed on Colab L4:** GLACIER inference succeeded after adding the missing PyG `torch_scatter` wheel and requiring `--sparse-out`; a separate sparse-HDF5 export recovery fixed the broken 0-worker reader. The 40-molecule / 9-decoy-each feasibility gate returned **MRR@10 0.6468** (random 0.2929; GO bar 0.4000), 0 missing and 0 zero predictions. The corrected runner, packed Python 3.11 GPU environment and official **MassSpecGym-trained** GLACIER checkpoint were published privately as **`jcrawf1077/casmi26-glacier` v1**. These are values from J's uploaded executed Colab notebook, **not** a Kaggle LB result.
+- **exp_065 built, not executed:** `notebooks/exp_065_glacier-rerank.ipynb`, Kaggle GPU / Internet OFF, uses the exp_061 v2 **0.247** learned-order candidate lists unchanged as the baseline. For eligible [M+H]+ molecules without high-confidence Layer A library hits, score their 25 candidates with GLACIER and blend `z(-rank) + 0.55*z(GLACIER cosine)`. The test parquet has no train-style collision energies; fixed predictions at 20 and 40 eV are a documented approximation, not measured CE. Per-molecule baseline fallback for unsupported/incomplete/flat predictions. Chunked, resumable and monitored GPU inference with an early 8h budget probe; expanded environment kept isolated from RDKit 2026.03.3 main Python.
+- **Submission guard:** `submission_baseline_exp061.csv`, `submission_control_exp028.csv`, `submission_candidate_glacier.csv` are preserved; `/kaggle/working/submission.csv` is written **only** when a valid candidate changes an ordering. Attach six private datasets incl. `casmi26-glacier` v1 plus the competition data. **No automatic leaderboard submission.** Compare new LB to exp_061 0.247 and overall best exp_053 0.248. The predicted 0.260 is speculative.
+
 ## exp_053a RAN: `casmi26-forward-comparison-v1` version 1 published (2026-11-04 18:18, 0.76 GB, 12 files match the meta, 50 s upload)
 
 ## exp_053 ready for Kaggle (v2 + publisher exp_053a); ranker v3 (exp_062) designed — 2026-11-04
