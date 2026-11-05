@@ -120,29 +120,37 @@ def build_sources(base, extra, synthetic, *, train_keys, blocked, sig_peaks=12,
     return sources, stats
 
 
-def _samples(sources, mixes, fp_index, batch_size, rng, cfg):
-    """Stratify by source FIRST so additional views cannot be drowned by base keys."""
-    names = sorted(mixes)
-    weights = np.asarray([float(mixes[n]) for n in names], dtype=float)
-    weights /= weights.sum()
-    pools = {k: (v, fp.index_groups(v)) for k, v in sources.items()}
-    for name in names:
-        if not pools[name][1]:
-            raise ValueError(f"source {name!r} has no spectral rows")
-    chosen_names = rng.choice(names, size=batch_size, p=weights)
-    rows, keys = [], []
-    for name in chosen_names:
-        frame, groups = pools[name]
-        valid = [k for k in groups if k in fp_index]
-        if not valid:
-            raise ValueError(f"source {name} has no keys in fingerprint index")
-        key = valid[int(rng.integers(0, len(valid)))]
-        ix = groups[key][int(rng.integers(0, len(groups[key])))]
-        rows.append(frame.iloc[int(ix)])
-        keys.append(key)
-    feats, ints, mask = fp.stack(rows, cfg)
-    target = np.stack([fp_index[k] for k in keys]).astype("float32")
-    return feats, ints, mask, target
+class SourceBatcher:
+    """Cache group indices and key lists once; never rebuild groupby every GPU step."""
+
+    def __init__(self, sources, fp_index, batch_size, cfg):
+        self.sources = {}
+        for name, frame in sources.items():
+            groups = fp.index_groups(frame)
+            keys = np.array(sorted(k for k in groups if k in fp_index), dtype=object)
+            self.sources[name] = (frame, groups, keys)
+        self.fp_index = fp_index
+        self.batch_size = int(batch_size)
+        self.cfg = cfg
+
+    def sample(self, mixes, rng):
+        names = sorted(mixes)
+        weights = np.asarray([float(mixes[n]) for n in names], dtype=float)
+        weights /= weights.sum()
+        draws = rng.choice(names, size=self.batch_size, p=weights)
+        rows, keys = [], []
+        for name in draws:
+            frame, groups, available = self.sources[name]
+            if not len(available):
+                raise ValueError(f"source {name} has no keys in fingerprint index")
+            key = available[int(rng.integers(0, len(available)))]
+            locations = groups[key]
+            row_id = locations[int(rng.integers(0, len(locations)))]
+            rows.append(frame.iloc[int(row_id)])
+            keys.append(key)
+        feats, ints, mask = fp.stack(rows, self.cfg)
+        target = np.stack([self.fp_index[k] for k in keys]).astype("float32")
+        return feats, ints, mask, target
 
 
 def fit_arm(mix, sources, fp_index, calibration_frame, calibration_indices,
@@ -174,10 +182,11 @@ def fit_arm(mix, sources, fp_index, calibration_frame, calibration_indices,
         if device == "cuda" and state["cuda_rng"] is not None:
             torch.cuda.set_rng_state_all(state["cuda_rng"])
         first, best = int(state["step"]), float(state["best"])
+    sampler = SourceBatcher(sources, fp_index, cfg['batch_size'], cfg)
     losses, tic = [], time.perf_counter()
     for step in progress(range(first, int(cfg["steps"])), desc="train measured+synthetic",
                          miniters=cfg["tqdm_miniters"]):
-        f, it, m, y = _samples(sources, mix, fp_index, cfg["batch_size"], rng, cfg)
+        f, it, m, y = sampler.sample(mix, rng)
         model.train()
         logits = model(torch.from_numpy(f).to(device),
                        torch.from_numpy(it).to(device),
