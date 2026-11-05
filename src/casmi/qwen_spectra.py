@@ -144,7 +144,7 @@ def new_model(cfg):
     """Random initialized Qwen3 backbone + 167-label head, no from_pretrained."""
     from transformers import Qwen3Config, Qwen3ForSequenceClassification
     v = vocabulary(cfg)
-    assert cfg["macss_bits"] == 167
+    assert cfg["maccs_bits"] == 167
     model_cfg = Qwen3Config(
         vocab_size=v["size"], hidden_size=cfg["hidden_size"],
         intermediate_size=cfg["intermediate_size"], num_hidden_layers=cfg["layers"],
@@ -279,3 +279,21 @@ def fit(sources, labels, base, base_groups, cal_keys, pool, rcfg,
                 parameters=sum(p.numel() for p in model.parameters()),
                 steps=cfg["steps"], best_calibration=best, mix=cfg["qwen_mix"],
                 vocab=vocabulary(cfg))
+
+
+def resolve_070(root, selected=None):
+    """Find an exp_070 finished four-arm output, pin its complete run directory."""
+    root = Path(root)
+    choices = [root / selected] if selected else sorted(
+        (p for p in root.iterdir() if p.is_dir()), reverse=True) if root.is_dir() else []
+    for run in choices:
+        required = ["metrics.json", "report_base.parquet", "report_both.parquet",
+                    "real_extra_clean.parquet", "synthetic_selected.parquet",
+                    "split_manifest.json"]
+        if all((run / name).is_file() for name in required):
+            import json
+            metrics = json.loads((run / "metrics.json").read_text())
+            if metrics.get("status") == "FOUR_ARMS_EVALUATED":
+                return run, metrics
+    raise FileNotFoundError(f"No completed exp_070 combined-data evaluation in {root}; "
+                            "exp_071 must wait for a reviewed exp_070 run.")
