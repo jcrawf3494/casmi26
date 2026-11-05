@@ -1,0 +1,68 @@
+name: C2 C3 notebook preflight
+
+on:
+  pull_request:
+    paths:
+      - 'notebooks/exp_066*.ipynb'
+      - 'notebooks/exp_067*.ipynb'
+      - 'notebooks/exp_068*.ipynb'
+      - 'notebooks/exp_069*.ipynb'
+      - 'src/casmi/c3_novelty.py'
+      - 'src/casmi/spectra_augment.py'
+      - '.github/workflows/c2c3-notebook-precheck.yml'
+  workflow_dispatch:
+
+jobs:
+  notebook-static:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Verify generated cell 00 from canonical notebook generator
+        shell: bash
+        run: |
+          set -euo pipefail
+          files=(
+            notebooks/exp_066_massspecgym-real-spectra.ipynb
+            notebooks/exp_067_c2-specialist-ranker.ipynb
+            notebooks/exp_068_np-transform-c3-reach.ipynb
+            notebooks/exp_069_glacier-coconut-synthetic.ipynb
+          )
+          python tools/casmi_code.py cell "${files[@]}"
+          git diff --exit-code -- "${files[@]}"
+          python tools/casmi_code.py check "${files[@]}"
+      - name: Official notebook semantic/static precheck
+        shell: bash
+        run: |
+          set -euo pipefail
+          for f in notebooks/exp_06{6,7,8,9}_*.ipynb; do
+            echo "::group::Preflight $f"
+            python .claude/skills/notebook-precheck/scripts/check_notebook.py "$f"
+            echo "::endgroup::"
+          done
+      - name: Check Python syntax and notebook schema
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -q nbformat==5.10.4
+          python -m py_compile src/casmi/c3_novelty.py src/casmi/spectra_augment.py
+          python - <<'PY'
+          from pathlib import Path
+          import ast
+          import nbformat
+          for p in sorted(Path('notebooks').glob('exp_06[6-9]_*.ipynb')):
+              nb=nbformat.read(p,as_version=4)
+              nbformat.validate(nb)
+              labels=[]
+              for cell in nb.cells:
+                  if cell.cell_type != 'code':
+                      continue
+                  src=cell.source
+                  ast.parse(src,filename=str(p))
+                  labels.append(src.splitlines()[0])
+              assert len(labels)>=6, (p,labels)
+              assert len(set(labels))==len(labels),p
+              print(f'PASS {p.name}: {len(labels)} syntactically valid code cells')
+          PY
