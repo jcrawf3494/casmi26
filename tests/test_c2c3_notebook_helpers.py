@@ -9,7 +9,8 @@ from casmi.metric import smiles_to_inchikey14
 
 
 def test_seed_pool_exclusion_and_exact_new_structure():
-    ethanol, ethylene_glycol = "CCO", "OCCO"
+    ethanol, ethylene_glycol = "CCCO", "OCCCO"
+    # Use propanol (60 Da): production seed_index deliberately excludes masses under 50 Da.
     seed_key = smiles_to_inchikey14(ethanol)
     query_key = smiles_to_inchikey14(ethylene_glycol)
     seeds = pd.DataFrame([
