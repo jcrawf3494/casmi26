@@ -9,7 +9,7 @@ To use another module, add the import and re-run that command. Notebooks written
 then carry an embedded copy (whole-package, or only their imports from 2026-10-25), are
 never re-stamped, and are listed below.
 
-50 modules, 12,211 lines.
+52 modules, 12,745 lines.
 
 | module | lines | what it is for |
 |---|---:|---|
@@ -19,6 +19,7 @@ never re-stamped, and are listed below.
 | `c3_novelty.py` | 169 | CASMI26 pseudo-C3 novel-structure proposal diagnostics (idea_069/070/097) |
 | `census.py` | 104 | Positive-pair census for the contrastive encoder (idea_037, exp_008; recount in idea_039/exp_012) |
 | `channel_mix.py` | 115 | exp_034: do the two Layer B channels fail on the same molecules? (idea_083, 2026-10-21) |
+| `combined_train.py` | 235 | exp_070/071 multi-source measured/synthetic fingerprint experiments |
 | `coverage_census.py` | 201 | Full-population coverage census: the honest-CV reach term at n=274,186 (idea_101, 2026-10-21) |
 | `dreams_channel.py` | 457 | exp_060: DreaMS self-supervised embeddings as a second spectral engine (idea_010 / idea_121) |
 | `dupcheck.py` | 114 | Train/test spectrum-duplication checks (idea_038, exp_009) |
@@ -48,6 +49,7 @@ never re-stamped, and are listed below.
 | `pool_dilution.py` | 198 | exp_048: what a denser candidate pool costs before we build one (idea_115) |
 | `pubchem_slice.py` | 372 | PubChem natural-product slice (exp_033, idea_081 / idea_073): a filtered PubChem for fixed slots |
 | `query_profile.py` | 411 | idea_099: the query is a variable, and so far we have treated it as a constant |
+| `qwen_spectra.py` | 299 | exp_071: newly initialized SMALL Qwen3 spectral classifier on permitted MS/MS pairs |
 | `rank_fusion.py` | 386 | exp_057 / exp_058: leader-locked reciprocal-rank fusion and gated same-formula swaps (idea_117, idea_118) |
 | `rank_profile.py` | 127 | idea_091: where in the 25 do our correct answers actually land? |
 | `ranker_prod.py` | 482 | Production fingerprint ranker and the fused Kaggle submission (shared by both paths, 2026-10-18) |
