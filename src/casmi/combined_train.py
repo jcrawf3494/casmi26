@@ -102,8 +102,9 @@ def build_sources(base, extra, synthetic, *, train_keys, blocked, sig_peaks=12,
     synth = synthetic.copy()
     if set(synth.canonical_key) & blocked:
         raise ValueError("GLACIER synthetic data contains heldout/calibration keys")
-    if set(synth.canonical_key) & set(base.canonical_key):
-        raise ValueError("GLACIER synthetic data overlaps measured train identities")
+    # Overlap with allowed TRAIN identities is valid extra supervision. Only held-out
+    # and calibration identities are forbidden: those were checked above.
+    overlap_with_measured = int(len(set(synth.canonical_key) & set(base.canonical_key)))
     if synth.canonical_key.duplicated().any():
         raise ValueError("GLACIER synthetic data contains duplicate structure identities")
     eligible_base = base.loc[base.canonical_key.isin(train_keys)].copy()
@@ -116,7 +117,8 @@ def build_sources(base, extra, synthetic, *, train_keys, blocked, sig_peaks=12,
             raise ValueError(f"source {name} is empty; cannot execute four-arm ablation")
     stats = dict(real_dedupe=audit, sources={
         k: dict(rows=int(len(v)), identities=int(v.canonical_key.nunique()))
-        for k, v in sources.items()}, blocked_identities=len(blocked))
+        for k, v in sources.items()}, blocked_identities=len(blocked),
+                 synthetic_overlap_with_measured=overlap_with_measured)
     return sources, stats
 
 
