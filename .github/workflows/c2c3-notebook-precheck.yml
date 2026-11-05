@@ -72,12 +72,7 @@ jobs:
         run: |
           set -euo pipefail
           PYTHONPATH=src python -m casmi.stamp --readme
-          python - <<'PY'
-          import json
-          from pathlib import Path
-          print('GENERATED_CASMI_README=' + json.dumps(
-              Path('src/casmi/README.md').read_text(encoding='utf-8'), ensure_ascii=False))
-          PY
+          git diff --exit-code -- src/casmi/README.md
       - name: CPU regression tests for new helper modules
         shell: bash
         run: |
