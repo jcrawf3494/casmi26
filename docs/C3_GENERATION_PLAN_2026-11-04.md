@@ -1,5 +1,8 @@
 # CASMI26 — Class-3 generation and synthetic-spectrum training plan
 
+> **SUPERSEDED AS THE ACTIVE EXECUTION PLAN (2026-11-04).** The user's priority is rapid C2 + C3 progress toward public LB **0.450**, **without using or attempting to deploy FRIGID or FRIGID-derived data/checkpoints/code**. See [C2_C3_FAST_PATH_TO_045_2026-11-04.md](C2_C3_FAST_PATH_TO_045_2026-11-04.md). This older document is retained as a historical proposal only; its FRIGID pilot schedule and checkpoint-verification tasks are **parked**. Research-level description of FRIGID's training method may be used for inspiration, not its assets.
+
+
 **Date:** 2026-11-04 · **Author:** J · **Status:** Proposed, NOT executed · **Deadline:** 2026-12-14 23:59 UTC (Kaggle final submission)
 
 ## Decision
