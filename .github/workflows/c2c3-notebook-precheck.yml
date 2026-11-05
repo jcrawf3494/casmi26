@@ -9,6 +9,7 @@ on:
       - 'notebooks/exp_069*.ipynb'
       - 'src/casmi/c3_novelty.py'
       - 'src/casmi/spectra_augment.py'
+      - 'tests/test_c2c3_notebook_helpers.py'
       - '.github/workflows/c2c3-notebook-precheck.yml'
   workflow_dispatch:
 
@@ -66,3 +67,9 @@ jobs:
               assert len(set(labels))==len(labels),p
               print(f'PASS {p.name}: {len(labels)} syntactically valid code cells')
           PY
+      - name: CPU regression tests for new helper modules
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -q 'rdkit==2026.03.3' 'numpy>=2,<3' 'pandas>=2,<3' 'pyarrow>=21,<24' 'pytest>=8,<10'
+          PYTHONPATH=src python -m pytest -q tests/test_c2c3_notebook_helpers.py
