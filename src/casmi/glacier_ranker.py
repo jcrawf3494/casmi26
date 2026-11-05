@@ -52,6 +52,11 @@ def unpack_package(package_dir: Path, destination: Path, *, min_free_gb: float =
     marker = destination / "unpacked.json"
     if marker.exists() and py.is_file() and checkpoint.is_file():
         return py, checkpoint, package_dir / "glacier_run.py"
+    # A prior interrupted tar extraction may have created bin/python already.
+    # Never reuse that partial tree: conda-pack is all-or-nothing at this stage.
+    if env.exists():
+        shutil.rmtree(env)
+    env.mkdir(parents=True, exist_ok=True)
     free_gb = shutil.disk_usage(destination).free / 1e9
     if not py.exists() and free_gb < min_free_gb:
         raise RuntimeError(f"only {free_gb:.1f} GB free; cannot safely expand GLACIER environment")
