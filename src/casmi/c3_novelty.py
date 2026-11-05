@@ -62,6 +62,12 @@ def _mutations(smiles: str, operation: str, max_sites: int):
         rw = Chem.RWMol(mol)
         try:
             if move[0] == "add":
+                # Preserve valence while replacing one implicit H with a new bond.
+                # RDKit otherwise counts stale implicit H during sanitization and
+                # rejects perfectly legal C-H -> C-OH / O-H -> O-CH3 edits.
+                anchor = rw.GetAtomWithIdx(idx)
+                anchor.SetNumExplicitHs(max(int(atom.GetTotalNumHs()) - 1, 0))
+                anchor.SetNoImplicit(True)
                 new_idx = rw.AddAtom(Chem.Atom(move[1]))
                 rw.AddBond(idx, new_idx, Chem.BondType.SINGLE)
             else:
