@@ -8,8 +8,6 @@ competitive de novo model or calibrated ranking system.
 from __future__ import annotations
 
 import math
-from collections import Counter
-from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
@@ -104,6 +102,7 @@ def propose(index: pd.DataFrame, query_mass: float, *,
         return []
     shifts = shifts or MASS_MOVES
     sorted_mass = index.mass.to_numpy(dtype=float)
+    source_keys = set(index.canonical_key)
     found = {}
     for op, dm in shifts.items():
         target_seed_mass = query_mass - float(dm)
@@ -125,7 +124,7 @@ def propose(index: pd.DataFrame, query_mass: float, *,
                 if err > ppm:
                     continue
                 key = smiles_to_inchikey14(new_smi)
-                if not key or key in set(index.canonical_key.iloc[lo:hi]):
+                if not key or key in source_keys:
                     continue
                 rec = (float(err), str(key), str(new_smi), op)
                 if key not in found or rec < found[key]:
