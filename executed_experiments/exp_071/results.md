@@ -37,3 +37,32 @@ The report includes exp_004 novelty **proxies**, not hidden competition classes:
 Do **not** scale the present 0.25 Da / MACCS-167, 100-synthetic configuration. Any future exp_071 v2 must **pin** a completed upstream run explicitly, assert `synthetic>=9000` and `report>=900` for Better/Best, compare `report_real_extra.parquet` as well as base/both, and ideally use more precise m/z representations, richer target or pairwise candidate-ranking supervision, instrument/energy metadata, realistic hard negatives, multiple seeds and a robust NP holdout. Consider re-evaluating this existing checkpoint on the larger exp_070 Better report as a cheap diagnostic (still not a fair matched training comparison). Prioritize integrating existing exp_046/050 evidence into the shipped ranker before a Qwen scale-up.
 
 **Provenance note:** Asset policy gate passed for COCONUT and MassSpecGym; official GLACIER upstream checkpoint's historical exact training exposure has not been fully audited. Drive archive paths above are printed by the executed notebook, not independently opened here.
+
+---
+
+# exp_071 v2 — corrected Better-tier source and matched exp_070 comparison
+
+**Author:** J · **Executed:** 2026-11-06 UTC · **Code:** casmi26-code **v9** commit `22be9a59a5a12ba649fea79f7b378978a879d619` · **Notebook:** `exp_071_qwen3-ms2-substructure__20261106-0624.ipynb`, executed/uploaded with outputs. **Run:** `ckpts/exp_071/v2/20261106-0615`. **Duration:** 10.2 min end-to-end; GPU training 2.3 min. All code cells 00–08 ran successfully, numbered executions 1–9, no traceback; executed notebook and results archive reported successful.
+
+## Fixed experimental setup: VERIFIED
+
+`CONFIG['tier']='Better'`, `revision='v2'`, `upstream_070_run='20261106-0455'`; cell 02 checked upstream **Better**, **1,200** fingerprint-control training steps, **9,991** nonempty GLACIER-derived spectra, **900** heldout report molecules. Cell 04 independently counted all 9,991 selected synthetic training identities and 900 matching report identities; 13,366 eligible deduped MassSpecGym additional measured rows and 2,505,977 base spectra loaded. The three control parquets `report_base`, `report_real_extra`, `report_both` had identical report identities. Source hard-exclusions for exp_004 fold 4 heldout and fold 3 calibration were checked in the notebook.
+
+**Model:** Own 6,269,952-parameter random-init Qwen3 MS/MS-token→MACCS167 multilabel classifier, **1,000 steps × batch 32**, 60% base, 20% MassSpecGym, 20% GLACIER sampling, 0.25 Da numerical bins, up to 48 peaks per spectrum. Best fold3 calibration MRR@25 **0.125067** at step 1000, up from **0.1050** (step250), **0.1094** (step500), **0.1155** (step750). That calibration trend suggests training may not have converged, but the heldout benefit is not established. Not official Qwen pretrained weights/tokenizer; no NIST/FRIGID.
+
+## Local heldout metrics, same 900 identities and candidate pool
+
+| Arm | MRR@25 all (n=900) | NP MRR@25 (n=48) |
+|---|---:|---:|
+| exp_070 Better base-only Morgan fingerprint | **0.015294** | **0.092150** |
+| exp_070 Better +MassSpecGym fingerprint (best NP control) | **0.017364** | **0.113989** |
+| exp_070 Better +real+GLACIER fingerprint | **0.016280** | **0.096962** |
+| exp_071 v2 Qwen3 Better | **0.018933** | **0.101672** |
+
+**Qwen minus best NP control (+MassSpecGym):** all queries **+0.001570**, paired CI95 **[−0.004261,+0.007675]**; NP **−0.012317**, CI95 **[−0.064845,+0.038719]**; reachable n119 **+0.011870**, CI95 [−0.033243,+0.058371]. All intervals include zero and the predefined **+0.03 NP winner gate is FALSE**. Qwen vs base NP **+0.009522** [−0.033027,+0.061608]; vs combined NP **+0.004709** [−0.040224,+0.056512]. No reliable gain.
+
+**Evaluation limitations:** only **119/900 (13.22%)** correct structures reachable in this broad local pool; among NP **47/48** reachable. exp_004 novelty class **proxies** C1 n667, C2 n147, C3 n86 (not actual CASMI26 hidden labels); Qwen proxy MRR C1 **.021675**, C2 **.006706**, C3 **.018572**. Relative to MassSpecGym-only: C1 gain +.003316 [−.004271,+.011332], C2 **−.004274** [−.010649,+.000275], C3 **−.001984** [−.008633,+.003489]; these are not significant. FP control trained 1,200 steps while Qwen trained 1,000 steps and their chemical targets differ (Morgan2048 vs MACCS167), so "matched Better" means matched sources, cohorts and pool, not identical training duration/architecture.
+
+## Verdict and next step
+
+**SUPPORTED** for data selection, training, comparison and archiving; **INCONCLUSIVE_OR_NEGATIVE** for improved accuracy. The invalid upstream-Good defect of the earlier v1 run is **resolved in v2**. Do not ship Qwen on the basis of these results, do not extrapolate to the public 0.247 leaderboard, and do not repeat Good/Better under this v2 without a new version. Highest priority remains integrating the existing exp_046 and exp_050 candidate-level evidence into the validated Kaggle ranker. Any fresh Qwen v3 should preregister a direct same-formula ranking target, finer mass encoding, metadata conditioning, matched training budget and multiple seeds and justify against a real-only strong control. Upstream GLACIER checkpoint training-exposure caveat still applies.
