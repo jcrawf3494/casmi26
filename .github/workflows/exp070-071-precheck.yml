@@ -97,3 +97,24 @@ jobs:
           out.loss.backward()
           print('PASS: Qwen3 scratch architecture, 167-label BCE, backwards')
           PY
+      - name: New direct candidate scorer Qwen3 forward backward smoke
+        run: |
+          set -euo pipefail
+          PYTHONPATH=src python - <<'PY'
+          import torch
+          from casmi.qwen_rank import build_model
+          cfg=dict(n_freq=4,max_peaks=8,hidden_size=64,intermediate_size=128,
+                   layers=2,heads=4,kv_heads=2,head_dim=16,
+                   fp_bits=64,attention_dropout=0.0,logit_scale=16.)
+          net=build_model(cfg)
+          features=torch.randn(2,9,4*cfg["n_freq"]+8)
+          mask=torch.ones(2,9,dtype=torch.bool)
+          candidates=torch.rand(2,4,cfg["fp_bits"])
+          logits,aux=net(features,mask,candidates)
+          assert logits.shape==(2,4) and aux.shape==(2,64)
+          loss=torch.nn.functional.cross_entropy(logits,torch.zeros(2,dtype=torch.long))
+          assert torch.isfinite(loss)
+          loss.backward()
+          assert any(p.grad is not None for p in net.parameters())
+          print('PASS: Qwen3 v3 high-resolution listwise candidate-ranking backward')
+          PY
