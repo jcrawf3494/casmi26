@@ -9,7 +9,7 @@ To use another module, add the import and re-run that command. Notebooks written
 then carry an embedded copy (whole-package, or only their imports from 2026-10-25), are
 never re-stamped, and are listed below.
 
-52 modules, 12,745 lines.
+53 modules, 13,079 lines.
 
 | module | lines | what it is for |
 |---|---:|---|
@@ -49,7 +49,8 @@ never re-stamped, and are listed below.
 | `pool_dilution.py` | 198 | exp_048: what a denser candidate pool costs before we build one (idea_115) |
 | `pubchem_slice.py` | 372 | PubChem natural-product slice (exp_033, idea_081 / idea_073): a filtered PubChem for fixed slots |
 | `query_profile.py` | 411 | idea_099: the query is a variable, and so far we have treated it as a constant |
-| `qwen_spectra.py` | 299 | exp_071: newly initialized SMALL Qwen3 spectral classifier on permitted MS/MS pairs |
+| `qwen_rank.py` | 328 | exp_071 v3: random-initialized Qwen3 MS/MS-to-candidate ranking. |
+| `qwen_spectra.py` | 305 | exp_071: newly initialized SMALL Qwen3 spectral classifier on permitted MS/MS pairs |
 | `rank_fusion.py` | 386 | exp_057 / exp_058: leader-locked reciprocal-rank fusion and gated same-formula swaps (idea_117, idea_118) |
 | `rank_profile.py` | 127 | idea_091: where in the 25 do our correct answers actually land? |
 | `ranker_prod.py` | 482 | Production fingerprint ranker and the fused Kaggle submission (shared by both paths, 2026-10-18) |
