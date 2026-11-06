@@ -54,6 +54,7 @@ One line per executed experiment, newest last. Full write-ups live in
 | exp_057 | exp_057_rrf-isomer-replay__20261104-0027.ipynb | weighted proxy gate 0.1952 · RRF 0.1954 · RRF+swaps 0.1959 (report half) | n/a | REJECTED: all three gains below 0.005 (A +0.0001, B +0.0004, C +0.0005); exp_058 not submitted, gate stays |
 | exp_059 | exp_059_evidence-ranker__20261104-0346.ipynb | weighted proxy model 0.1990 · gate 0.1952 (report); NP model 0.3266 · gate 0.3133 | n/a | REJECTED at +0.02: +0.0037 [0.0004, 0.0073]; NP not-in-library reach 0.708 → 0.833; ranker alone beats the model on not-in-library → v2 reweights the training mix |
 | exp_060 | exp_060_ranker-v2-dreams__20261104-0708.ipynb | weighted proxy v2 0.1979 · gate 0.1952 (report); NP v2 0.3309 · gate 0.3133 | n/a | A (ranker v2) NP-ONLY → exp_061 Kaggle probe; B (DreaMS SSL features) REJECTED, −0.0319 on NP not-in-library |
+| exp_070 | exp_070_combined-ms2-multisource__20261106-0451.ipynb (executed Colab Good) | four-arm same-pool NP-proxy MRR@25 n=48: base 0.1006 · +extra real 0.1096 (+0.0090 CI crosses 0) · +GLACIER 0.0978 (−0.0028) · +both 0.1085 (+0.0079 CI crosses 0); 100 synthetic and 60 steps/arm only | n/a | **INCONCLUSIVE on +0.03 gain, SUPPORTED as source/train/eval smoke**; C2/C3 novelty-proxy n=6/4, not representative; rerun a versioned Better tier with all 9,991 GLACIER spectra. [Results](executed_experiments/exp_070/results.md). |
 
 ## Local wildcard research snapshots — 2026-10-27
 
