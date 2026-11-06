@@ -141,7 +141,7 @@ class PermutedSourceSampler:
         self.count = Counter()
         self.epochs = Counter()
         for name, frame in sources.items():
-            eligible = frame.index[~frame.canonical_key.isin(blocked)].to_numpy('int64')
+            eligible = np.flatnonzero(~frame.canonical_key.isin(blocked).to_numpy())
             if len(eligible) == 0:
                 raise ValueError(f'no eligible rows from {name}')
             self.orders[name] = self.rng.permutation(eligible)
