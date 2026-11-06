@@ -7,6 +7,7 @@ on:
       - 'notebooks/exp_071*.ipynb'
       - 'src/casmi/combined_train.py'
       - 'src/casmi/qwen_spectra.py'
+      - 'src/casmi/qwen_rank.py'
       - 'src/casmi/README.md'
       - 'tests/test_combined_qwen.py'
       - '.github/workflows/exp070-071-precheck.yml'
@@ -23,9 +24,9 @@ jobs:
       - name: Official generated cell 00 is unchanged
         run: |
           set -euo pipefail
-          python tools/casmi_code.py cell notebooks/exp_070_combined-real-synthetic-fingerprint.ipynb notebooks/exp_071_qwen3-spectrum-substructures.ipynb
-          git diff --exit-code -- notebooks/exp_070_combined-real-synthetic-fingerprint.ipynb notebooks/exp_071_qwen3-spectrum-substructures.ipynb
-          python tools/casmi_code.py check notebooks/exp_070_combined-real-synthetic-fingerprint.ipynb notebooks/exp_071_qwen3-spectrum-substructures.ipynb
+          python tools/casmi_code.py cell notebooks/exp_070_combined-real-synthetic-fingerprint.ipynb notebooks/exp_071_qwen3-spectrum-substructures_v3.ipynb
+          git diff --exit-code -- notebooks/exp_070_combined-real-synthetic-fingerprint.ipynb notebooks/exp_071_qwen3-spectrum-substructures_v3.ipynb
+          python tools/casmi_code.py check notebooks/exp_070_combined-real-synthetic-fingerprint.ipynb notebooks/exp_071_qwen3-spectrum-substructures_v3.ipynb
       - name: Official notebook semantic precheck
         run: |
           set -euo pipefail
@@ -36,7 +37,7 @@ jobs:
         run: |
           set -euo pipefail
           python -m pip install -q nbformat==5.10.4
-          python -m py_compile src/casmi/combined_train.py src/casmi/qwen_spectra.py
+          python -m py_compile src/casmi/combined_train.py src/casmi/qwen_spectra.py src/casmi/qwen_rank.py
           python - <<'PY'
           import ast
           import nbformat
@@ -58,7 +59,7 @@ jobs:
         run: |
           set -euo pipefail
           python -m pip install -q 'rdkit==2026.03.3' 'numpy>=2,<3' 'pandas>=2,<3' 'pyarrow>=21,<24' 'pytest>=8,<10'
-          PYTHONPATH=src python -m pytest -q tests/test_combined_qwen.py
+          PYTHONPATH=src python -m pytest -q tests/test_combined_qwen.py tests/test_qwen_rank_v3.py
 
   qwen-cpu:
     runs-on: ubuntu-latest
@@ -95,4 +96,25 @@ jobs:
           assert tuple(out.logits.shape)==(2,167)
           out.loss.backward()
           print('PASS: Qwen3 scratch architecture, 167-label BCE, backwards')
+          PY
+      - name: New direct candidate scorer Qwen3 forward backward smoke
+        run: |
+          set -euo pipefail
+          PYTHONPATH=src python - <<'PY'
+          import torch
+          from casmi.qwen_rank import build_model
+          cfg=dict(n_freq=4,max_peaks=8,hidden_size=64,intermediate_size=128,
+                   layers=2,heads=4,kv_heads=2,head_dim=16,
+                   fp_bits=64,attention_dropout=0.0,logit_scale=16.)
+          net=build_model(cfg)
+          features=torch.randn(2,9,4*cfg["n_freq"]+8)
+          mask=torch.ones(2,9,dtype=torch.bool)
+          candidates=torch.rand(2,4,cfg["fp_bits"])
+          logits,aux=net(features,mask,candidates)
+          assert logits.shape==(2,4) and aux.shape==(2,64)
+          loss=torch.nn.functional.cross_entropy(logits,torch.zeros(2,dtype=torch.long))
+          assert torch.isfinite(loss)
+          loss.backward()
+          assert any(p.grad is not None for p in net.parameters())
+          print('PASS: Qwen3 v3 high-resolution listwise candidate-ranking backward')
           PY

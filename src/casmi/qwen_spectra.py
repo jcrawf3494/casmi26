@@ -297,3 +297,9 @@ def resolve_070(root, selected=None):
                 return run, metrics
     raise FileNotFoundError(f"No completed exp_070 combined-data evaluation in {root}; "
                             "exp_071 must wait for a reviewed exp_070 run.")
+
+
+def get_candidate_ranker():
+    """Lazy-load the exp_071 v3 source-safe Qwen3 candidate-ranking trainer."""
+    from . import qwen_rank
+    return qwen_rank
