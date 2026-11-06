@@ -54,6 +54,7 @@ One line per executed experiment, newest last. Full write-ups live in
 | exp_057 | exp_057_rrf-isomer-replay__20261104-0027.ipynb | weighted proxy gate 0.1952 · RRF 0.1954 · RRF+swaps 0.1959 (report half) | n/a | REJECTED: all three gains below 0.005 (A +0.0001, B +0.0004, C +0.0005); exp_058 not submitted, gate stays |
 | exp_059 | exp_059_evidence-ranker__20261104-0346.ipynb | weighted proxy model 0.1990 · gate 0.1952 (report); NP model 0.3266 · gate 0.3133 | n/a | REJECTED at +0.02: +0.0037 [0.0004, 0.0073]; NP not-in-library reach 0.708 → 0.833; ranker alone beats the model on not-in-library → v2 reweights the training mix |
 | exp_060 | exp_060_ranker-v2-dreams__20261104-0708.ipynb | weighted proxy v2 0.1979 · gate 0.1952 (report); NP v2 0.3309 · gate 0.3133 | n/a | A (ranker v2) NP-ONLY → exp_061 Kaggle probe; B (DreaMS SSL features) REJECTED, −0.0319 on NP not-in-library |
+| exp_071 | exp_071_qwen3-ms2-substructure__20261106-0512.ipynb (Best-tier executed) | **n=48 NP Qwen .12131**, exp070 Good base .10058 (Δ+.02073 CI crosses 0), exp070 Good both .10850 (Δ+.01282 CI crosses 0); report n50, C2 proxy n6/C3 proxy n4 | n/a | **Best-tier comparison INVALID_SETUP**: Best Qwen (3k steps) auto-selected exp070 **Good** upstream (100 synthetic structures; 60-step control) while Better upstream was not yet complete. Qwen scratch model and archiving ran (11.65 min), +.03 NP gate false. Fix upstream pin and matched real-extra comparator; see [results](executed_experiments/exp_071/results.md). |
 
 ## Local wildcard research snapshots — 2026-10-27
 
