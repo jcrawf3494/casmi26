@@ -24,9 +24,9 @@ jobs:
       - name: Official generated cell 00 is unchanged
         run: |
           set -euo pipefail
-          python tools/casmi_code.py cell notebooks/exp_070_combined-real-synthetic-fingerprint.ipynb notebooks/exp_071_qwen3-spectrum-substructures_v3.ipynb
-          git diff --exit-code -- notebooks/exp_070_combined-real-synthetic-fingerprint.ipynb notebooks/exp_071_qwen3-spectrum-substructures_v3.ipynb
-          python tools/casmi_code.py check notebooks/exp_070_combined-real-synthetic-fingerprint.ipynb notebooks/exp_071_qwen3-spectrum-substructures_v3.ipynb
+          python tools/casmi_code.py cell notebooks/exp_070_combined-real-synthetic-fingerprint_v2.ipynb notebooks/exp_071_qwen3-spectrum-substructures_v3.ipynb
+          git diff --exit-code -- notebooks/exp_070_combined-real-synthetic-fingerprint_v2.ipynb notebooks/exp_071_qwen3-spectrum-substructures_v3.ipynb
+          python tools/casmi_code.py check notebooks/exp_070_combined-real-synthetic-fingerprint_v2.ipynb notebooks/exp_071_qwen3-spectrum-substructures_v3.ipynb
       - name: Official notebook semantic precheck
         run: |
           set -euo pipefail
