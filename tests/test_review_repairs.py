@@ -119,16 +119,20 @@ def test_decoder_selects_checkpoint_by_calibration_loss(tmp_path):
 def test_revision_notebooks_are_syntactically_valid_and_isolate_outputs():
     import ast
     root=Path(__file__).resolve().parents[1]
+    # exp_018 was rewritten as v3 (2026-11-07): report fold 4, long-format output and
+    # per-candidate spectral features. exp_017 is v3 and exp_019 is still v2.
+    versions = {17: 3, 18: 3, 19: 2}
     for number in (17,18,19):
-        version=3 if number==17 else 2
+        version=versions[number]
         path=next((root/'notebooks').glob(f'exp_0{number}_*_v{version}.ipynb'))
         nb=json.loads(path.read_text(encoding='utf-8'))
         for i,cell in enumerate(nb['cells']):
             if cell['cell_type']=='code':ast.parse(''.join(cell['source']),filename=f'{path.name}:{i}')
         config=''.join(nb['cells'][2]['source']);setup=''.join(nb['cells'][3]['source'])
+        squashed=setup.replace(' ','')
         if number==17:
             assert "'revision': 'v3'" in config
             assert 'ev.prepare_run(CONFIG,CASMI_STAMP,paths,UP)' in setup
         else:
-            assert "revision='v2'" in config
-            assert "/CONFIG['revision']" in setup
+            assert f"revision='v{version}'" in config.replace(' ','')
+            assert "/CONFIG['revision']" in squashed

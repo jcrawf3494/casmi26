@@ -9,7 +9,7 @@ To use another module, add the import and re-run that command. Notebooks written
 then carry an embedded copy (whole-package, or only their imports from 2026-10-25), are
 never re-stamped, and are listed below.
 
-53 modules, 13,079 lines.
+53 modules, 13,331 lines.
 
 | module | lines | what it is for |
 |---|---:|---|
@@ -28,7 +28,7 @@ never re-stamped, and are listed below.
 | `experiment_validation.py` | 280 | Shared, frozen validation contract for the repaired own-weights experiments |
 | `external_pool.py` | 313 | External candidate pool (path B, J 2026-10-18) and the external-data switch both paths obey |
 | `external_spectra.py` | 363 | exp_055: ingest an external MS/MS library as TRAINING data, not as a candidate pool |
-| `formula_model.py` | 153 | Own bounded molecular-formula enumeration and spectrum-conditional scoring, no SIRIUS |
+| `formula_model.py` | 405 | Own bounded molecular-formula enumeration and spectrum-conditional scoring, no SIRIUS |
 | `formula_window.py` | 208 | exp_047: what a molecular formula is worth as a candidate filter (idea_114) |
 | `fp_predictor.py` | 352 | exp_046: supervised fingerprint prediction from a peak set (idea_113) |
 | `fp_ranker.py` | 101 | Experiment 015: in-window softmax spectrum->fingerprint raw-logit ranker |

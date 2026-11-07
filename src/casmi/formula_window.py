@@ -21,7 +21,7 @@ Three arms on one query set, one pool and one scorer:
   formula, so it is a ceiling and is never deployable.** Its job is to say whether the whole
   formula lever is worth a model at all, which it does in minutes and without training anything.
 * `predicted` -- the window restricted to the union of the top-k formula hypotheses supplied by a
-  predictor (exp_018 v2's `report_formulas.parquet`). Deployable, and bounded above by `oracle`.
+  predictor (exp_018 v3's `report_formulas.parquet`). Deployable, and bounded above by `oracle`.
 
 Read `oracle` first. If the ceiling is small the predicted arm cannot be large, and exp_018 does
 not need re-running at all; if the ceiling is large, the gap between the arms is exactly what a
