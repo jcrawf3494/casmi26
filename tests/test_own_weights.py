@@ -159,3 +159,102 @@ def test_unparseable_and_multimer_adducts():
     assert np.isnan(ow.neutral_mass(100.,'[M+X]+'))
     assert ow.neutral_mass(100.,'[2M+H]+')==pytest.approx((100.-1.007276)/2,abs=1e-4)
     assert ow.neutral_mass(100.,'[M+HCOO]-')==pytest.approx(100.-44.998201,abs=1e-4)
+
+
+# ---- exp_018 v3: per-candidate spectral explanation ---------------------------------------------
+
+V3_CFG = dict(element_bounds={'C': 60, 'H': 135, 'N': 12, 'O': 35, 'S': 4, 'P': 3,
+                              'F': 5, 'Cl': 3, 'Br': 2},
+              max_peaks=48, min_loss_da=1.5, max_loss_da=250., loss_tol_da=0.005,
+              max_loss_matches=6, null_offset_da=0.5)
+
+
+def _spectrum(mzs, intensities, precursor, adduct='[M+H]+'):
+    import pandas as pd
+    return pd.DataFrame([dict(ms2_mzs=list(mzs), ms2_normalized_intensities=list(intensities),
+                              precursor_mz=precursor, adduct=adduct)])
+
+
+def test_v3_feature_width_matches_builder():
+    """The scorer's input layer and the feature matrix must agree, or training dies at step 1."""
+    cands, _ = fm.enumerate_formulas(194.0803756, 20., V3_CFG['element_bounds'], 20000, 16384)
+    spec = _spectrum([195.0877, 138.0662, 110.0713, 83.0604], [.3, 1., .6, .4], 195.0877)
+    x = fm.candidate_features(spec, cands, 194.0803756, V3_CFG)
+    assert x.shape == (len(cands), fm.feature_width())
+    assert fm.feature_width() == 9 + 1 + 4 + len(fm.EXPLANATION_FEATURES) + 7
+    assert len(fm.BASE_EXPLANATION_FEATURES) == 6 and len(fm.EXPLANATION_FEATURES) == 8
+
+
+def test_v3_features_vary_per_candidate_with_the_spectrum():
+    """v2's spectral block was identical for every candidate, so only composition discriminated.
+
+    The explanation columns must differ across candidates of the SAME query, and must change when
+    the spectrum changes while the candidate list is held fixed.
+    """
+    mass = 194.0803756
+    cands, _ = fm.enumerate_formulas(mass, 20., V3_CFG['element_bounds'], 20000, 16384)
+    lo, hi = 9 + 1 + 4, 9 + 1 + 4 + len(fm.EXPLANATION_FEATURES)
+    real = fm.candidate_features(_spectrum([195.0877, 138.0662, 110.0713, 83.0604],
+                                           [.3, 1., .6, .4], 195.0877), cands, mass, V3_CFG)
+    other = fm.candidate_features(_spectrum([195.0877, 177.0771, 163.0614],
+                                            [.3, 1., .5], 195.0877), cands, mass, V3_CFG)
+    assert real[:, lo:hi].std(axis=0).max() > 0, 'explanation block is constant across candidates'
+    assert not np.allclose(real[:, lo:hi], other[:, lo:hi]), 'features ignore the spectrum'
+
+
+def test_v3_true_formula_outexplains_decoys_on_real_fragments():
+    """Caffeine's real fragment losses must favour C8H10N4O2 over its same-mass decoys."""
+    mass = 194.0803756
+    cands, _ = fm.enumerate_formulas(mass, 20., V3_CFG['element_bounds'], 20000, 16384)
+    truth = fm.to_formula(fm.parse_formula('C8H10N4O2'))
+    idx = next(i for i, c in enumerate(cands) if c[0] == truth)
+    x = fm.candidate_features(_spectrum([195.0877, 138.0662, 110.0713, 83.0604],
+                                        [.3, 1., .6, .4], 195.0877), cands, mass, V3_CFG)
+    contrast = fm.explanation_contrast(x, idx)
+    assert contrast is not None and contrast > 0.2, contrast
+    assert fm.explanation_contrast(x, None) is None
+
+
+def test_v3_chance_explanation_is_near_zero_at_tight_tolerance():
+    """exp_025 found ~95% chance explanation at +-0.01 Da with 3 H shifts. At 5 mDa with no H
+    shift allowance the null must be far smaller, which is why the lift is worth reporting."""
+    mass = 194.0803756
+    cands, _ = fm.enumerate_formulas(mass, 20., V3_CFG['element_bounds'], 20000, 16384)
+    comps = np.stack([np.asarray(c[1], dtype=np.int16) for c in cands])
+    losses, intensities = fm.merged_peaks(
+        _spectrum([195.0877, 138.0662, 110.0713, 83.0604], [.3, 1., .6, .4], 195.0877), 48, 1.5)
+    table = fm.loss_table(fm.loss_limits(V3_CFG['element_bounds']), 250.)
+    observed = fm.explanation_features(losses, intensities, comps, table, .005, 6)
+    null = fm.explanation_features(losses + .5, intensities, comps, table, .005, 6)
+    assert observed[:, 1].max() > 0.5
+    assert null[:, 1].mean() < 0.1
+
+
+def test_v3_loss_table_is_mass_sorted_and_label_free():
+    comps, masses = fm.loss_table(fm.loss_limits(V3_CFG['element_bounds']), 250.)
+    assert len(comps) == len(masses) > 1000
+    assert np.all(np.diff(masses) >= -1e-9), 'loss table must be mass sorted for searchsorted'
+    assert masses.max() <= 250. + 1e-9
+    assert comps.min() >= 0 and comps.shape[1] == len(fm.ELEMENTS)
+
+
+def test_v3_report_table_is_readable_by_formula_window():
+    """v2 wrote one JSON-string column; formula_window.hypotheses() cannot read that at all."""
+    cands, _ = fm.enumerate_formulas(194.0803756, 20., V3_CFG['element_bounds'], 20000, 16384)
+    hyp = {'K1': fm.pick_candidates(cands, np.arange(len(cands), dtype=float), 10)}
+    rec = [dict(id='K1', novelty='C2', instrument='qtof', adduct='[M+H]+', is_np=True)]
+    table = fm.top_k_table(rec, hyp, 5)
+    assert {'canonical_key', 'formula', 'rank'} <= set(table.columns)
+    assert list(table['rank']) == [1, 2, 3, 4, 5]
+    from casmi import formula_window as fw
+    got = fw.hypotheses(table, 3)
+    assert list(got) == ['K1'] and len(got['K1']) == 3
+
+
+def test_v3_accuracy_table_reports_unconditional_and_conditional():
+    """v2's gate read top-5 GIVEN the formula was enumerated, which flatters the model."""
+    rows = [dict(id='a', retained=True, **{f'top{k}': k >= 2 for k in range(1, 6)}),
+            dict(id='b', retained=False, **{f'top{k}': False for k in range(1, 6)})]
+    table = fm.accuracy_table(rows, 5)
+    at5 = table[table.k == 5].iloc[0]
+    assert at5.unconditional == 0.5 and at5.conditional == 1.0 and at5.n_retained == 1
