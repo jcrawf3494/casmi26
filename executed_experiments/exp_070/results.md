@@ -11,3 +11,5 @@
 **Verdict: INCONCLUSIVE for ≥+0.03 NP gain; measured-only augmentation shows positive unadjusted paired improvement but below gate.** Synthetic and combined recipes show no significant lift over base; do not infer GLACIER can never help. One seed/48 NP identities; the Better run modified `CONFIG['tier']` in the same `revision='v1'` notebook instead of producing mandatory versioned v2, a reproducibility-policy warning. No public LB submitted or predicted.
 
 **Next:** retain real-extra as the leading pilot; test a *separately versioned* real-majority synthetic mixing/pretrain→fine-tune ablation with clean checkpoint provenance and ideally multiple seeds. exp_071 Good may run as a Qwen architecture smoke, not as a head-to-head LB forecast against this weak short-training control.
+
+**Source-control follow-up (2026-11-06):** PR #161 introduced a separately versioned exp_070 v2 Better source notebook and has since merged. No v2 execution is evidenced here; both Good and Better results above are from the originally executed v1 configuration.
