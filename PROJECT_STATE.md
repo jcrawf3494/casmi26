@@ -1,5 +1,10 @@
 # CASMI 2026 — PROJECT STATE
 
+## exp_070 Better replay versioned to v2 — 2026-11-06
+- **Source-only reproducibility fix, NOT executed:** `notebooks/exp_070_combined-real-synthetic-fingerprint_v2.ipynb` replaces the old unversioned Good-default notebook. Version is `v2`, default tier is Better, source pinned to completed exp_069 `v1/20261106-0247`; requires >=9,000 valid spectra, >=900 held-out report identities, and >=1,200 steps/arm. Header includes a Changelog.
+- **Historical evidence unchanged:** exp_070 Good and Better were executed under modified v1 settings. Better recorded 9,991 synthetic, n=900, and NP real-extra +0.02184 MRR below the +0.03 gate. A v2 rerun and Drive contents were not independently validated. The exp_069 synthesis notebook itself still needs its separately versioned recovery-code fix.
+- **No PR merge or Kaggle submission.** This update changes source control and static tests only, not model weights or reviewed results.
+
 ## exp_071 v2 Better completed with corrected exp070 Better upstream — 2026-11-06 UTC
 - **Executed user-uploaded notebook:** `exp_071_qwen3-ms2-substructure__20261106-0624.ipynb`, all code cells 00–08 executed in order without traceback, 10.2min total (2.3min GPU train), `casmi26-code` v9 commit `22be9a59a5a1`, Drive output `ckpts/exp_071/v2/20261106-0615/`. Drive archival reports success; actual Drive files not independently opened.
 - **Previously broken v1 upstream selection FIXED:** exp071 v2 `tier='Better'` explicitly loads exp070 `20261106-0455` Better, and checked fingerprint-control `steps=1200`, `synthetic=9991`, `report=900`, same exp004 fold4 report and fold3 calibration. 13,366 eligible deduplicated MassSpecGym extra observed rows; training identities separate from report/calibration.
