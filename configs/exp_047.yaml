@@ -1,7 +1,7 @@
 {
   "exp_id": "exp_047",
   "slug": "formula-window",
-  "revision": "v1",
+  "revision": "v3",
   "runs_on": "colab",
   "seed": 42,
   "tier": "Better",
@@ -17,13 +17,18 @@
     "tqdm==4.67.1"
   ],
   "heldout_fold": 4,
-  "max_queries": 900,
+  "exclude_libraries": [
+    "enveda-180"
+  ],
+  "formula_report_keys_only": true,
+  "max_queries": 4000,
   "smoke_queries": 20,
   "candidate_ppm": 20,
   "n_slots": 25,
   "formula_top_k": 5,
-  "formula_report": "exp_018/v2",
+  "formula_report": "exp_018/v3",
   "gain_bar": 0.02,
+  "reach_bar": 0.0203,
   "decision_min_queries": 300,
   "bootstrap_draws": 2000,
   "tqdm_miniters": 10,
