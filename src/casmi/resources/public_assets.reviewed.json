@@ -1,0 +1,167 @@
+{
+  "status": "REVIEW_REQUIRED",
+  "reviewed_on": "2026-11-08",
+  "source_notebook": "popwenman/casmi26-0482-gold-apex-v22; supplied local download",
+  "review_basis": "Public source declarations, actual version redirects, original supplied training records, and public v80 output metadata. Exact pins verified; aggregate checkpoint eligibility remains pending. See PUBLIC_ASSET_REVIEW.md.",
+  "assets": [
+    {
+      "ref": "dmitriigluzdov/casmi26-attributed-v4g-reproduction-assets",
+      "kind": "dataset",
+      "version": 9,
+      "dataset_id": 12249083,
+      "source_version_id": 21343139,
+      "pin_probe": "ATTRIBUTION.md",
+      "review_status": "pending",
+      "licence": "CC BY-NC-SA 4.0 collection; component terms retained",
+      "evidence": "Exact v9 pin and component notices reviewed. GLACIER/ICEBERG notices identify MassSpecGym checkpoints; Ahmed model cards declare competition/COCONUT/official DreaMS sources. Aggregate clearance remains pending because original producer/selected-bit generation lineage is unresolved in the public records; see PUBLIC_ASSET_REVIEW.md.",
+      "nist_gradient_free": null,
+      "reviewed_on": "2026-11-08",
+      "evidence_urls": [
+        "https://www.kaggle.com/datasets/dmitriigluzdov/casmi26-attributed-v4g-reproduction-assets/versions/9",
+        "https://www.kaggle.com/datasets/ahmedberatozer/casmi26-training-code",
+        "https://github.com/cubres/enveda-casmi-2026/tree/main/reproduction/legacy-v2",
+        "https://www.kaggle.com/competitions/enveda-CASMI26-molecule-id-mass-spectra/discussion/748882",
+        "https://www.kaggle.com/competitions/enveda-CASMI26-molecule-id-mass-spectra/discussion/754610"
+      ],
+      "blocking_issues": [
+        "Public source releases document unresolved historical training/export and selected-fingerprint-bit generation lineage; current host replies do not specifically settle those gaps. Resolve producer evidence or replace/retrain the affected components before model use."
+      ]
+    },
+    {
+      "ref": "dmitriigluzdov/casmi26-pubchem-popularity-prior",
+      "kind": "dataset",
+      "version": 13,
+      "dataset_id": 12284543,
+      "source_version_id": 21320784,
+      "pin_probe": "ATTRIBUTION.md",
+      "review_status": "verified",
+      "licence": "PubChem contributor terms; LOTUS CC BY 4.0; NPAtlas CC BY-NC 4.0",
+      "evidence": "Public structure/documentation arrays and chemical fingerprints; no learned spectrum weights used from this input. Source-specific rights on the public card and primary LOTUS CC BY 4.0 snapshot reviewed.",
+      "nist_gradient_free": true,
+      "reviewed_on": "2026-11-08",
+      "evidence_urls": [
+        "https://www.kaggle.com/datasets/dmitriigluzdov/casmi26-pubchem-popularity-prior/versions/13"
+      ]
+    },
+    {
+      "ref": "dmitriigluzdov/casmi26-natural-product-panel-benchmark",
+      "kind": "dataset",
+      "version": 10,
+      "dataset_id": 12288074,
+      "source_version_id": 21021253,
+      "pin_probe": "ATTRIBUTION.md",
+      "review_status": "verified",
+      "licence": "Competition data and source-specific annotation terms",
+      "evidence": "Panel drawn from competition training natural products, no hidden-test data. Upstream model-derived scores inherit the separate bundle review and are diagnostic only; this record does not clear those models.",
+      "nist_gradient_free": true,
+      "reviewed_on": "2026-11-08",
+      "evidence_urls": [
+        "https://www.kaggle.com/datasets/dmitriigluzdov/casmi26-natural-product-panel-benchmark/versions/10"
+      ]
+    },
+    {
+      "ref": "dmitriigluzdov/casmi26-natural-product-knowledge-table",
+      "kind": "dataset",
+      "version": 10,
+      "dataset_id": 12286675,
+      "source_version_id": 21147023,
+      "pin_probe": "FILE_DESCRIPTIONS.json",
+      "review_status": "verified",
+      "licence": "LOTUS CC BY 4.0; NPAtlas CC BY-NC 4.0; source-specific spectra terms",
+      "evidence": "Public structural annotations and licensed reference-spectrum subset, not a model checkpoint. Preserve LOTUS/NPAtlas/reference-source attribution. NIST depositor flags are metadata, not NIST spectra or gradient data.",
+      "nist_gradient_free": true,
+      "reviewed_on": "2026-11-08",
+      "evidence_urls": [
+        "https://www.kaggle.com/datasets/dmitriigluzdov/casmi26-natural-product-knowledge-table/versions/10"
+      ]
+    },
+    {
+      "ref": "sanpier/casmi-spectrum-model-v1",
+      "kind": "dataset",
+      "version": 1,
+      "dataset_id": 12807110,
+      "source_version_id": 21146315,
+      "pin_probe": "casmi_spectrum_model_v1/README.txt",
+      "review_status": "verified",
+      "licence": "Apache-2.0 for author scripts and released checkpoints; competition data terms",
+      "evidence": "Public card explicitly licenses checkpoints and code Apache-2.0. Supplied original ZIP includes train.py, config, data_audit.json and training/refit records; the audit names only competition train.parquet, external_paths empty. Training-code availability checked, not an independent full-data retrain.",
+      "nist_gradient_free": true,
+      "reviewed_on": "2026-11-08",
+      "evidence_urls": [
+        "https://www.kaggle.com/datasets/sanpier/casmi-spectrum-model-v1/versions/1"
+      ]
+    },
+    {
+      "ref": "dmitriigluzdov/casmi26-fold-safe-fpnet",
+      "kind": "dataset",
+      "version": 5,
+      "dataset_id": 12294307,
+      "source_version_id": 21057797,
+      "pin_probe": "README.md",
+      "review_status": "verified",
+      "licence": "Apache-2.0 training code; competition-derived checkpoint terms",
+      "evidence": "Public card documents competition-only training, original train_fpnet.py/train_fivefold.py/make_split.py, per-fold logs and audit records. No-NIST review based on these declared training inputs; not independent retraining.",
+      "nist_gradient_free": true,
+      "reviewed_on": "2026-11-08",
+      "evidence_urls": [
+        "https://www.kaggle.com/datasets/dmitriigluzdov/casmi26-fold-safe-fpnet/versions/5"
+      ]
+    },
+    {
+      "ref": "qwertykeypadapple/casmi26-lotus-candidates",
+      "kind": "dataset",
+      "version": 2,
+      "dataset_id": 13006941,
+      "source_version_id": 21543924,
+      "pin_probe": "README.md",
+      "review_status": "verified",
+      "licence": "Upstream LOTUS snapshot CC BY 4.0; Kaggle CC0 label does not replace upstream attribution",
+      "evidence": "Structures only. Primary Zenodo record 19360665 identifies LOTUS snapshot licence CC BY 4.0, which takes precedence over the uploader CC0 label. Credit Rutz et al. and LOTUS contributors.",
+      "nist_gradient_free": true,
+      "reviewed_on": "2026-11-08",
+      "evidence_urls": [
+        "https://www.kaggle.com/datasets/qwertykeypadapple/casmi26-lotus-candidates/versions/2"
+      ]
+    },
+    {
+      "ref": "metric/rdkit-2026-3-3-wheel",
+      "kind": "dataset",
+      "version": 1,
+      "dataset_id": 11951175,
+      "source_version_id": 19518628,
+      "pin_probe": "rdkit-2026.3.3-cp313-cp313-manylinux_2_28_x86_64.whl",
+      "review_status": "verified",
+      "licence": "RDKit BSD-3-Clause; dataset label Unknown",
+      "evidence": "Unmodified RDKit installer published by the competition metric account; upstream RDKit BSD-3-Clause. No training gradient.",
+      "nist_gradient_free": true,
+      "reviewed_on": "2026-11-08",
+      "evidence_urls": [
+        "https://www.kaggle.com/datasets/metric/rdkit-2026-3-3-wheel/versions/1"
+      ]
+    },
+    {
+      "ref": "popwenman/casmi26-scorer-train-v80",
+      "kind": "kernel_output",
+      "version": 1,
+      "source_version_id": 366017954,
+      "review_status": "verified",
+      "licence": "Apache-2.0 kit-derived training and model; competition data terms",
+      "evidence": "Public v1 output URLs resolve to original kernel version ID 366017954. Published launcher uses the Apache-2.0 Saner kit. Its actual config/data audit lists competition train.parquet only and external_paths empty; best_epoch 52, completed 56, full-data refit 52. Original training source and output records are public; no independent full-data retrain.",
+      "nist_gradient_free": true,
+      "reviewed_on": "2026-11-08",
+      "evidence_urls": [
+        "https://www.kaggle.com/code/popwenman/casmi26-scorer-train-v80?scriptVersionId=366017954",
+        "https://www.kaggle.com/datasets/sanpier/casmi-spectrum-model-v1/versions/1"
+      ]
+    }
+  ],
+  "unused_original_inputs": [
+    {
+      "ref": "sanpier/catalogue-experiment-saner",
+      "version": 1,
+      "dataset_id": 12823240,
+      "source_version_id": 21177404,
+      "reason": "Supplied source attribution cell explicitly states this run does not read it; licence Unknown, excluded from use."
+    }
+  ]
+}

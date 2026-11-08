@@ -1,0 +1,56 @@
+# Public baseline input review — 2026-11-08
+
+The exp_072 first-run failure occurs before downloads: prepare_sources creates an
+unreviewed template and raises. J requested a single replacement Colab cell.
+Source/wheel preparation can finish without copying the original datasets; model
+use and publication must not treat the pending template as verified evidence.
+
+J explicitly resolved the AGENTS.md/rules.md licence conflict on November 8:
+follow the competition host's rule allowing open noncommercial data.
+
+Exact source pins were checked using public Kaggle download redirect paths and
+the v80 output API. These are factual pins, not blanket model clearance:
+
+| Input | Version | Numeric source version ID |
+|---|---:|---:|
+| dmitriigluzdov/casmi26-attributed-v4g-reproduction-assets | 9 | 21343139 |
+| dmitriigluzdov/casmi26-pubchem-popularity-prior | 13 | 21320784 |
+| dmitriigluzdov/casmi26-natural-product-panel-benchmark | 10 | 21021253 |
+| dmitriigluzdov/casmi26-natural-product-knowledge-table | 10 | 21147023 |
+| sanpier/casmi-spectrum-model-v1 | 1 | 21146315 |
+| dmitriigluzdov/casmi26-fold-safe-fpnet | 5 | 21057797 |
+| qwertykeypadapple/casmi26-lotus-candidates | 2 | 21543924 |
+| metric/rdkit-2026-3-3-wheel | 1 | 19518628 |
+| popwenman/casmi26-scorer-train-v80 output | 1 | 366017954 |
+
+The unused original sanpier/catalogue-experiment-saner v1 (21177404) is explicitly
+identified as unread by the supplied notebook's attribution cell. Its licence is
+Unknown, so it is excluded. The fold-safe dataset archive endpoint returns 404;
+its versioned README redirect confirms the pin without downloading the archive.
+
+The actual public v80 output records, newly inspected, show competition-only
+training, 56 completed selection epochs, best epoch 52 and a 52-epoch full-data
+refit. Its 0.66028 diagnostic metric is **not** leaderboard MRR. The previously
+provided ZIP is the separate 16-epoch original kit. No checkpoint was loaded.
+
+Component notices identify the bundled ICEBERG and GLACIER checkpoints as
+MassSpecGym-trained. This resolves that specific checkpoint-family question.
+It does not certify every model in the aggregate. The public legacy source
+release documents unresolved historical exports and producer lineage; newer
+host questions about those gaps and selected-fingerprint-bit generation remain
+unanswered. The aggregate remains pending instead of being self-certified.
+
+Evidence reviewed:
+
+- [Host open-data/NIST rule](https://www.kaggle.com/competitions/enveda-CASMI26-molecule-id-mass-spectra/discussion/750330).
+- [Host reproducibility replies](https://www.kaggle.com/competitions/enveda-CASMI26-molecule-id-mass-spectra/discussion/748882): published original code and permitted data are required; independent bit-identical retraining is not required. New case-specific questions remain open.
+- [Official DreaMS and reproducibility clarification](https://www.kaggle.com/competitions/enveda-CASMI26-molecule-id-mass-spectra/discussion/754610).
+- [Ahmed training-source package](https://www.kaggle.com/datasets/ahmedberatozer/casmi26-training-code).
+- [Recovered legacy sources and stated gaps](https://github.com/cubres/enveda-casmi-2026/tree/main/reproduction/legacy-v2).
+- [v80 original output](https://www.kaggle.com/code/popwenman/casmi26-scorer-train-v80?scriptVersionId=366017954).
+- [Primary LOTUS snapshot](https://zenodo.org/records/19360665): CC BY 4.0, despite the candidate uploader's CC0 label. Preserve upstream attribution.
+
+The paired public_assets.reviewed.json records distinguish checked facts from
+the unresolved aggregate. Eligibility entries rely on published source records,
+not independent retraining or a claim of organizer certification. No new score,
+weight download, experiment execution or publication occurred.

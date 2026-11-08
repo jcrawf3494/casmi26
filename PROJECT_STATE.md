@@ -1,5 +1,12 @@
 # CASMI 2026 — PROJECT STATE
 
+## exp_072 first-run preparation error inspected — 2026-11-08
+
+- J requested a single replacement cell after the blank asset template stopped preparation before any downloads. No training or score was lost. Source/wheel staging can be separated from eligibility clearance; publication/model use remain gated.
+- All nine original source pins are now factual, checked against public version redirect/output IDs. LOTUS owner resolved; unused catalogue input identified; actual v80 output shows best epoch 52 and full-data refit 52, not the original kit’s 16 epochs. See [review](docs/PUBLIC_ASSET_REVIEW_2026-11-08.md) and [records](docs/public_assets.reviewed.json).
+- J explicitly confirmed: follow the host’s rule allowing open noncommercial data, resolving the pasted AGENTS.md commercial-use conflict. Aggregate public-model lineage remains pending; no blanket certification.
+- This update records metadata/source review only. No checkpoint execution, publication, new score or completed v2 notebook is claimed.
+
 ## Reproduction + full transformer workflow BUILT — 2026-11-08
 
 - **Launch correction:** setup-only baseline commits preserve `submission.csv` and copy a preview, so Kaggle can launch the full hidden rerun. It remains SETUP_ONLY, never scored/real predictions. Targeted launch regression passes; runbook corrected.
