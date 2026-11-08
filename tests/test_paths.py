@@ -39,13 +39,13 @@ def test_colab_with_stray_kaggle_input_is_colab(monkeypatch):
     # exp_009: Colab mounts Kaggle datasets at /kaggle/input; that must not read as Kaggle.
     p = _load(monkeypatch, kaggle_env=False, colab_file=True, kaggle_input=True)
     assert p.ENV == "colab"
-    assert str(p.CKPTS).startswith("/content/drive/MyDrive/casmi26")
+    assert p.CKPTS.as_posix().startswith("/content/drive/MyDrive/casmi26")
 
 
 def test_kaggle_is_kaggle_even_though_it_ships_google_colab(monkeypatch):
     p = _load(monkeypatch, kaggle_env=True, colab_file=False, kaggle_input=True)
     assert p.ENV == "kaggle"
-    assert str(p.WORK) == "/kaggle/working"
+    assert p.WORK.as_posix() == "/kaggle/working"
 
 
 def test_neither_marker_is_local(monkeypatch):

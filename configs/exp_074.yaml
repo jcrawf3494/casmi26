@@ -1,0 +1,23 @@
+{
+  "exp_id": "exp_074",
+  "revision": "v1",
+  "runs_on": "colab",
+  "seed": 42,
+  "tier": "Best",
+  "resume_run": null,
+  "external_data": true,
+  "external_assets": [
+    "coconut"
+  ],
+  "cache": "workflow/cache_v1",
+  "pool": "workflow/pool_v1",
+  "queries": "workflow/queries_v1.parquet",
+  "max_peaks": 96,
+  "min_peaks": 3,
+  "batch_rows": 8192,
+  "max_input_rows": 0,
+  "split_mode": "identity",
+  "candidate_ppm": 10.0,
+  "queries_per_role": 1000,
+  "external_pool": "candidates/casmi26-ranker-b/ranker_pool.parquet"
+}

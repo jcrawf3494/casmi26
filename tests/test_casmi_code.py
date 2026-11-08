@@ -104,9 +104,10 @@ def _run_kaggle_cell(tmp_path, attach, modules, unpacked=False):
         zipfile.ZipFile(code / "casmi.zip").extractall(code)
         (code / "casmi.zip").unlink()
     (inp / "casmi26-ranker-b").mkdir()
-    text = cc.render_cell("kaggle", modules, attach).replace("/kaggle/input", str(inp))
-    text += "\nfrom casmi import paths\nprint('loaded', paths.__file__)\n"
-    return subprocess.run([sys.executable, "-I", "-c", text], cwd=tmp_path, capture_output=True,
+    text = cc.render_cell("kaggle", modules, attach).replace("/kaggle/input", inp.as_posix())
+    text = text.replace("'/tmp'", repr(tmp_path.as_posix()))
+    text += "\nfrom casmi import paths\nprint('loaded', paths.__file__.replace(chr(92), '/'))\n"
+    return subprocess.run([sys.executable, "-X", "utf8", "-I", "-c", text], cwd=tmp_path, capture_output=True,
                           text=True, env={**os.environ, "KAGGLE_KERNEL_RUN_TYPE": "Batch"})
 
 
@@ -114,7 +115,7 @@ def _run_kaggle_cell(tmp_path, attach, modules, unpacked=False):
 def test_kaggle_loader_imports_from_the_attached_dataset(tmp_path, unpacked):
     r = _run_kaggle_cell(tmp_path, ["casmi26-ranker-b"], ["paths"], unpacked)
     assert r.returncode == 0, r.stderr
-    assert "loaded /tmp/casmi_code/casmi/paths.py" in r.stdout
+    assert f"loaded {tmp_path.as_posix()}/casmi_code/casmi/paths.py" in r.stdout
 
 
 def test_kaggle_loader_names_missing_datasets_and_modules(tmp_path):
@@ -216,10 +217,10 @@ def test_colab_loader_mounts_drive_before_any_other_prompt_or_work(tmp_path):
         "    def dataset_download_files(self, ref, path, unzip, force, quiet):\n"
         "        open(LOG, 'a').write('download ' + ref + '\\n'); zipfile.ZipFile(ZIP).extractall(path)\n")
     text = cc.render_cell("colab", ["paths"])
-    text = text.replace("'/var/colab/hostname'", repr(str(log.parent))).replace("/content/", str(tmp_path) + "/")
+    text = text.replace("'/var/colab/hostname'", repr(str(log.parent))).replace("/content/", tmp_path.as_posix() + "/")
     text = "\n".join("pass  # pip skipped in test" if ln.startswith("subprocess.run(") else ln
                      for ln in text.split("\n"))
-    r = subprocess.run([sys.executable, "-c", text], cwd=tmp_path, capture_output=True, text=True,
+    r = subprocess.run([sys.executable, "-X", "utf8", "-c", text], cwd=tmp_path, capture_output=True, text=True,
                        env={**os.environ, "PYTHONPATH": str(fake)})
     assert r.returncode == 0, r.stderr
     assert log.read_text().splitlines()[:3] == ["mount", "secret", "download someone/casmi26-code/5"]

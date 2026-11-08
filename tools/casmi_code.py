@@ -74,6 +74,10 @@ def build(out: Path, pkg: Path = PKG) -> dict:
     with zipfile.ZipFile(out / "casmi.zip", "w", zipfile.ZIP_DEFLATED) as z:
         for name in info["modules"]:
             z.write(pkg / f"{name}.py", f"casmi/{name}.py")
+        # Attributed upstream reference notebooks are resources, never pasted into cell 00.
+        for resource in sorted((pkg / 'resources').rglob('*')):
+            if resource.is_file():
+                z.write(resource, 'casmi/' + resource.relative_to(pkg).as_posix())
         z.writestr("casmi/code_info.json", json.dumps(info, indent=1))
     (out / "code_info.json").write_text(json.dumps(info, indent=1))
     return info
@@ -262,7 +266,8 @@ import os, sys, json, glob
 assert os.environ.get('KAGGLE_KERNEL_RUN_TYPE'), 'this cell 00 is the Kaggle loader; this is not Kaggle'
 def _attached(slug):
     return sorted(glob.glob(f'/kaggle/input/{{slug}}') + glob.glob(f'/kaggle/input/*/{{slug}}')
-                  + glob.glob(f'/kaggle/input/datasets/*/{{slug}}'))
+                  + glob.glob(f'/kaggle/input/datasets/*/{{slug}}')
+                  + glob.glob(f'/kaggle/input/notebooks/*/{{slug}}'))
 _absent = [s for s in CASMI_ATTACH if not _attached(s)]
 assert not _absent, 'attach these Datasets (Add Input), then Run All again: ' + ', '.join(_absent)
 {common}

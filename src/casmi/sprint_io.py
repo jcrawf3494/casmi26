@@ -1,0 +1,94 @@
+"""Shared records for the November reproduction/transformer workflow (Author: J)."""
+from __future__ import annotations
+import json
+import os
+import shutil
+import time
+from pathlib import Path
+
+
+def write_json(path, value):
+    path = Path(path); path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + '.tmp')
+    tmp.write_text(json.dumps(value, indent=2, allow_nan=False, default=str), encoding='utf-8')
+    os.replace(tmp, path)
+
+
+def write_frame(path, frame):
+    path = Path(path); path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + '.tmp')
+    frame.to_parquet(tmp, index=False); os.replace(tmp, path)
+
+
+def read_json(path):
+    return json.loads(Path(path).read_text(encoding='utf-8'))
+
+
+def start(cfg, paths, code):
+    out = Path(paths.CKPTS) / cfg['exp_id'] / cfg['revision'] / time.strftime('%Y%m%d-%H%M')
+    if cfg.get('resume_run'):
+        out=Path(cfg['resume_run'])
+        if not out.is_absolute():out=Path(paths.WORK)/out
+        old=read_json(out/'config.json')
+        if {k:v for k,v in old.items() if k!='resume_run'}!={k:v for k,v in cfg.items() if k!='resume_run'}:
+            raise ValueError('resume settings differ from the original run')
+    out.mkdir(parents=True, exist_ok=True)
+    write_json(out / 'config.json', cfg); write_json(out / 'code_version.json', code)
+    return out
+
+
+def finish(out, cfg, metrics, code):
+    """Archive records, never invent a score or write repository experiment rows."""
+    out = Path(out); write_json(out / 'metrics.json', metrics)
+    text = (f"# {cfg['exp_id']} {cfg['revision']}\n\nAuthor: J\n\n"
+            f"Code: {code}\n\nInputs and settings: config.json\n\n"
+            f"```json\n{json.dumps(metrics, indent=2, default=str)}\n```\n\n"
+            "Credits: docs/ATTRIBUTION_REPRODUCTION_2026-11-08.md. "
+            "Diagnostic validation is not public leaderboard MRR.\n")
+    (out / 'results.md').write_text(text, encoding='utf-8')
+    archive = out.parents[3] / 'executed_experiments' / cfg['exp_id'] / out.name
+    archive.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(out / 'results.md', archive / 'results.md')
+    try:
+        import nbformat
+        from IPython import get_ipython
+        from google.colab import _message
+        reply = _message.blocking_request('get_ipynb', timeout_sec=30)
+        if reply and reply.get('ipynb'):
+            nbformat.write(nbformat.from_dict(reply['ipynb']), archive / f"{cfg['exp_id']}__{out.name}.ipynb")
+    except Exception as exc:
+        print('Notebook auto-copy unavailable; download the executed notebook:',type(exc).__name__)
+    print('ARTIFACTS', out, '\nVERDICT', metrics.get('verdict', 'RECORDED'),
+          '\nDownload the executed notebook; review before updating repo ledgers.', flush=True)
+
+
+def require_assets(manifest):
+    """Per-checkpoint provenance is required; a public licence alone is insufficient."""
+    if not manifest.get('assets'):
+        raise ValueError('asset manifest is empty')
+    for asset in manifest['assets']:
+        if isinstance(asset.get('version'), bool) or not isinstance(asset.get('version'), int) or asset['version'] < 1:
+            raise ValueError(f"Pin an integer version: {asset.get('ref')}")
+        if asset.get('review_status') != 'verified' or not asset.get('evidence'):
+            raise ValueError(f"Review licence and provenance: {asset.get('ref')}")
+        if asset.get('nist_gradient_free') is not True:
+            raise ValueError(f"NIST provenance unresolved: {asset.get('ref')}")
+
+
+def publish(folder, ref, title):
+    """Colab-only publication; token is supplied by the generated loader, never printed."""
+    from kaggle.api.kaggle_api_extended import KaggleApi
+    api = KaggleApi(); api.authenticate()
+    folder = Path(folder)
+    write_json(folder / 'dataset-metadata.json',
+               dict(id=ref, title=title, licenses=[dict(name='other')]))
+    try:
+        api.dataset_view(ref)
+    except Exception as exc:
+        status = getattr(exc, 'status', None)
+        if status != 404:
+            raise
+        api.dataset_create_new(str(folder), public=False, dir_mode='zip')
+    else:
+        api.dataset_create_version(str(folder), version_notes='Versioned experiment artifacts', dir_mode='zip')
+    print('Publication requested:', ref, 'Record completed integer version before inference.')

@@ -1,0 +1,51 @@
+{
+  "exp_id": "exp_076",
+  "revision": "v1",
+  "runs_on": "colab",
+  "seed": 42,
+  "tier": "Best",
+  "resume_run": null,
+  "external_data": true,
+  "external_assets": [
+    "coconut"
+  ],
+  "cache": "workflow/cache_v1",
+  "pool": "workflow/pool_v1",
+  "queries": "workflow/queries_v1.parquet",
+  "stage_local": true,
+  "backbones": [
+    "compact",
+    "qwen"
+  ],
+  "seeds": [
+    42,
+    1337
+  ],
+  "model": {
+    "width": 192,
+    "layers": 4,
+    "heads": 6,
+    "dropout": 0.1,
+    "max_peaks": 96,
+    "min_peaks": 3,
+    "frequencies": 16,
+    "min_wavelength": 0.02,
+    "max_wavelength": 2000.0,
+    "temperature": 0.1,
+    "batch_size": 96,
+    "negatives": 16,
+    "negative_pool": 128,
+    "steps": 40000,
+    "validate_every": 1000,
+    "benchmark_steps": 100,
+    "aux_weight": 0.5,
+    "lr": 0.0002,
+    "weight_decay": 0.01,
+    "grad_clip": 1.0,
+    "candidate_ppm": 10.0,
+    "spectra_limit": 0,
+    "spectrum_batch": 32,
+    "candidate_batch": 256,
+    "require_gpu": true
+  }
+}

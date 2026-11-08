@@ -46,3 +46,5 @@ access_token
 *.npz
 *.bin
 dist/                # tools/casmi_code.py build output
+.venv/
+.venv_workflow/

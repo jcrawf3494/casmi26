@@ -1,0 +1,78 @@
+{
+  "status": "REVIEW_REQUIRED",
+  "source_notebook": "popwenman/casmi26-0482-gold-apex-v22, supplied download 2026-11-07",
+  "assets": [
+    {
+      "ref": "dmitriigluzdov/casmi26-attributed-v4g-reproduction-assets",
+      "kind": "dataset",
+      "version": null,
+      "review_status": "pending",
+      "licence": null,
+      "evidence": "",
+      "nist_gradient_free": null
+    },
+    {
+      "ref": "dmitriigluzdov/casmi26-pubchem-popularity-prior",
+      "kind": "dataset",
+      "version": null,
+      "review_status": "pending",
+      "licence": null,
+      "evidence": "",
+      "nist_gradient_free": null
+    },
+    {
+      "ref": "dmitriigluzdov/casmi26-natural-product-panel-benchmark",
+      "kind": "dataset",
+      "version": null,
+      "review_status": "pending",
+      "licence": null,
+      "evidence": "",
+      "nist_gradient_free": null
+    },
+    {
+      "ref": "dmitriigluzdov/casmi26-natural-product-knowledge-table",
+      "kind": "dataset",
+      "version": null,
+      "review_status": "pending",
+      "licence": null,
+      "evidence": "",
+      "nist_gradient_free": null
+    },
+    {
+      "ref": "sanpier/casmi-spectrum-model-v1",
+      "kind": "dataset",
+      "version": null,
+      "review_status": "pending",
+      "licence": null,
+      "evidence": "",
+      "nist_gradient_free": null
+    },
+    {
+      "ref": "dmitriigluzdov/casmi26-fold-safe-fpnet",
+      "kind": "dataset",
+      "version": null,
+      "review_status": "pending",
+      "licence": null,
+      "evidence": "",
+      "nist_gradient_free": null
+    },
+    {
+      "ref": "RESOLVE_OWNER/casmi26-lotus-candidates",
+      "kind": "dataset",
+      "version": null,
+      "review_status": "pending",
+      "licence": null,
+      "evidence": "",
+      "nist_gradient_free": null
+    },
+    {
+      "ref": "popwenman/casmi26-scorer-train-v80",
+      "kind": "kernel_output",
+      "version": null,
+      "review_status": "pending",
+      "licence": null,
+      "evidence": "",
+      "nist_gradient_free": null
+    }
+  ]
+}

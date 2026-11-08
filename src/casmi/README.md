@@ -9,11 +9,11 @@ To use another module, add the import and re-run that command. Notebooks written
 then carry an embedded copy (whole-package, or only their imports from 2026-10-25), are
 never re-stamped, and are listed below.
 
-53 modules, 13,331 lines.
+64 modules, 14,908 lines.
 
 | module | lines | what it is for |
 |---|---:|---|
-| `analog.py` | 236 | Experiment 014: train-only modified-cosine analog propagation (ideas 041, 043, 044) |
+| `analog.py` | 240 | Experiment 014: train-only modified-cosine analog propagation (ideas 041, 043, 044) |
 | `analog_pool.py` | 172 | exp_032: analog propagation against the external union pool, on the honest CV (2026-10-20) |
 | `audited_experiments.py` | 344 | Thin notebook stages for exp_017 v3, exp_020 v2 and exp_021 v3 |
 | `c3_novelty.py` | 169 | CASMI26 pseudo-C3 novel-structure proposal diagnostics (idea_069/070/097) |
@@ -26,12 +26,12 @@ never re-stamped, and are listed below.
 | `encoder.py` | 228 | Contrastive spectrum-structure encoder (idea_015 / idea_009, run by exp_013) |
 | `evidence_ranker.py` | 427 | exp_059 (rebuild step 1, docs/REBUILD_PLAN.md): a learned evidence ranker over a deeper slate |
 | `experiment_validation.py` | 280 | Shared, frozen validation contract for the repaired own-weights experiments |
-| `external_pool.py` | 313 | External candidate pool (path B, J 2026-10-18) and the external-data switch both paths obey |
+| `external_pool.py` | 316 | External candidate pool (path B, J 2026-10-18) and the external-data switch both paths obey |
 | `external_spectra.py` | 363 | exp_055: ingest an external MS/MS library as TRAINING data, not as a candidate pool |
 | `formula_model.py` | 405 | Own bounded molecular-formula enumeration and spectrum-conditional scoring, no SIRIUS |
 | `formula_window.py` | 208 | exp_047: what a molecular formula is worth as a candidate filter (idea_114) |
 | `fp_predictor.py` | 352 | exp_046: supervised fingerprint prediction from a peak set (idea_113) |
-| `fp_ranker.py` | 101 | Experiment 015: in-window softmax spectrum->fingerprint raw-logit ranker |
+| `fp_ranker.py` | 103 | Experiment 015: in-window softmax spectrum->fingerprint raw-logit ranker |
 | `fusion_gate.py` | 156 | Experiment 030: calibrate the Layer A / ranker fusion gate on held-out molecules (idea_074) |
 | `glacier_ranker.py` | 289 | Offline GLACIER scoring for CASMI26 exp_065 |
 | `ladder.py` | 114 | Experiment 016 (idea_051): one shared query set and one shared candidate slate, scored by |
@@ -44,7 +44,7 @@ never re-stamped, and are listed below.
 | `ownweights.py` | 407 | Competition-only multi-spectrum features, split hygiene, and trainable fingerprint heads |
 | `parallel_avenues.py` | 252 | Competition-only candidate edits, compact analog search, and fragment explanations |
 | `parallel_train.py` | 309 | Independent competition-only training ablations for exp_021 and exp_023 |
-| `paths.py` | 34 | Single source of truth for paths |
+| `paths.py` | 38 | Single source of truth for paths |
 | `pool_cv.py` | 192 | Honest pool CV: a C2 estimate that can see a candidate-pool coverage failure (2026-10-18) |
 | `pool_dilution.py` | 198 | exp_048: what a denser candidate pool costs before we build one (idea_115) |
 | `pubchem_slice.py` | 372 | PubChem natural-product slice (exp_033, idea_081 / idea_073): a filtered PubChem for fixed slots |
@@ -61,6 +61,17 @@ never re-stamped, and are listed below.
 | `source_bias.py` | 136 | exp_031: does the path-B ranker penalise external-pool structures? (2026-10-20) |
 | `source_prior.py` | 181 | idea_085: the ranker's provenance discount, made explicit and tunable — without retraining |
 | `spectra_augment.py` | 99 | exp_066: fixed-split MassSpecGym extra-real-spectrum ablation helpers |
+| `sprint_baseline.py` | 134 | Run the supplied public reference with preserved attribution and stage evidence |
+| `sprint_data.py` | 197 | Float32 spectral cache, disjoint identities and truth-free mass retrieval |
+| `sprint_existing.py` | 82 | Score our archived exp_046 finals and exp_050 forward model on the common windows |
+| `sprint_fusion.py` | 132 | Candidate comparison, provenance-aware calibration, selection and packaging |
+| `sprint_io.py` | 94 | Shared records for the November reproduction/transformer workflow (Author: J) |
+| `sprint_legacy_forward.py` | 148 | Exact trained 050 network/likelihood with a read-only saved fragment vocabulary |
+| `sprint_legacy_fragments.py` | 107 | Saved 050 fragments plus explicit, hash-free enumeration for unseen structures |
+| `sprint_legacy_inverse.py` | 209 | Frozen 046 architecture; original parameter names and graph/peak features |
+| `sprint_models.py` | 54 | Matched random-init Qwen3 and compact bidirectional peak transformers |
+| `sprint_pipeline.py` | 226 | Notebook orchestration for exp_072–079; no hidden labels or network in inference |
+| `sprint_train.py` | 181 | Resumable paired training, full mass-window evaluation and production refit |
 | `structure_decoder.py` | 318 | Random-init formula/fingerprint-conditioned autoregressive character-level SMILES decoder |
 | `submission.py` | 30 | Submission building + validation (see .claude/skills/kaggle-submission) |
 | `training_runtime.py` | 285 | Resumable own-weights training loops and molecule-level evaluation helpers |

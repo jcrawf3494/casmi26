@@ -1,0 +1,30 @@
+name: reproduction and transformer checks
+on:
+  pull_request:
+    paths:
+      - 'src/casmi/sprint*'
+      - 'src/casmi/resources/**'
+      - 'notebooks/exp_07[2-9]*'
+      - 'notebooks/exp_080*'
+      - 'tests/test_reproduction_workflow.py'
+      - 'tools/casmi_code.py'
+      - '.github/workflows/reproduction-workflow.yml'
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install rdkit==2026.03.3 transformers==4.57.3 pandas==2.3.3 pyarrow==23.0.1 pytest==9.0.2 nbformat==5.10.4 tqdm==4.67.1
+      - name: Model, data, exposure and packaging tests
+        env:
+          PYTHONPATH: src
+        run: pytest tests/test_reproduction_workflow.py tests/test_casmi_code.py tests/test_no_hashing_rule.py -q
+      - name: Notebook contracts
+        run: |
+          for n in notebooks/exp_07[2-9]*.ipynb notebooks/exp_080*.ipynb; do
+            python .claude/skills/notebook-precheck/scripts/check_notebook.py "$n"
+          done
