@@ -7,6 +7,7 @@ on:
       - 'notebooks/exp_07[2-9]*'
       - 'notebooks/exp_080*'
       - 'tests/test_reproduction_workflow.py'
+      - 'tests/test_sprint_assets.py'
       - 'tools/casmi_code.py'
       - '.github/workflows/reproduction-workflow.yml'
 jobs:
@@ -22,7 +23,7 @@ jobs:
       - name: Model, data, exposure and packaging tests
         env:
           PYTHONPATH: src
-        run: pytest tests/test_reproduction_workflow.py tests/test_casmi_code.py tests/test_no_hashing_rule.py -q
+        run: pytest tests/test_reproduction_workflow.py tests/test_sprint_assets.py tests/test_casmi_code.py tests/test_no_hashing_rule.py -q
       - name: Notebook contracts
         run: |
           for n in notebooks/exp_07[2-9]*.ipynb notebooks/exp_080*.ipynb; do

@@ -72,4 +72,8 @@ exp053 is built but **not submitted**, so it has no submission tag or score. Its
 
 ## November 8 workflow — unscored
 
+exp_072 v2 is the repaired CPU source/wheel preparation notebook. Its local/live metadata
+checks are not a competition run or score. `PREPARED_NOT_READY_FOR_073` must not be
+reported as a cleared or scored baseline; see the runbook and asset-review notes.
+
 exp_073 reproduces the supplied public baseline; exp_079 tests the selected challenger combination. Both are built and unsubmitted. The source author reports 0.481; it is not our score. Record actual kernel/version, integer dataset pins, prediction and receipt at submission review. See docs/REPRODUCTION_TRANSFORMER_RUNBOOK.md.

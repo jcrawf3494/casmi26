@@ -23,38 +23,56 @@ def input_inventory(root):
 
 
 def prepare_sources(cfg,out):
-    """Download explicit versions only. Version/provenance decisions remain visible."""
-    from tqdm.auto import tqdm
-    import kagglehub
-    out=Path(out);manifest_path=Path(cfg['asset_manifest'])
-    if not manifest_path.exists():
-        manifest_path.parent.mkdir(parents=True,exist_ok=True)
-        shutil.copy2(REFERENCE.parent/'public_assets.template.json',manifest_path)
-        raise ValueError(f'Created asset review template at {manifest_path}; resolve source versions and provenance before downloading')
-    manifest=sio.read_json(manifest_path)
-    sio.require_assets(manifest)
-    inventory=[]
-    for asset in tqdm(manifest['assets'],desc='Versioned public assets',miniters=5,maxinterval=20):
-        if asset.get('kind')=='kernel_output':
-            inventory.append(dict(**asset,local_path='Attach the pinned kernel output on Kaggle'))
-            continue
-        path=kagglehub.dataset_download(f"{asset['ref']}/versions/{asset['version']}")
-        inventory.append(dict(**asset,local_path=str(path)))
-    sio.write_json(out/'resolved_assets.json',dict(assets=inventory))
-    # The source is included so Kaggle never needs a network call to obtain it.
-    shutil.copy2(REFERENCE,out/'gold_apex_supplied.ipynb')
-    shutil.copy2(REFERENCE.parent/'ATTRIBUTION.md',out/'ATTRIBUTION.md')
-    return inventory
+    """Compatibility entry point; exp_072 v2 uses the explicit preparation/readiness stages."""
+    from . import sprint_assets
+    sprint_assets.prepare_sources(cfg,out)
+    return sio.read_json(Path(out)/'resolved_assets.json')['assets']
 
 
-def download_wheels(out,requirements):
-    """Colab preparation only, targeting the same Linux/Python runtime as that VM."""
+def download_wheels(out,requirements,*,python_version=None,platforms=None):
+    """Stage binary wheels for an explicit Kaggle Python/Linux target, independent of Colab."""
     import subprocess
     import sys
     folder=Path(out)/'wheels';folder.mkdir(parents=True,exist_ok=True)
-    subprocess.run([sys.executable,'-m','pip','download','--only-binary=:all:',
-                    '--dest',str(folder),*requirements],check=True)
-    sio.write_json(Path(out)/'wheel_environment.json',dict(python=sys.version,requirements=requirements))
+    command=[sys.executable,'-m','pip','download','--only-binary=:all:','--dest',str(folder)]
+    if python_version:
+        if not platforms:raise ValueError('Explicit Kaggle Linux platforms are required with python_version')
+        command+=['--python-version',python_version,'--implementation','cp']
+        for platform in platforms or []:command+=['--platform',platform]
+    subprocess.run(command+list(requirements),check=True)
+    if python_version:
+        from .sprint_assets import missing_linux_dependencies
+        for _ in range(8):
+            missing=missing_linux_dependencies(folder,requirements,python_version)
+            if not missing:break
+            print('Completing Kaggle Linux dependencies:',missing,flush=True)
+            subprocess.run(command+list(requirements)+missing,check=True)
+        else:raise ValueError('Kaggle wheel dependency closure incomplete')
+    from packaging.requirements import Requirement
+    from packaging.utils import parse_wheel_filename
+    from packaging.tags import cpython_tags, compatible_tags
+    supported=None
+    if python_version:
+        version=tuple(int(n) for n in python_version.split('.'))
+        supported=set(cpython_tags(python_version=version,platforms=platforms))
+        supported.update(compatible_tags(python_version=version,
+            interpreter='cp'+''.join(python_version.split('.')),platforms=platforms))
+    packages={};files=[]
+    for path in sorted(folder.glob('*.whl')):
+        name,version,_,tags=parse_wheel_filename(path.name)
+        if supported is not None and not tags.intersection(supported):
+            raise ValueError(f'Wheel is incompatible with Kaggle target: {path.name}')
+        packages[name]=version;files.append(dict(name=path.name,bytes=path.stat().st_size))
+    for text in requirements:
+        req=Requirement(text)
+        if req.name.lower().replace('_','-') not in packages or packages[req.name.lower().replace('_','-')] not in req.specifier:
+            raise ValueError(f'Missing compatible required wheel: {text}')
+    record=dict(ready=True,producer_python=sys.version,target_python=python_version,
+                platforms=platforms,requirements=requirements,wheel_count=len(files),files=files,
+                linux_dependencies_checked=bool(python_version))
+    sio.write_json(Path(out)/'wheel_environment.json',record)
+    print('Offline wheels ready:',len(files),'| target Python',python_version or sys.version.split()[0],flush=True)
+    return record
 
 
 def resolve_competition(root):

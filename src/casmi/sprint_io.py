@@ -66,6 +66,8 @@ def require_assets(manifest):
     """Per-checkpoint provenance is required; a public licence alone is insufficient."""
     if not manifest.get('assets'):
         raise ValueError('asset manifest is empty')
+    if manifest.get('ready_for_073') is False or manifest.get('pin_checks_ok') is False:
+        raise ValueError('exp_072 preparation is not ready for exp_073; read its ATTACHMENTS.md')
     for asset in manifest['assets']:
         if isinstance(asset.get('version'), bool) or not isinstance(asset.get('version'), int) or asset['version'] < 1:
             raise ValueError(f"Pin an integer version: {asset.get('ref')}")
@@ -75,20 +77,24 @@ def require_assets(manifest):
             raise ValueError(f"NIST provenance unresolved: {asset.get('ref')}")
 
 
-def publish(folder, ref, title):
+def publish(folder, ref, title, *, api=None):
     """Colab-only publication; token is supplied by the generated loader, never printed."""
-    from kaggle.api.kaggle_api_extended import KaggleApi
-    api = KaggleApi(); api.authenticate()
+    if api is None:
+        from kaggle.api.kaggle_api_extended import KaggleApi
+        api = KaggleApi(); api.authenticate()
     folder = Path(folder)
     write_json(folder / 'dataset-metadata.json',
                dict(id=ref, title=title, licenses=[dict(name='other')]))
-    try:
-        api.dataset_view(ref)
-    except Exception as exc:
-        status = getattr(exc, 'status', None)
-        if status != 404:
-            raise
+    # Kaggle 2.x uses the authenticated listing, as does tools/casmi_code.py.
+    existing=[d for d in api.dataset_list(mine=True,search=ref.split('/')[-1]) or []
+              if getattr(d,'ref',None)==ref]
+    if not existing:
         api.dataset_create_new(str(folder), public=False, dir_mode='zip')
+        action='create'
     else:
         api.dataset_create_version(str(folder), version_notes='Versioned experiment artifacts', dir_mode='zip')
+        action='version'
+    record=dict(verdict='PUBLICATION_REQUESTED',dataset_ref=ref,action=action,completed_version=None)
+    write_json(folder/'publication.json',record)
     print('Publication requested:', ref, 'Record completed integer version before inference.')
+    return record

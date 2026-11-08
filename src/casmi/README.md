@@ -9,7 +9,7 @@ To use another module, add the import and re-run that command. Notebooks written
 then carry an embedded copy (whole-package, or only their imports from 2026-10-25), are
 never re-stamped, and are listed below.
 
-64 modules, 14,911 lines.
+65 modules, 15,207 lines.
 
 | module | lines | what it is for |
 |---|---:|---|
@@ -61,11 +61,12 @@ never re-stamped, and are listed below.
 | `source_bias.py` | 136 | exp_031: does the path-B ranker penalise external-pool structures? (2026-10-20) |
 | `source_prior.py` | 181 | idea_085: the ranker's provenance discount, made explicit and tunable — without retraining |
 | `spectra_augment.py` | 99 | exp_066: fixed-split MassSpecGym extra-real-spectrum ablation helpers |
-| `sprint_baseline.py` | 137 | Run the supplied public reference with preserved attribution and stage evidence |
+| `sprint_assets.py` | 272 | CPU-only source preparation for exp_072; no model loading or bulk asset downloads |
+| `sprint_baseline.py` | 155 | Run the supplied public reference with preserved attribution and stage evidence |
 | `sprint_data.py` | 197 | Float32 spectral cache, disjoint identities and truth-free mass retrieval |
 | `sprint_existing.py` | 82 | Score our archived exp_046 finals and exp_050 forward model on the common windows |
 | `sprint_fusion.py` | 132 | Candidate comparison, provenance-aware calibration, selection and packaging |
-| `sprint_io.py` | 94 | Shared records for the November reproduction/transformer workflow (Author: J) |
+| `sprint_io.py` | 100 | Shared records for the November reproduction/transformer workflow (Author: J) |
 | `sprint_legacy_forward.py` | 148 | Exact trained 050 network/likelihood with a read-only saved fragment vocabulary |
 | `sprint_legacy_fragments.py` | 107 | Saved 050 fragments plus explicit, hash-free enumeration for unseen structures |
 | `sprint_legacy_inverse.py` | 209 | Frozen 046 architecture; original parameter names and graph/peak features |
