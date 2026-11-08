@@ -2,6 +2,8 @@
 
 ## Reproduction + full transformer workflow BUILT — 2026-11-08
 
+- **Launch correction:** setup-only baseline commits preserve `submission.csv` and copy a preview, so Kaggle can launch the full hidden rerun. It remains SETUP_ONLY, never scored/real predictions. Targeted launch regression passes; runbook corrected.
+
 - **User authorization:** J requested all stages and explicitly permits eligible public notebooks/assets, overriding the previous own-competitor-artifacts-only rule for exp_072–080. Attribution and original source notices are retained. Competition rules, no-NIST gradient provenance, exact versions and no-agent-merges remain binding.
 - **Nine new notebooks:** exp_072 asset/source/wheel preparation; exp_073 supplied baseline reproduction; exp_074 float32 shared cache/pool/splits; exp_075 candidate-level failure report; exp_076 full Qwen3 versus compact transformer; exp_077 exposure-aware evidence selection; exp_078 production refit/package; exp_079 fresh-hidden-query combined offline inference; exp_080 publication and score receipt/readback. [Runbook](docs/REPRODUCTION_TRANSFORMER_RUNBOOK.md).
 - **Training design:** random Qwen3 and compact bidirectional backbones, same numerical inputs/objectives/candidates, 40,000 updates × two seeds each by default, molecule-disjoint train/calibration/report, optional scaffold split, no truth insertion in validation windows, float32 peak caches, source scope manifests, resumable optimizer/RNG checkpoints. Best/Better budgets are checked; Good smoke models cannot enter production selection.

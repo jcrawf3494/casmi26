@@ -45,7 +45,7 @@ Pin the resulting code version for repeated experiments. All configs also live i
 ## Reproduction and scoring
 
 The supplied notebook's fast commit path writes placeholders and skips expensive stages.
-exp_073 labels that SETUP_ONLY and renames the placeholder file to a preview. A smoke run is
+exp_073 labels that SETUP_ONLY and copies a preview while preserving submission.csv so Kaggle can launch the code submission. These are launch placeholders, never real predictions. A smoke run is
 VISIBLE_SMOKE_ONLY, never validation MRR. During Kaggle's true hidden rerun the original code
 processes the hidden data. Save a Kaggle version, then submit that version through Kaggle.
 exp_080 provides an explicit receipt action after the commit completes; `submit_baseline=False`

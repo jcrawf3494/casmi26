@@ -124,6 +124,24 @@ def test_offline_wrapper_rejects_visible_prediction_inputs(tmp_path):
         sp.infer_with_baseline(dict(baseline_csv='visible.csv'),None,None,None,tmp_path)
 
 
+def test_baseline_setup_preserves_kaggle_submission_launch_file(tmp_path,monkeypatch):
+    from casmi import sprint_baseline as baseline
+    work=tmp_path/'work';work.mkdir();inputs=tmp_path/'input';inputs.mkdir()
+    comp=inputs/'competition';comp.mkdir()
+    pd.DataFrame({'molecule_id':['m0']}).to_parquet(comp/'test.parquet')
+    pd.DataFrame({'molecule_id':['m0'],'smiles':['CCO']}).to_csv(comp/'sample_submission.csv',index=False)
+    (inputs/'config_used.json').write_text('{}')
+    manifest=tmp_path/'assets.json'
+    sio.write_json(manifest,{'assets':[dict(ref='fixture/asset',version=1,review_status='verified',evidence='fixture',nist_gradient_free=True)]})
+    reference=tmp_path/'reference.ipynb'
+    source=f"from pathlib import Path\nPath({str(work/'submission.csv')!r}).write_text('molecule_id,smiles\\nm0,CCO\\n')\nPIPELINE_DONE=False\nIS_RERUN=False\n"
+    reference.write_text(json.dumps({'cells':[dict(cell_type='code',source=[source])]}))
+    monkeypatch.setattr(baseline,'REFERENCE',reference)
+    result=baseline.run(dict(asset_manifest=str(manifest),baseline_mode='reproduce'),tmp_path/'out',inputs,work)
+    assert result['verdict']=='SETUP_ONLY'
+    assert (work/'submission.csv').read_bytes()==(work/'setup_placeholder_preview.csv').read_bytes()
+
+
 def test_linked_pair_comparison_selection_refit(prepared,tmp_path):
     from types import SimpleNamespace
     cache,pool,queries,cfg=prepared

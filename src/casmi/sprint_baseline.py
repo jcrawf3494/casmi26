@@ -98,7 +98,10 @@ def run(cfg,out,input_root,work):
     comp=resolve_competition(input_root);expected=set(pd.read_parquet(comp/'test.parquet',columns=['molecule_id']).molecule_id.astype(str))
     result=work/'submission.csv'
     if not real:
-        if result.exists():result.rename(work/'setup_placeholder_preview.csv')
+        # Kaggle needs the named output in the commit to expose code submission.
+        # The supplied source creates distinct dummy structures here; only the
+        # hidden rerun produces real predictions. Preserve its launch contract.
+        if result.exists():shutil.copy2(result,work/'setup_placeholder_preview.csv')
         return dict(verdict='SETUP_ONLY',hidden_rerun=hidden,source_score='reported 0.481; not our score')
     validate(str(result),expected)
     if not pd.read_csv(result).smiles.str.split(';').map(len).eq(25).all():raise ValueError('not all 25 slots filled')
