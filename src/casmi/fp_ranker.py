@@ -88,7 +88,9 @@ def two_view_scores(z_a, z_b, fps):
 def save_torch_atomic(payload, destination):
     import os, torch
     tmp = str(destination) + '.tmp'
-    torch.save(payload, tmp); os.replace(tmp, destination); os.sync()
+    torch.save(payload, tmp); os.replace(tmp, destination)
+    if hasattr(os, 'sync'):
+        os.sync()
 
 
 def mass_window_sorted(sorted_masses, order, center, ppm):

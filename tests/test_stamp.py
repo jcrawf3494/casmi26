@@ -53,7 +53,7 @@ def test_stamped_cell_makes_casmi_importable_without_the_repo(tmp_path):
     script.write_text(stamp.render_cell(files)
                       + "\nfrom casmi import paths, dupcheck, layer_a, metric, submission\n"
                         "print(paths.__file__)\n")
-    out = subprocess.run([sys.executable, "-I", str(script)], cwd=tmp_path,
+    out = subprocess.run([sys.executable, "-X", "utf8", "-I", str(script)], cwd=tmp_path,
                          capture_output=True, text=True, check=True).stdout
     assert f"casmi_{stamp.code_hash(files)}" in out
 
@@ -175,7 +175,7 @@ def test_the_real_slim_notebooks_run_their_own_cell_00_and_import_what_they_need
         script.write_text("".join(nb["cells"][i]["source"]) + "\n"
                           + "\n".join(f"import casmi.{n[:-3]}" for n in needed) + "\n",
                           encoding="utf-8")
-        done = subprocess.run([sys.executable, "-I", str(script)], cwd=tmp_path,
+        done = subprocess.run([sys.executable, "-X", "utf8", "-I", str(script)], cwd=tmp_path,
                               capture_output=True, text=True)
         assert done.returncode == 0, f"{path.name}: {done.stderr[-2000:]}"
 

@@ -69,3 +69,7 @@ Track the CV↔LB relationship so final picks can be made on CV with confidence:
 J reports **0.244** from the executed exp028v4 source-prior notebook run2026-10-25. [Review](next72_20261025/results.md). This supersedes0.237 as the current best. The appended final cell publishes the prior arm; exact submission ID and dataset slug/version mapping remain unrecorded. Metadata version IDs20444841/20652793/20987674 do not establish the mapping by themselves. No per-class CV was run in that notebook.
 
 exp053 is built but **not submitted**, so it has no submission tag or score. Its .27 subjective forecast is a planning hypothesis, not evidence of a gain over0.244.
+
+## November 8 workflow — unscored
+
+exp_073 reproduces the supplied public baseline; exp_079 tests the selected challenger combination. Both are built and unsubmitted. The source author reports 0.481; it is not our score. Record actual kernel/version, integer dataset pins, prediction and receipt at submission review. See docs/REPRODUCTION_TRANSFORMER_RUNBOOK.md.

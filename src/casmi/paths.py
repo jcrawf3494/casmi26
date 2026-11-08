@@ -32,3 +32,7 @@ TRAIN_PARQUET = COMP / "train.parquet"
 TEST_PARQUET = COMP / "test.parquet"
 CKPTS = WORK / "ckpts"
 CANDIDATES = WORK / "candidates"   # mass-indexed COCONUT / PubChem parquets
+
+# Fast disposable mirrors for training arrays; durable outputs always use CKPTS.
+import tempfile
+SCRATCH = Path(tempfile.gettempdir()) / 'casmi26-scratch'

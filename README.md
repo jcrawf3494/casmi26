@@ -34,3 +34,9 @@ configs/          one yaml per experiment
 ## Current comparison submission — 2026-10-28
 
 [Export and Kaggle run order](submission_comparison_20261028/README.md). Current champion0.244; completed050v2 research is now packaged for comparison, unexecuted. [References and rules review](references.md).
+
+## November reproduction and transformer workflow
+
+[Runbook](docs/REPRODUCTION_TRANSFORMER_RUNBOOK.md) · [Attribution](docs/ATTRIBUTION_REPRODUCTION_2026-11-08.md) · [Conversation decisions](docs/CONVERSATION_DECISIONS_2026-11-08.md).
+
+Notebooks exp_072–080 cover baseline reproduction, shared cache, common-candidate diagnostics, paired Qwen3/compact training, clean evidence selection, production refit, publication and offline inference. Built status is separate from executed/scored status.

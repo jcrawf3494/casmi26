@@ -5,6 +5,10 @@ Predict molecular structures from MS/MS spectra. Up to 25 ranked SMILES per mole
 Metric: MRR@25 on InChIKey14 after RDKit tautomer canonicalization. Final deadline 2026-12-14.
 Full current state, decisions, and experiment history: read `PROJECT_STATE.md` FIRST in every session.
 
+## Scoped November 8 authorization
+
+J explicitly authorized reuse of eligible public notebooks and assets for exp_072–080, including supplied Gold Apex inference resources. For this workflow that instruction overrides the earlier own-competitor-weights restriction. Exact asset rights, no-NIST evidence and version pins still require review; see docs/CONVERSATION_DECISIONS_2026-11-08.md. The executed foreign reference retains its inherited runtime checks; new project artifacts do not add hashing.
+
 ## Binding rules
 ALL work follows `rules.md` — read it before writing any notebook or submission.
 Key ledgers: `ideas.md` (§3b), `scored_notebooks.md` (§7), `resources_index.md` (§9 — idea fuel only).

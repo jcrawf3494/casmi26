@@ -1,0 +1,22 @@
+{
+  "exp_id": "exp_072",
+  "revision": "v1",
+  "runs_on": "colab",
+  "seed": 42,
+  "tier": "Best",
+  "resume_run": null,
+  "external_data": true,
+  "external_assets": [
+    "public_baseline"
+  ],
+  "asset_manifest": "workflow/public_assets.json",
+  "wheel_requirements": [
+    "rdkit==2026.03.3",
+    "transformers==4.57.3",
+    "nbformat==5.10.4",
+    "lightgbm==4.6.0",
+    "tqdm==4.67.1"
+  ],
+  "publish": false,
+  "dataset_ref": "jcrawf1077/casmi26-baseline-source"
+}

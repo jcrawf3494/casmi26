@@ -1,0 +1,20 @@
+{
+  "exp_id": "exp_080",
+  "revision": "v1",
+  "runs_on": "colab",
+  "seed": 42,
+  "tier": "Best",
+  "resume_run": null,
+  "external_data": false,
+  "external_assets": [],
+  "package": "SET_EXACT_EXP_078_RUN/package",
+  "publish": false,
+  "dataset_ref": "jcrawf1077/casmi26-transformer-winner",
+  "submit_baseline": false,
+  "submission_ref": null,
+  "kernel_ref": "",
+  "kernel_version": null,
+  "predicted_lb": null,
+  "submission_message": "exp_073 pinned supplied baseline reproduction",
+  "competition": "enveda-CASMI26-molecule-id-mass-spectra"
+}

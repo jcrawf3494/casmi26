@@ -273,7 +273,7 @@ def test_checkpoint_globals_are_read_without_loading_and_preallowed(tmp_path, mo
     torch.save({'hyper_parameters': {'args': argparse.Namespace(x=pathlib.Path('/a'))},
                 'state_dict': {'w': torch.zeros(2)}}, p)
     names = dc.checkpoint_globals(p)
-    assert 'argparse.Namespace' in names and any(n.endswith('PosixPath') for n in names)
+    assert 'argparse.Namespace' in names and any(n.endswith(type(pathlib.Path('/a')).__name__) for n in names)
     added = []
     monkeypatch.setattr(torch.serialization, 'add_safe_globals', lambda xs: added.extend(xs))
     assert dc.preallow_checkpoint_globals(p) == names

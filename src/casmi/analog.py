@@ -227,10 +227,14 @@ def screening_index_resume(reps, masses, cfg, output, progress=lambda it: it):
                                  masses[start:stop], cfg)
             tmp = Path(str(path) + '.tmp.npz')
             save_npz(tmp, part)
-            os.replace(tmp, path); os.sync()
+            os.replace(tmp, path)
+            if hasattr(os, 'sync'):
+                os.sync()
         blocks.append(part)
     matrix = vstack(blocks, format='csr')
     tmp = Path(str(full) + '.tmp.npz')
     save_npz(tmp, matrix)
-    os.replace(tmp, full); os.sync()
+    os.replace(tmp, full)
+    if hasattr(os, 'sync'):
+        os.sync()
     return matrix

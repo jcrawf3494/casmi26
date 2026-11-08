@@ -1,0 +1,28 @@
+{
+  "exp_id": "exp_077",
+  "revision": "v1",
+  "runs_on": "colab",
+  "seed": 42,
+  "tier": "Best",
+  "resume_run": null,
+  "external_data": true,
+  "external_assets": [
+    "coconut"
+  ],
+  "pair_run": "SET_EXACT_EXP_076_RUN",
+  "cache": "workflow/cache_v1",
+  "pool": "workflow/pool_v1",
+  "additional_evidence": {},
+  "legacy_ranker": null,
+  "legacy_scope": null,
+  "forward_package": null,
+  "forward_scope": null,
+  "forward_evidence_out": "workflow/forward_evidence",
+  "blend_grid": [
+    0.25,
+    0.5,
+    0.75
+  ],
+  "bootstrap_draws": 2000,
+  "minimum_gain": 0.005
+}

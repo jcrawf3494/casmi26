@@ -1,0 +1,137 @@
+"""Run the supplied public reference with preserved attribution and stage evidence.
+
+The foreign reference is kept verbatim as a resource. Its inherited integrity
+checks are part of that executed upstream notebook, not new project artifact checks.
+"""
+from __future__ import annotations
+import ast
+import json
+import os
+import shutil
+import time
+from pathlib import Path
+from . import sprint_io as sio
+
+REFERENCE = Path(__file__).parent/'resources'/'gold_apex_supplied.ipynb'
+
+
+def input_inventory(root):
+    root=Path(root)
+    markers=['ATTRIBUTION.md','pc_lsid.npy','panel.parquet','natural_products.parquet',
+             'final_model.pt','config_used.json','candidates_lotus.parquet']
+    return {m:[str(p) for p in sorted(root.rglob(m))] for m in markers}
+
+
+def prepare_sources(cfg,out):
+    """Download explicit versions only. Version/provenance decisions remain visible."""
+    from tqdm.auto import tqdm
+    import kagglehub
+    out=Path(out);manifest_path=Path(cfg['asset_manifest'])
+    if not manifest_path.exists():
+        manifest_path.parent.mkdir(parents=True,exist_ok=True)
+        shutil.copy2(REFERENCE.parent/'public_assets.template.json',manifest_path)
+        raise ValueError(f'Created asset review template at {manifest_path}; resolve source versions and provenance before downloading')
+    manifest=sio.read_json(manifest_path)
+    sio.require_assets(manifest)
+    inventory=[]
+    for asset in tqdm(manifest['assets'],desc='Versioned public assets',miniters=5,maxinterval=20):
+        if asset.get('kind')=='kernel_output':
+            inventory.append(dict(**asset,local_path='Attach the pinned kernel output on Kaggle'))
+            continue
+        path=kagglehub.dataset_download(f"{asset['ref']}/versions/{asset['version']}")
+        inventory.append(dict(**asset,local_path=str(path)))
+    sio.write_json(out/'resolved_assets.json',dict(assets=inventory))
+    # The source is included so Kaggle never needs a network call to obtain it.
+    shutil.copy2(REFERENCE,out/'gold_apex_supplied.ipynb')
+    shutil.copy2(REFERENCE.parent/'ATTRIBUTION.md',out/'ATTRIBUTION.md')
+    return inventory
+
+
+def download_wheels(out,requirements):
+    """Colab preparation only, targeting the same Linux/Python runtime as that VM."""
+    import subprocess
+    import sys
+    folder=Path(out)/'wheels';folder.mkdir(parents=True,exist_ok=True)
+    subprocess.run([sys.executable,'-m','pip','download','--only-binary=:all:',
+                    '--dest',str(folder),*requirements],check=True)
+    sio.write_json(Path(out)/'wheel_environment.json',dict(python=sys.version,requirements=requirements))
+
+
+def resolve_competition(root):
+    choices=sorted(set(p.resolve().parent for p in Path(root).rglob('test.parquet')
+                       if (p.parent/'sample_submission.csv').exists()))
+    if len(choices)!=1:raise ValueError(f'Need exactly one competition input: {choices}')
+    return choices[0]
+
+
+def run(cfg,out,input_root,work):
+    """Execute supplied cells with their original hidden-rerun decision intact."""
+    from tqdm.auto import tqdm
+    from rdkit import rdBase
+    from .submission import validate
+    if rdBase.rdkitVersion!='2026.03.3':raise RuntimeError('install pinned RDKit before baseline')
+    out=Path(out);work=Path(work);out.mkdir(parents=True,exist_ok=True)
+    manifest=sio.read_json(cfg['asset_manifest']);sio.require_assets(manifest)
+    inventory=input_inventory(input_root)
+    if not inventory['config_used.json']:
+        raise FileNotFoundError('Attach popwenman/casmi26-scorer-train-v80 output; otherwise the ensemble silently falls back')
+    sio.write_json(out/'inputs.json',inventory)
+    nb=json.loads(REFERENCE.read_text(encoding='utf-8'));ns={'__name__':'__main__'}
+    stage=[];t0=time.monotonic()
+    try:
+        for index,cell in enumerate(tqdm(nb['cells'],desc='Supplied baseline cells',miniters=5,maxinterval=20)):
+            if cell['cell_type']!='code':continue
+            source=''.join(cell['source'])
+            # Optional visible smoke mode is explicitly recorded as a runtime-only deviation.
+            if cfg['baseline_mode']=='smoke' and "COMMIT_MODE = 'fast'" in source:
+                source=source.replace("COMMIT_MODE = 'fast'","COMMIT_MODE = 'smoke'",1)
+            ast.parse(source);before=time.monotonic();exec(compile(source,f'upstream_cell_{index}','exec'),ns)
+            stage.append(dict(cell=index,seconds=time.monotonic()-before))
+            sio.write_json(out/'stages.json',stage)
+    finally:
+        sio.write_json(out/'elapsed.json',dict(seconds=time.monotonic()-t0))
+    real=bool(ns.get('PIPELINE_DONE'));hidden=bool(ns.get('IS_RERUN'))
+    for name in ['merge_report.json','spectral_parallax_report.json','provenance_tournament_report.json',
+                 'neural_candidate_features.parquet','effective_query_spectra.parquet']:
+        if (work/name).exists():shutil.copy2(work/name,out/name)
+    import pandas as pd
+    comp=resolve_competition(input_root);expected=set(pd.read_parquet(comp/'test.parquet',columns=['molecule_id']).molecule_id.astype(str))
+    result=work/'submission.csv'
+    if not real:
+        # Kaggle needs the named output in the commit to expose code submission.
+        # The supplied source creates distinct dummy structures here; only the
+        # hidden rerun produces real predictions. Preserve its launch contract.
+        if result.exists():shutil.copy2(result,work/'setup_placeholder_preview.csv')
+        return dict(verdict='SETUP_ONLY',hidden_rerun=hidden,source_score='reported 0.481; not our score')
+    validate(str(result),expected)
+    if not pd.read_csv(result).smiles.str.split(';').map(len).eq(25).all():raise ValueError('not all 25 slots filled')
+    return dict(verdict='READY_FOR_SCORING' if hidden else 'VISIBLE_SMOKE_ONLY',hidden_rerun=hidden,
+        source_score='reported 0.481; score this version on Kaggle',seconds=time.monotonic()-t0)
+
+
+def score_receipt(api,kernel_ref,version,cfg,out):
+    """Explicit notebook action after a successful commit; records submission, not a guessed score."""
+    if not cfg.get('submit_baseline'):return dict(verdict='NOT_SUBMITTED')
+    if cfg.get('predicted_lb') is None:raise ValueError('record predicted_lb before submitting')
+    if not kernel_ref or not isinstance(version,int) or version<1:
+        raise ValueError('choose the completed Kaggle kernel and integer version')
+    receipt=api.competition_submit_code(file_name='submission.csv',message=cfg['submission_message'],
+        competition=cfg['competition'],kernel=kernel_ref,kernel_version=version)
+    sio.write_json(Path(out)/'submission_receipt.json',dict(receipt=str(receipt),kernel=kernel_ref,version=version,
+        predicted_lb=cfg['predicted_lb'],public_lb=None))
+    return receipt
+
+
+def collect_score(api,competition,submission_ref,out):
+    """Read the exact submission receipt; never infer a score from a notebook title."""
+    response=api.competition_submissions(competition)
+    items=getattr(response,'submissions',response)
+    for item in items:
+        ref=getattr(item,'ref',getattr(item,'id',getattr(item,'submission_id',None)))
+        if str(ref)!=str(submission_ref):continue
+        score=getattr(item,'public_score',getattr(item,'publicScore',None))
+        record=dict(submission_ref=str(ref),status=str(getattr(item,'status','unknown')),
+            public_lb=float(score) if score not in (None,'') else None)
+        sio.write_json(Path(out)/'actual_score.json',record)
+        return record
+    raise ValueError('submission reference not found; read the receipt and use its exact ID')
