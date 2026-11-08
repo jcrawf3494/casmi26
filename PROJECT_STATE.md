@@ -1,5 +1,12 @@
 # CASMI 2026 — PROJECT STATE
 
+## exp_072 v2 completed; v9 baseline bundle retained by working assumption — 2026-11-08
+
+- J directs the project to **retain and use** `dmitriigluzdov/casmi26-attributed-v4g-reproduction-assets` v9, assuming its eligibility is acceptable under the host's open noncommercial-data rule. This is a project working assumption, not an organizer certification or a claim that the unresolved producer records were independently verified. The bundle stays in the baseline; do not remove it solely because those questions are open. If direct evidence of NIST-derived training or another host-rule conflict appears, stop and reassess.
+- J supplied the executed `exp_072_public_baseline_assets_v2.ipynb`. All eight code cells completed on Colab CPU with `casmi26-code` v13 (`main`, commit `99cdef3f60b3379e2442b4ec55748778b266e4a5`), run folder `ckpts/exp_072/v2/20261108-2132`. Nine pinned source versions checked; 32 target wheels staged; publication was not requested; no training, baseline prediction, or leaderboard score was produced.
+- Recorded notebook verdict remains **PREPARED_NOT_READY_FOR_073** because the current manifest's conservative eligibility gate does not encode J's new working assumption. It is not a failed run. Next, align the v2 manifest/gate with this explicit user assumption while keeping the provenance caveat visible, then run exp_073 to reproduce and score the supplied baseline. Do not label the asset as organizer-approved or claim a score until that run is complete.
+- The unresolved records concern only the legacy second-engine checkpoint/export chain and ranker-feature cache producers inside this v9 aggregate bundle; the published `fp_bits.npy` selector code was found. Other eight pinned assets passed the current source/pin review; `sanpier/catalogue-experiment-saner` remains excluded because the supplied notebook says it is unused.
+
 ## exp_072 v2 rebuilt and verified — 2026-11-08
 
 - **Deliverable:** notebooks/exp_072_public-baseline-assets_v2.ipynb replaces v1; Colab CPU, internet ON, no GPU. Author J, upstream credits preserved, generated loader, CONFIG v2 and final archive retained.
