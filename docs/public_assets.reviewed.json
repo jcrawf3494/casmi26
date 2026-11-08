@@ -13,7 +13,7 @@
       "pin_probe": "ATTRIBUTION.md",
       "review_status": "pending",
       "licence": "CC BY-NC-SA 4.0 collection; component terms retained",
-      "evidence": "Exact v9 pin and component notices reviewed. GLACIER/ICEBERG notices identify MassSpecGym checkpoints; Ahmed model cards declare competition/COCONUT/official DreaMS sources. Aggregate clearance remains pending because original producer/selected-bit generation lineage is unresolved in the public records; see PUBLIC_ASSET_REVIEW.md.",
+      "evidence": "Exact v9 pin and component notices reviewed. GLACIER/ICEBERG notices identify MassSpecGym checkpoints; Ahmed model cards and public training-code v2 identify competition/COCONUT/official DreaMS sources. Complete source-package inspection found fp_bits.npy selection code in scripts/04_make_split.py and casmi/structs.py; earlier missing-recipe concern is corrected. Independent array regeneration was not run. Aggregate remains pending specifically for the legacy second-engine checkpoint/export and ranker-feature cache production chain; assess components individually. See docs/PUBLIC_ASSET_REVIEW_2026-11-08.md.",
       "nist_gradient_free": null,
       "reviewed_on": "2026-11-08",
       "evidence_urls": [
@@ -24,7 +24,7 @@
         "https://www.kaggle.com/competitions/enveda-CASMI26-molecule-id-mass-spectra/discussion/754610"
       ],
       "blocking_issues": [
-        "Public source releases document unresolved historical training/export and selected-fingerprint-bit generation lineage; current host replies do not specifically settle those gaps. Resolve producer evidence or replace/retrain the affected components before model use."
+        "Legacy second-engine records identify unresolved checkpoint/export and ranker-feature cache producers. Check the remaining original-code/permitted-input dependencies; regenerate/retrain or omit any genuinely unreproducible component. Missing seeds, nondeterministic bytes and unanswered participant questions are not standalone findings of ineligibility."
       ]
     },
     {

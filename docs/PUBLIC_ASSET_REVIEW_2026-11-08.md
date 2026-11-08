@@ -1,5 +1,44 @@
 # Public baseline input review — 2026-11-08
 
+## Correction after inspecting the complete public training package
+
+Inspected `ahmedberatozer/casmi26-training-code` **version 2**, all 363
+archive entries as source/data records only; no source was executed and no
+checkpoint was loaded. The assertion that the fingerprint-bit selection recipe
+is unavailable is **not supported** by this package:
+
+- `scripts/04_make_split.py` calls
+  `structs.select_bits(fp, lo=0.005, hi=0.995, sample=200000)` and saves
+  `work/fp_bits.npy`.
+- `casmi/structs.py` publishes the helper: seed 0, up to 200,000 sampled structure
+  rows, frequency thresholds 0.005–0.995, and sorted int32 selected indices.
+- `scripts/01_build_train_structs.py`, `02_build_coconut.py`, and
+  `05_build_pool.py` publish the upstream structure preparation and pool assembly.
+
+This establishes **published generation code**, not an independently regenerated
+match to the released array. The unanswered participant question about missing
+selection code must not be treated as an organizer finding or as proof that the
+code is absent. Earlier chat descriptions and the earlier aggregate review were
+too broad on this point. Missing seeds and GPU nondeterminism likewise do not by
+themselves establish a rules violation: the host permits existing weights when
+the original code and permitted data needed to reproduce them are available.
+
+The narrower remaining concern is the legacy second-engine checkpoint/export
+and ranker-feature cache production chain described by its own source release.
+The primary engine's published producer package must be assessed separately,
+rather than treating one pending component as a ban on the entire collection.
+No aggregate certification or completed regeneration is asserted here.
+
+Recommended next work: finish actual producer/input checks; retain the primary
+engine and separately documented neural/forward components when those checks
+pass; regenerate/retrain or omit a legacy component only if its essential
+producer remains missing. Exp_074 preparation and exp_076 scratch-model training
+do not depend on clearing the public legacy engine and can proceed in parallel.
+An actual scored baseline is the next milestone; 0.4 remains a target, not a
+guaranteed score from removing or retaining any component.
+
+## Earlier review and pinned input inventory
+
 The exp_072 first-run failure occurs before downloads: prepare_sources creates an
 unreviewed template and raises. J requested a single replacement Colab cell.
 Source/wheel preparation can finish without copying the original datasets; model

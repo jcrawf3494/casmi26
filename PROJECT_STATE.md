@@ -1,5 +1,11 @@
 # CASMI 2026 — PROJECT STATE
 
+## Public training-source inspection narrows the exp_072 concern — 2026-11-08
+
+- **Correction:** full inspection of ahmedberatozer/casmi26-training-code v2 found the fp_bits.npy producer: scripts/04_make_split.py calls casmi/structs.py select_bits (seed 0, up to 200k rows, frequencies 0.005–0.995). The earlier claim that its generation recipe was missing was too broad. Published code is established; exact released-array regeneration has not been run.
+- Missing seeds/byte-identical retraining are not a separate host requirement. An unanswered participant question is not an organizer ruling. Remaining legacy second-engine checkpoint/export/cache-producer gaps need component-level assessment, not blanket rejection of the primary engine. [Detailed correction](docs/PUBLIC_ASSET_REVIEW_2026-11-08.md).
+- Next: finish the factual producer/input checks and repair the preparation path; retain documented primary/independent neural and forward evidence. Regenerate/retrain or omit only a genuinely unresolved legacy component. Exp_074 then exp_076 can proceed independently in parallel with that work. No new model run, publication, score or executable v2 repair is claimed.
+
 ## exp_072 first-run preparation error inspected — 2026-11-08
 
 - J requested a single replacement cell after the blank asset template stopped preparation before any downloads. No training or score was lost. Source/wheel staging can be separated from eligibility clearance; publication/model use remain gated.
