@@ -1,5 +1,22 @@
 # Public baseline input review — 2026-11-08
 
+## exp_072 v2 preparation repair
+
+`exp_072_public-baseline-assets_v2.ipynb` replaces the first-run blank-template
+failure with bundled factual pins, metadata-only version checks, source/notices,
+Kaggle Python 3.13/Linux binary wheels and an explicit readiness report. It
+preserves edited records and backs up/upgrades the untouched v1 template.
+Current unresolved legacy provenance remains pending; preparation finishes and
+archives its results, but `ready_for_073=False` blocks publication and downstream
+model execution. It is not a request for J to certify missing producer history.
+
+Local validation: 103 tests passed, 2 skipped; precheck zero errors/warnings;
+metric self-test passed. Live public checks matched all nine original source IDs.
+Actual wheel download/metadata validation found and filled a Linux-only hf-xet
+dependency missed by the initial Windows producer marker evaluation: 33 binary
+wheels now satisfy the recorded Linux/Python target. No GPU/Colab execution,
+Kaggle publication, checkpoint loading or new leaderboard score is claimed.
+
 ## Correction after inspecting the complete public training package
 
 Inspected `ahmedberatozer/casmi26-training-code` **version 2**, all 363

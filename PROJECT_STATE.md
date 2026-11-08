@@ -1,5 +1,15 @@
 # CASMI 2026 — PROJECT STATE
 
+## exp_072 v2 rebuilt and verified — 2026-11-08
+
+- **Deliverable:** notebooks/exp_072_public-baseline-assets_v2.ipynb replaces v1; Colab CPU, internet ON, no GPU. Author J, upstream credits preserved, generated loader, CONFIG v2 and final archive retained.
+- **First-run repair:** installs bundled factual source records; automatically backs up and upgrades only the untouched v1 blank template. Edited user records are preserved. No unreviewed model is self-certified.
+- **Preparation:** checks all nine original source IDs via public metadata without copying the original model/data bundles. Saves input snapshot, partial pin checks, resolved manifest, source/credits/review notes, ATTACHMENTS.md and readiness. Wheels explicitly target Kaggle Python 3.13/Linux; metadata closure fills Linux-only dependencies even when prepared on another OS/Python.
+- **Publication:** fixed the shared helper to use Kaggle 2.x authenticated dataset listing rather than removed dataset_view; new datasets remain private. V2 skips publication of an unready package and records the reason, then completes archival. The downstream asset gate also rejects a v2 manifest whose pin checks/readiness are false. No 073/079 component changes were made.
+- **Verified:** targeted suite **103 passed, 2 skipped**; actual v2 orchestration cells 03–07 complete in a fresh fixture and archive pending status. Precheck **0 errors / 0 warnings**, metric self-test passes, bundle tests include new module/resources. Live metadata checks passed all nine pins; real binary-wheel staging/validation passed with **33 wheels**, including the Linux-only hf-xet dependency missed by the producer OS markers.
+- **Practical limit:** current legacy second-engine producer questions remain unresolved. V2 can finish preparation and report PREPARED_NOT_READY_FOR_073; it does not falsely clear 073. No full Colab execution, actual publication, checkpoint loading, competition prediction or new LB score occurred.
+- **Next:** J merges the repair branch, waits for casmi26-code publication, opens v2 and runs all on Colab CPU. Work on the remaining component evidence is separate; 074/076 remain independent.
+
 ## Public training-source inspection narrows the exp_072 concern — 2026-11-08
 
 - **Correction:** full inspection of ahmedberatozer/casmi26-training-code v2 found the fp_bits.npy producer: scripts/04_make_split.py calls casmi/structs.py select_bits (seed 0, up to 200k rows, frequencies 0.005–0.995). The earlier claim that its generation recipe was missing was too broad. Published code is established; exact released-array regeneration has not been run.

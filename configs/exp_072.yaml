@@ -1,6 +1,6 @@
 {
   "exp_id": "exp_072",
-  "revision": "v1",
+  "revision": "v2",
   "runs_on": "colab",
   "seed": 42,
   "tier": "Best",
@@ -10,6 +10,15 @@
     "public_baseline"
   ],
   "asset_manifest": "workflow/public_assets.json",
+  "check_public_pins": true,
+  "request_timeout_seconds": 30,
+  "kaggle_python": "3.13",
+  "wheel_platforms": [
+    "manylinux_2_28_x86_64",
+    "manylinux_2_27_x86_64",
+    "manylinux_2_17_x86_64",
+    "manylinux2014_x86_64"
+  ],
   "wheel_requirements": [
     "rdkit==2026.03.3",
     "transformers==4.57.3",

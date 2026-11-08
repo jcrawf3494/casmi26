@@ -1,9 +1,12 @@
 """Authoring utility: generate thin notebooks from the project's notebook template."""
 import copy
 import json
+import shutil
 from pathlib import Path
 import subprocess
 import sys
+
+SELECTED = None
 
 ROOT=Path(__file__).resolve().parents[1]
 TEMPLATE=json.loads((ROOT/'notebooks/templates/exp_template.ipynb').read_text(encoding='utf-8'))
@@ -42,16 +45,18 @@ def md(text):return dict(cell_type='markdown',metadata={},source=text.strip().sp
 
 
 def notebook(number,slug,hypothesis,body,cfg=None,kaggle=False,attach=(),runtime=None):
+    if SELECTED is not None and number not in SELECTED:return
     eid=f'exp_{number:03d}';platform='kaggle' if kaggle else 'colab'
     config=dict(exp_id=eid,revision='v1',runs_on=platform,seed=42,tier='Best',resume_run=None,external_data=False,external_assets=[])
     config.update(cfg or {})
+    revision=config['revision']
     attachment=', '.join(['casmi26-code',*attach]) if kaggle else 'none'
     header=f'''# {eid} — {slug.replace('-',' ')}
 - **exp_id:** {eid} · **Date:** 2026-11-08 · **Author:** J
 - **Hypothesis:** {hypothesis}
 - **Idea link:** idea_140–145; docs/REPRODUCTION_TRANSFORMER_RUNBOOK.md
 - **Inputs / Upstream:** exact CONFIG paths and versions; see runbook dependency graph.
-- **Outputs:** ckpts/{eid}/v1/YYYYMMDD-HHMM; executed_experiments/{eid}/ results and notebook.
+- **Outputs:** ckpts/{eid}/{revision}/YYYYMMDD-HHMM; executed_experiments/{eid}/ results and notebook.
 - **Dataset eligibility:** competition data (OK); declared external artifacts require asset-manifest review; no NIST.
 - **Runs on:** {platform}
 - **Attach on Kaggle:** {attachment}
@@ -59,9 +64,13 @@ def notebook(number,slug,hypothesis,body,cfg=None,kaggle=False,attach=(),runtime
 - **GPU need:** {'T4 or better; Drive unavailable on Kaggle (technical exemption).' if kaggle else 'See runtime plan. Drive mounts in generated cell 00 before any work.'}
 - **Verdict:** _(fill after execution)_
 ## Changelog
-- v1 (2026-11-08): initial workflow; built, not executed on competition data.
+{('- v2 (2026-11-08): bundled factual pins replace the blank template; metadata-only asset checks, explicit Kaggle wheel target, readiness report and guarded publication.' + chr(10)) if revision=='v2' else ''}{{CHANGELOG_V1}}
 
 {CREDITS}'''
+    header=header.replace('{CHANGELOG_V1}','- v1 (2026-11-08): initial workflow; built, not executed on competition data.')
+    if number==72:
+        shutil.copy2(ROOT/'docs/PUBLIC_ASSET_REVIEW_2026-11-08.md',ROOT/'src/casmi/resources/PUBLIC_ASSET_REVIEW.md')
+        header+='''\n## Preparation contract\nRun All on Colab **CPU**. No GPU, model loading or bulk public-dataset downloads.\nThe source records and exact pins are bundled; an untouched v1 Drive template is upgraded automatically.\nExisting edited records are preserved. Public metadata checks do not certify model eligibility.\nKaggle wheels target Python 3.13/Linux even if Colab uses a different Python version.\nThe final cell distinguishes preparation success from READY_FOR_073; current legacy-engine\nproducer questions remain documented. Optional publication skips an unready package and still archives the run.\nNo manual review checkbox or blank manifest is required to complete preparation.\nSource review: PUBLIC_ASSET_REVIEW.md in the output; repo docs/PUBLIC_ASSET_REVIEW_2026-11-08.md.\nMRR@25 and novelty-class metrics are not applicable: this notebook makes no predictions.\n'''
     cfgtext='# [cell 01] CONFIG — exact input paths are relative to casmi.paths.WORK unless absolute\n'
     cfgtext+='import os, sys, random\nfrom casmi import paths\nCONFIG = '+repr(config)+'\n'
     cfgtext+='SEED = CONFIG["seed"]\nrandom.seed(SEED)\nprint("[cell 01 done] CONFIG", CONFIG)\n'
@@ -81,8 +90,12 @@ def notebook(number,slug,hypothesis,body,cfg=None,kaggle=False,attach=(),runtime
     i=len(body)+3
     cells.append(code(f'# [cell {i:02d}] LOG & PERSIST\nsio.finish(OUT, CONFIG, METRICS, CASMI_CODE_INFO)\nprint("[cell {i:02d} done] Review and archive this executed notebook.")'))
     nb=copy.deepcopy(TEMPLATE);nb['cells']=cells
-    name=f'{eid}_{slug}.ipynb';path=ROOT/'notebooks'/name
+    suffix='' if revision=='v1' else '_'+revision
+    name=f'{eid}_{slug}{suffix}.ipynb';path=ROOT/'notebooks'/name
     path.write_text(json.dumps(nb,indent=1,ensure_ascii=False)+'\n',encoding='utf-8')
+    if revision=='v2':
+        previous=ROOT/'notebooks'/f'{eid}_{slug}.ipynb'
+        if previous.exists():previous.unlink()
     (ROOT/'configs'/f'{eid}.yaml').write_text(json.dumps(config,indent=2)+'\n',encoding='utf-8')
     args=[sys.executable,str(ROOT/'tools/casmi_code.py'),'cell',str(path)]
     if kaggle:
@@ -91,10 +104,21 @@ def notebook(number,slug,hypothesis,body,cfg=None,kaggle=False,attach=(),runtime
 
 
 def main():
+    import argparse
+    global SELECTED
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--only',type=int,nargs='+',help='Regenerate only these experiment IDs')
+    args=parser.parse_args()
+    SELECTED=set(args.only) if args.only else None
     notebook(72,'public-baseline-assets','Pinned public assets and the supplied source can be staged reproducibly without changing ranking.',[
-        'from casmi import sprint_baseline as baseline\nfrom casmi.sprint_pipeline import resolve\nASSETS = baseline.prepare_sources(dict(CONFIG, asset_manifest=str(resolve(paths.WORK,CONFIG["asset_manifest"]))),OUT)\nbaseline.download_wheels(OUT, CONFIG["wheel_requirements"])\nMETRICS = dict(verdict="ASSETS_STAGED",assets=ASSETS)',
-        'if CONFIG["publish"]:\n    sio.publish(OUT, CONFIG["dataset_ref"], "CASMI26 reference source and reviewed asset pins")\nprint("Attach original assets at their reviewed versions; source package is supplementary.")'],
-        dict(external_data=True,external_assets=['public_baseline'],asset_manifest='workflow/public_assets.json',wheel_requirements=['rdkit==2026.03.3','transformers==4.57.3','nbformat==5.10.4','lightgbm==4.6.0','tqdm==4.67.1'],publish=False,dataset_ref='jcrawf1077/casmi26-baseline-source'))
+        'from pathlib import Path\nfrom casmi import sprint_assets as assets\nPREPARATION = assets.prepare_sources(dict(CONFIG, asset_manifest=str(Path(paths.WORK)/CONFIG["asset_manifest"])),OUT)',
+        'from casmi import sprint_baseline as baseline\nWHEELS = baseline.download_wheels(OUT,CONFIG["wheel_requirements"],python_version=CONFIG["kaggle_python"],platforms=CONFIG["wheel_platforms"])',
+        'METRICS = assets.finalize(OUT,WHEELS)\nprint("Ready for 073:",METRICS["ready_for_073"],"— see ATTACHMENTS.md in the output.")',
+        'METRICS["publication"] = assets.publish_prepared(OUT,CONFIG["dataset_ref"]) if CONFIG["publish"] else dict(verdict="NOT_REQUESTED")\nprint("Publication:",METRICS["publication"]["verdict"])'],
+        dict(revision='v2',external_data=True,external_assets=['public_baseline'],asset_manifest='workflow/public_assets.json',check_public_pins=True,request_timeout_seconds=30,
+            kaggle_python='3.13',wheel_platforms=['manylinux_2_28_x86_64','manylinux_2_27_x86_64','manylinux_2_17_x86_64','manylinux2014_x86_64'],
+            wheel_requirements=['rdkit==2026.03.3','transformers==4.57.3','nbformat==5.10.4','lightgbm==4.6.0','tqdm==4.67.1'],publish=False,dataset_ref='jcrawf1077/casmi26-baseline-source'),
+        runtime='CPU only; approximately 5–30 min network/wheel preparation, unmeasured on Colab. T4/L4/A100 provide no benefit. No model or bulk-data download. Good/Better/Best use the same pinned preparation; there is no model-training budget. Recommend CPU; Best is the default.')
     notebook(73,'public-baseline-reproduction','The supplied public baseline reproduces a competitive score when its full hidden rerun and components execute.',[
         'from casmi import sprint_baseline as baseline\nfrom pathlib import Path\nINPUT = Path(paths.WORK).parent / "input"\nmanifest = sorted(INPUT.rglob("resolved_assets.json"))\nassert len(manifest)==1, "Attach exp_072 published source/manifest"\nCONFIG["asset_manifest"]=str(manifest[0])\nMETRICS=baseline.run(CONFIG,OUT,INPUT,paths.WORK)'],
         dict(external_data=True,external_assets=['public_baseline'],baseline_mode='reproduce',predicted_lb=.481,submit_baseline=False),True,

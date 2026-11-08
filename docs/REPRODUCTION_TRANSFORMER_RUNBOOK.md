@@ -10,7 +10,7 @@ eligible evidence, and deploy the selected combination. Target 0.4 is an objecti
 
 | Notebook | Platform | Inputs | Output / decision |
 |---|---|---|---|
-| exp_072 public-baseline-assets | Colab CPU | reviewed `public_assets.json` with integer version pins | resolved assets/source manifest; optional private source publication |
+| exp_072 public-baseline-assets **v2** | Colab CPU | bundled factual asset records; Kaggle token; internet ON | original pin checks, source/notices, Python 3.13 Linux wheels, explicit 073 readiness; guarded optional publication |
 | exp_073 public-baseline-reproduction | Kaggle T4, internet OFF | source manifest, original attached assets, v80 kernel output, wheels, code, competition | setup/smoke/full-rerun distinction; baseline submission and stage reports |
 | exp_074 shared-spectral-cache | Colab CPU High-RAM | competition train; our ranker-b candidate pool | resumable float32 chunks, molecule splits, pool and fixed queries |
 | exp_076 qwen-compact-training | Colab A100 recommended | exp_074 cache/pool/queries | two backbones × two seeds, 40k steps each; common-window score tables |
@@ -26,21 +26,33 @@ Pin the resulting code version for repeated experiments. All configs also live i
 
 ## Before the first run
 
-1. Copy `docs/public_assets.template.json` to Drive's `casmi26/workflow/public_assets.json`.
-   Resolve exact versions from the supplied notebook's Kaggle Input panel, including the v80
-   notebook output. The original numeric datasetVersion IDs are preserved in the source resource;
-   they are not interchangeable with dataset version numbers. Do not silently replace them with latest.
-2. Add any dependencies in that Input panel absent from the template. The list is a checklist,
-   not certification of rights or a claim all original IDs have been resolved.
-3. For each item record its actual licence and checkpoint training provenance, set review_status
-   to verified only after checking evidence, and record no-NIST gradient evidence. Source code
-   licensing does not certify model weights. Reuse was authorized by J; competition eligibility remains binding.
+1. Run `notebooks/exp_072_public-baseline-assets_v2.ipynb` on **Colab CPU**, internet ON.
+   It installs the bundled `public_assets.reviewed.json` on first run. An untouched v1 blank
+   template is backed up and upgraded automatically; manually edited records are preserved.
+2. The nine original source pins, including the v80 output, are checked against public version
+   metadata without downloading the original model/data files. Versions are never replaced by latest.
+   Dataset version numbers and numeric source-version IDs are recorded separately.
+3. Read the final **Ready for 073** line and `ATTACHMENTS.md`. Preparation can finish while a
+   specific eligibility or pin check is pending. Current legacy-engine producer questions remain
+   documented; the notebook never turns an unresolved review into approval. No manual checkbox
+   or blank-manifest completion is needed to run preparation. [Source review](PUBLIC_ASSET_REVIEW_2026-11-08.md).
 4. Set the KAGGLE_API_TOKEN Colab Secret. The generated loader obtains it and mounts Drive FIRST.
 5. Competition data should already be at `paths.TRAIN_PARQUET`; exp_074 defaults to our existing
    `candidates/casmi26-ranker-b/ranker_pool.parquet`. Change only the CONFIG path if the package is elsewhere.
 6. Fill `SET_EXACT_EXP_*_RUN` paths with the preceding notebook's printed path. There is no latest-run selection.
-7. Publish exp_072's output with its own optional publish flag, then record/pin its completed version.
-   Original external inputs remain attached individually; exp_072 does not redistribute their contents. It also downloads Linux/Python-compatible offline wheels into the source package. Use the same Python minor version as Kaggle when preparing binary wheels.
+7. When `ready_for_073=True`, optional `publish=True` publishes exp_072's private source package;
+   otherwise publication is skipped with a recorded reason and the notebook still archives the run.
+   Record the actual completed Kaggle dataset version before attaching it. The original external
+   inputs remain attached individually at the versions in `ATTACHMENTS.md`; exp_072 does not copy
+   or redistribute their model/data contents. Wheels explicitly target Kaggle Python **3.13/Linux**
+   regardless of Colab's Python minor version, with a target-Linux dependency-closure check;
+   change `kaggle_python` if Kaggle's image changes.
+
+V2 outputs include `public_assets.reviewed.json` (input snapshot), `asset_checks.json`,
+`resolved_assets.json`, `preparation.json`, `ATTACHMENTS.md`, preserved source/attribution and
+source-review notes, `wheels/`, `wheel_environment.json`, and the final results/archive record.
+`PREPARED_NOT_READY_FOR_073` is a completed preparation run, **not** permission to run the models.
+The downstream loader rejects a v2 manifest whose readiness or version checks are false.
 
 ## Reproduction and scoring
 
@@ -54,7 +66,8 @@ by default, and a prediction must be recorded before changing it. Do not report 
 The four supplied dataset links do not include every dependency: the second neural model comes
 from popwenman's scorer-train-v80 notebook output. Missing that output used to silently retain the
 public model twice; this workflow stops instead. Model kits, LOTUS candidates, and the fold-safe
-FPNet must also match the supplied source. The exact LOTUS owner/version remains to be resolved.
+FPNet must also match the supplied source. LOTUS is now resolved to
+`qwertykeypadapple/casmi26-lotus-candidates` v2; v80 is version 1, numeric output ID 366017954.
 
 The reference is preserved verbatim, including its existing checks and upstream credits. This
 is a scoped foreign-reference exception to the old own-weights policy, authorized by this chat.
