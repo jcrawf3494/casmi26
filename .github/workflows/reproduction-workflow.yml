@@ -3,11 +3,13 @@ on:
   pull_request:
     paths:
       - 'src/casmi/sprint*'
+      - 'src/casmi/baseline*'
       - 'src/casmi/resources/**'
       - 'notebooks/exp_07[2-9]*'
-      - 'notebooks/exp_080*'
+      - 'notebooks/exp_08[0-6]*'
       - 'tests/test_reproduction_workflow.py'
       - 'tests/test_sprint_assets.py'
+      - 'tests/test_baseline_diagnostics.py'
       - 'tools/casmi_code.py'
       - '.github/workflows/reproduction-workflow.yml'
 jobs:
@@ -23,9 +25,9 @@ jobs:
       - name: Model, data, exposure and packaging tests
         env:
           PYTHONPATH: src
-        run: pytest tests/test_reproduction_workflow.py tests/test_sprint_assets.py tests/test_casmi_code.py tests/test_no_hashing_rule.py -q
+        run: pytest tests/test_baseline_diagnostics.py tests/test_reproduction_workflow.py tests/test_sprint_assets.py tests/test_casmi_code.py tests/test_no_hashing_rule.py -q
       - name: Notebook contracts
         run: |
-          for n in notebooks/exp_07[2-9]*.ipynb notebooks/exp_080*.ipynb; do
+          for n in notebooks/exp_07[2-9]*.ipynb notebooks/exp_08[0-6]*.ipynb; do
             python .claude/skills/notebook-precheck/scripts/check_notebook.py "$n"
           done

@@ -378,3 +378,15 @@ deployed. Each step goes to the board in days, not after another measurement not
 | idea_143 | Compare existing ranker-b, own final046/050 and public evidence with clean-scope gates | 11-08 | built exp_075/077, not executed | yes | Complementarity can matter more than replacing models; unknown training exposure remains diagnostic | Retrieve real old packages and excluded-identity manifests |
 | idea_144 | Calibration-selected fusion then full-data production refit and package | 11-08 | built exp_077/078, not executed | yes | Refit uses frozen selected step, not report tuning; production weights never receive holdout performance claims | Clean development selection completed |
 | idea_145 | Fresh-hidden-query baseline plus fixed challenger RRF comparison | 11-08 | built exp_079, not executed | conditional | Recompute all inputs in same hidden rerun; no attached visible predictions; runtime and real score decide | Package/version pins and offline GPU benchmark |
+
+
+## 0.481 baseline diagnostic suite — 2026-11-09
+
+| ID | Idea | Added | Status | Valid? | Why | Revisit when |
+|---|---|---|---|---|---|---|
+| idea_146 | Instrument actual baseline stages, candidates and decisions once | 11-09 | built exp_081; unexecuted on real assets | conditional | Reuse stage/scorer evidence; make fallback/runtime changes visible; public-model exposure explicit | Completed visible diagnostic run and exported evidence |
+| idea_147 | Source/retrieval/shortlist/final funnel with unknown coverage retained | 11-09 | built exp_082 | yes | Separate observed losses across branches; bounded source identity audit avoids source-wide recanonicalization | Completed 081 ZIP |
+| idea_148 | Remove outer components only after original control replay matches | 11-09 | built exp_083 | conditional | Hold inner retrieval fixed, recompute downstream outer layers; stop on control mismatch | Real-asset replay fidelity and paired diagnostic effects |
+| idea_149 | Compare equal/quality/adduct-balanced/single-quality spectrum evidence | 11-09 | built exp_084 | yes | Original public/v80 per-spectrum scores are reused; no best-spectrum answer oracle | Completed 081 per-spectrum parity check |
+| idea_150 | Test operational mass/adduct filters within captured source neighborhoods | 11-09 | built exp_085 | yes | Truth audit rows excluded; unknown identities produce recall bounds; split selection from report | Completed source neighborhoods and identity coverage |
+| idea_151 | Confidence reliability and conservative leader rules from agreement | 11-09 | built exp_086 | conditional | Small calibration-only rule grid, report paired bootstrap, no deployment claim on exposed models | Clean independent validation before submission adoption |

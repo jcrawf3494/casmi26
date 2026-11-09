@@ -1,0 +1,15 @@
+{
+  "exp_id": "exp_084",
+  "revision": "v1",
+  "runs_on": "colab",
+  "seed": 42,
+  "tier": "Best",
+  "resume_run": null,
+  "external_data": true,
+  "external_assets": [
+    "public_baseline"
+  ],
+  "evidence": "workflow/baseline_audit_evidence.zip",
+  "bootstrap_draws": 2000,
+  "tail_neural_weight": 0.75
+}

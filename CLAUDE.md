@@ -88,3 +88,7 @@ Key ledgers: `ideas.md` (§3b), `scored_notebooks.md` (§7), `resources_index.md
 ## End-of-session ritual
 Before ending any working session: update `PROJECT_STATE.md` (status, experiment log,
 decisions, next actions) and commit it.
+
+
+## November 9 diagnostic scope
+J requested exp_081–086 around the reproduced public baseline. The existing scoped reuse and v9 working assumption extend to those six diagnostics. See docs/BASELINE_DIAGNOSTICS_RUNBOOK.md; diagnostic training-cohort scores are not clean hidden-generalization claims.

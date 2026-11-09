@@ -26,3 +26,8 @@ Attribution is not eligibility certification. Competition rules and our no-NIST 
 
 Foreign reference runtime checks are retained in the already-executed source. New project code
 does not create artifact digests. Notebook headers link this file and repeat the principal credits.
+
+
+## Baseline diagnostics exp_081–086 (2026-11-09)
+
+The six requested diagnostics instrument and replay the same attributed Gold Apex reference. Original engine/model/fragment/consensus/prior authors above retain credit. J's additions are cohort selection, read-only observation, evidence packaging, bounded source audits, paired diagnostic reports and calibration/report rule evaluation. No new training corpus or model checkpoint is adopted. The existing v9 working assumption and original review limitations remain recorded in exported evidence; reuse is not organizer certification. Original helper/reference code and notices are carried with the evidence ZIP. Source training-cohort results do not establish independent performance.

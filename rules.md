@@ -9,6 +9,8 @@
 
 For exp_072–080, J has explicitly authorized eligible public notebook/model/candidate reuse. This overrides §0.7 and the corresponding own-artifacts-only submission instruction for this workflow. It does not waive exact asset eligibility, no-NIST provenance, or no-agent-merges. The supplied already-executed foreign source is retained verbatim (including its existing checks) as an attributed reference; new project artifact code follows §0.9. See docs/CONVERSATION_DECISIONS_2026-11-08.md.
 
+J explicitly extends this scoped reuse and the recorded v9 working assumption to the requested baseline diagnostics exp_081–086 (2026-11-09). The original attributed source/checks remain preserved; diagnostic adaptations and upstream exposure are recorded. No new external dataset/model is introduced.
+
 ## 0. Non-negotiables (read every session)
 1. **Everything produced is a notebook.** Every experiment, EDA, training run, data-prep
    job, and submission builder MUST be delivered as an `.ipynb`. Standalone `.py` scripts

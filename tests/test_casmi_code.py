@@ -36,6 +36,10 @@ def test_build_packs_every_runtime_module_and_code_info(tmp_path):
     assert "casmi/code_info.json" in names
     assert "casmi/sprint_assets.py" in names
     assert "casmi/sprint_runtime.py" in names
+    assert "casmi/baseline_audit.py" in names
+    assert "casmi/baseline_audit_runner.py" in names
+    assert "casmi/baseline_diagnostics.py" in names
+    assert "casmi/baseline_replay.py" in names
     assert "casmi/resources/public_assets.reviewed.json" in names
     assert "casmi/resources/PUBLIC_ASSET_REVIEW.md" in names
     assert set(info) >= {"commit", "built_utc", "modules"}

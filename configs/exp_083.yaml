@@ -1,0 +1,23 @@
+{
+  "exp_id": "exp_083",
+  "revision": "v1",
+  "runs_on": "colab",
+  "seed": 42,
+  "tier": "Best",
+  "resume_run": null,
+  "external_data": true,
+  "external_assets": [
+    "public_baseline"
+  ],
+  "evidence": "workflow/baseline_audit_evidence.zip",
+  "bootstrap_draws": 2000,
+  "ablations": [
+    "remove_mass",
+    "remove_documentation",
+    "remove_natural_product",
+    "remove_spectral_prior",
+    "remove_physical",
+    "remove_public_neural",
+    "remove_v80_neural"
+  ]
+}
