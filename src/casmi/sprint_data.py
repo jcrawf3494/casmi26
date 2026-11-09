@@ -120,17 +120,47 @@ class Cache:
         self.spec=pd.concat([pd.read_parquet(p) for p in sorted(self.folder.glob('part_*/spectra.parquet'))],ignore_index=True)
         self.groups={k:g.index.to_numpy() for k,g in self.spec.groupby('key',sort=True)}
         self.by_key=self.mol.set_index('key'); self._parts={}
+        self._part_ids=self.spec.part.to_numpy(dtype=np.int64)
+        self._row_ids=self.spec.row.to_numpy(dtype=np.int64)
+        self._resident=False
+
+    def preload(self, max_gib=8):
+        """Optional exact float32 RAM cache; otherwise retain bounded memory maps."""
+        files=[p for part in sorted(set(self._part_ids)) for p in
+               (self.folder/f'part_{part:05d}'/'peaks.npy',self.folder/f'part_{part:05d}'/'meta.npy')]
+        size=sum(p.stat().st_size for p in files)
+        try:import psutil
+        except ImportError:
+            print('RAM availability probe unavailable; using memory maps.',flush=True)
+            return False
+        if size > min(max_gib*1024**3,psutil.virtual_memory().available*.5):
+            print('Spectrum cache uses memory maps; RAM preload budget insufficient.',flush=True)
+            return False
+        from tqdm.auto import tqdm
+        loaded={}
+        for part in tqdm(sorted(set(self._part_ids)),desc='Load float32 spectra into RAM',miniters=5,maxinterval=20):
+            p=self.folder/f'part_{part:05d}'
+            loaded[part]=(np.load(p/'peaks.npy'),np.load(p/'meta.npy'))
+        self._parts=loaded;self._resident=True
+        print(f'Spectrum RAM cache: {size/1024**3:.2f} GiB, unchanged float32 arrays.',flush=True)
+        return True
 
     def spectra(self, ids):
-        xs=[];ms=[]
-        for rec in self.spec.loc[list(ids)].itertuples():
-            if rec.part not in self._parts:
-                p=self.folder/f'part_{rec.part:05d}'
-                self._parts[rec.part]=(np.load(p/'peaks.npy',mmap_mode='r'),np.load(p/'meta.npy',mmap_mode='r'))
-                if len(self._parts)>32:
+        ids=np.asarray(ids,dtype=np.int64)
+        if not len(ids):raise ValueError('no spectra requested')
+        parts=self._part_ids[ids];rows=self._row_ids[ids];xs=ms=None
+        for part in np.unique(parts):
+            if part not in self._parts:
+                p=self.folder/f'part_{part:05d}'
+                self._parts[part]=(np.load(p/'peaks.npy',mmap_mode='r'),np.load(p/'meta.npy',mmap_mode='r'))
+                if not self._resident and len(self._parts)>32:
                     self._parts.pop(next(iter(self._parts)))
-            x,m=self._parts[rec.part];xs.append(x[rec.row]);ms.append(m[rec.row])
-        return np.array(xs,np.float32),np.array(ms,np.float32)
+            x,m=self._parts[part];positions=np.flatnonzero(parts==part)
+            if xs is None:
+                xs=np.empty((len(ids),*x.shape[1:]),np.float32)
+                ms=np.empty((len(ids),*m.shape[1:]),np.float32)
+            xs[positions]=x[rows[positions]];ms[positions]=m[rows[positions]]
+        return xs,ms
 
 
 def build_pool(cache, external, output):
@@ -165,10 +195,15 @@ def build_pool(cache, external, output):
 
 class Pool:
     def __init__(self, folder):
-        self.folder=Path(folder);self.frame=pd.read_parquet(self.folder/'pool.parquet')
+        self.folder=Path(folder)
+        self.frame=pd.read_parquet(self.folder/'pool.parquet')
         self.packed=np.load(self.folder/'fingerprints.npy',mmap_mode='r')
+        if self.packed.shape!=(len(self.frame),256) or self.packed.dtype!=np.uint8:
+            raise ValueError('candidate fingerprints do not align with the pool')
+        if (self.folder/'ready.json').exists() and sio.read_json(self.folder/'ready.json')['rows']!=len(self.frame):
+            raise ValueError('pool ready record has a different row count')
         self.mass=self.frame.mass.to_numpy();self.keys=self.frame.key.tolist();self.at={k:i for i,k in enumerate(self.keys)}
-        if np.any(np.diff(self.mass)<0) or self.frame.key.duplicated().any():
+        if not np.isfinite(self.mass).all() or np.any(np.diff(self.mass)<0) or self.frame.key.duplicated().any():
             raise ValueError('pool must be unique and mass sorted')
 
     def window(self, mass, ppm):

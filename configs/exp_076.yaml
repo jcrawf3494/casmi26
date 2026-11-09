@@ -1,6 +1,6 @@
 {
   "exp_id": "exp_076",
-  "revision": "v1",
+  "revision": "v2",
   "runs_on": "colab",
   "seed": 42,
   "tier": "Best",
@@ -9,6 +9,7 @@
   "external_assets": [
     "coconut"
   ],
+  "preload_cache_gib": 8,
   "cache": "workflow/cache_v1",
   "pool": "workflow/pool_v1",
   "queries": "workflow/queries_v1.parquet",

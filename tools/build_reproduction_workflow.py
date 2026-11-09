@@ -50,9 +50,10 @@ def notebook(number,slug,hypothesis,body,cfg=None,kaggle=False,attach=(),runtime
     config=dict(exp_id=eid,revision='v1',runs_on=platform,seed=42,tier='Best',resume_run=None,external_data=False,external_assets=[])
     config.update(cfg or {})
     revision=config['revision']
+    date='2026-11-09' if number==76 and revision=='v2' else '2026-11-08'
     attachment=', '.join(['casmi26-code',*attach]) if kaggle else 'none'
     header=f'''# {eid} — {slug.replace('-',' ')}
-- **exp_id:** {eid} · **Date:** 2026-11-08 · **Author:** J
+- **exp_id:** {eid} · **Date:** {date} · **Author:** J
 - **Hypothesis:** {hypothesis}
 - **Idea link:** idea_140–145; docs/REPRODUCTION_TRANSFORMER_RUNBOOK.md
 - **Inputs / Upstream:** exact CONFIG paths and versions; see runbook dependency graph.
@@ -65,7 +66,8 @@ def notebook(number,slug,hypothesis,body,cfg=None,kaggle=False,attach=(),runtime
 - **Verdict:** _(fill after execution)_
 ## Changelog
 {('- v3 (2026-11-08): accepts J’s scoped v9 working assumption without changing provenance records; reuses prior wheels and publishes the 073 source package.' + chr(10)) if revision=='v3' else ''}
-{('- v2 (2026-11-08): bundled factual pins replace the blank template; metadata-only asset checks, explicit Kaggle wheel target, readiness report and guarded publication.' + chr(10)) if revision in ('v2','v3') else ''}{{CHANGELOG_V1}}
+{('- v2 (2026-11-08): bundled factual pins replace the blank template; metadata-only asset checks, explicit Kaggle wheel target, readiness report and guarded publication.' + chr(10)) if number==72 and revision in ('v2','v3') else ''}
+{('- v2 (2026-11-09): verified recovered 074 inputs; selective resumable staging, vectorized float32 reads, bounded RAM cache, cached validation and checkpoints before validation.' + chr(10)) if number==76 and revision=='v2' else ''}{{CHANGELOG_V1}}
 
 {CREDITS}'''
     header=header.replace('{CHANGELOG_V1}','- v1 (2026-11-08): initial workflow; built, not executed on competition data.')
@@ -135,9 +137,9 @@ def main():
     notebook(75,'candidate-failure-report','A common candidate table distinguishes missing answers, screening losses, ranking losses and fusion regressions.',[
         'from casmi import sprint_pipeline as pipeline\nMETRICS=pipeline.comparison(CONFIG,paths,OUT)'],shared)
     notebook(76,'qwen-compact-training','A full-budget Qwen3 candidate ranker contributes useful ranking evidence compared with a matched bidirectional compact transformer.',[
-        'from casmi import sprint_pipeline as pipeline\nMETRICS=pipeline.train_pair(CONFIG,paths,OUT)'],
-        dict(external_data=True,external_assets=['coconut'],cache='workflow/cache_v1',pool='workflow/pool_v1',queries='workflow/queries_v1.parquet',stage_local=True,backbones=['compact','qwen'],seeds=[42,1337],model=MODEL),
-        runtime='CPU infeasible for accuracy runs; four full runs: T4 ~16–48h, L4 ~8–24h, A100 ~4–12h, unmeasured. Good: 100-step CPU/GPU wiring smoke only; Better: one seed each full 40k steps; Best: two seeds each full 40k. Recommend A100; benchmark 100 steps and resume each model independently.')
+        'from casmi import sprint_pipeline as pipeline, sprint_runtime\nassert sprint_runtime.REVISION >= 2, "Merge the 076 v2 PR and wait for casmi26-code publication first"\nMETRICS=pipeline.train_pair(CONFIG,paths,OUT)'],
+        dict(revision='v2',preload_cache_gib=8,external_data=True,external_assets=['coconut'],cache='workflow/cache_v1',pool='workflow/pool_v1',queries='workflow/queries_v1.parquet',stage_local=True,backbones=['compact','qwen'],seeds=[42,1337],model=MODEL),
+        runtime='CPU infeasible for accuracy runs; four full runs: T4 ~16–48h, L4 ~8–24h, A100 ~4–12h, unmeasured. Good: 100-step CPU/GPU wiring smoke only; Better: one seed each full 40k steps; Best: two seeds each full 40k. Recommend A100 High-RAM; float32 computation, no peak/candidate cuts. Benchmark 100 steps and include measured validation cost; estimates above remain provisional. V2 resumes each model independently, stages only required files, and saves training before validation plus every 15 minutes.')
     notebook(77,'evidence-selection','Calibration-selected complementary evidence improves report MRR without candidate deletion or upstream exposure leakage.',[
         'from casmi import sprint_pipeline as pipeline\nMETRICS=pipeline.selection(CONFIG,paths,OUT)'],
         dict(**shared,blend_grid=[.25,.5,.75],bootstrap_draws=2000,minimum_gain=.005))

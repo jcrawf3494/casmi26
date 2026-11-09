@@ -15,21 +15,27 @@ def resolve(base,value):
 def training_inputs(cfg,paths,out):
     cache=resolve(paths.WORK,cfg['cache']);pool=resolve(paths.WORK,cfg['pool'])
     if cfg.get('stage_local'):
-        from tqdm.auto import tqdm
+        from .sprint_runtime import stage
         scratch=Path(paths.SCRATCH)/Path(out).parents[1].name/Path(out).parent.name/Path(out).name
         for source,name in [(cache,'cache'),(pool,'pool')]:
-            files=sorted(p for p in source.rglob('*') if p.is_file())
-            for p in tqdm(files,desc=f'Mirror {name} to local disk',miniters=5,maxinterval=20):
-                target=scratch/name/p.relative_to(source);target.parent.mkdir(parents=True,exist_ok=True)
-                shutil.copy2(p,target)
+            stage(source,scratch/name,name)
         cache=scratch/'cache';pool=scratch/'pool'
-    return sd.Cache(cache),sd.Pool(pool)
+    cache=sd.Cache(cache)
+    if cfg.get('preload_cache_gib',0):cache.preload(cfg['preload_cache_gib'])
+    return cache,sd.Pool(pool)
 
 
 def train_pair(cfg,paths,out):
+    import torch
+    torch.set_float32_matmul_precision('highest')
     cache,pool=training_inputs(cfg,paths,out)
     queries=pd.read_parquet(resolve(paths.WORK,cfg['queries']))
+    from .sprint_runtime import preflight
+    preflight(cache,pool,queries,cfg,out)
     tier=cfg.get('tier')
+    if len(set(cfg['seeds']))!=len(cfg['seeds']):raise ValueError('seeds must be distinct')
+    if tier in ('Best','Better') and set(cfg['backbones'])!={'compact','qwen'}:
+        raise ValueError('paired accuracy experiment requires both compact and qwen')
     if tier=='Best' and (len(cfg['seeds'])<2 or cfg['model']['steps']<40000):
         raise ValueError('Best requires two seeds and >=40k steps per backbone')
     if tier=='Better' and (len(cfg['seeds'])!=1 or cfg['model']['steps']<40000):
@@ -37,16 +43,19 @@ def train_pair(cfg,paths,out):
     if tier=='Good' and cfg['model']['steps']>100:
         raise ValueError('Good is a <=100-step wiring test; set the model budget explicitly')
     cal=queries[queries.role=='calibration'];results={}
+    train_keys=sorted(cache.mol.loc[cache.mol.role.eq('train'),'key'])
+    negatives=st.negative_pools(cache,pool,train_keys,cfg['model']['negative_pool'])
     for backbone in cfg['backbones']:
         for seed in cfg['seeds']:
             name=f'{backbone}_{seed}';mcfg=dict(cfg['model'],seed=seed,smoke=tier=='Good')
             folder=Path(out)/name
-            result=st.fit(cache,pool,mcfg,backbone,folder,calibration=cal)
+            result=st.fit(cache,pool,mcfg,backbone,folder,calibration=cal,negative_cache=negatives)
             model,_=st.load_model(folder)
             scores=st.score_model(model,cache,pool,queries,mcfg)
             sio.write_frame(folder/'scores.parquet',scores)
             result['report']=st.metrics(scores,queries[queries.role=='report']);results[name]=result
             del model
+            if torch.cuda.is_available():torch.cuda.empty_cache()
     sio.write_frame(Path(out)/'queries.parquet',queries)
     sio.write_json(Path(out)/'pair_results.json',results)
     return dict(verdict='TRAINED_EVALUATED',models=results,cache=str(cache.folder),pool=str(pool.folder))
