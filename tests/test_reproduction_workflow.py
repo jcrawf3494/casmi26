@@ -159,3 +159,93 @@ def test_linked_pair_comparison_selection_refit(prepared,tmp_path):
     result=sp.refit(dict(selection_run=str(tmp_path/'selection'),cache=str(cache.folder),
         pool=str(pool.folder),stage_local=True),paths,tmp_path/'refit',dict(commit='fixture'))
     assert result['verdict']=='REFIT_PACKAGED'
+
+
+
+def test_vectorized_cache_and_ram_preserve_row_order(prepared):
+    cache,pool,queries,cfg=prepared
+    ids=[32,0,17,32,9,61,2]
+    expected_x=[];expected_m=[]
+    for rec in cache.spec.loc[ids].itertuples():
+        folder=cache.folder/f'part_{rec.part:05d}'
+        expected_x.append(np.load(folder/'peaks.npy')[rec.row])
+        expected_m.append(np.load(folder/'meta.npy')[rec.row])
+    for preload in [False,True]:
+        if preload:cache.preload(1)
+        x,m=cache.spectra(ids)
+        np.testing.assert_array_equal(x,expected_x)
+        np.testing.assert_array_equal(m,expected_m)
+
+
+def test_vectorized_sampling_preserves_rng_and_features(prepared):
+    cache,pool,queries,cfg=prepared;c=model_cfg()
+    keys=sorted(cache.mol.loc[cache.mol.role.eq('train'),'key'])
+    pools=st.negative_pools(cache,pool,keys,c['negative_pool'])
+    rng=np.random.default_rng(71)
+    selected=rng.choice(keys,size=min(c['batch_size'],len(keys)),replace=False)
+    rows=[int(rng.choice(cache.groups[k])) for k in selected]
+    expected=[]
+    for k in selected:
+        neg=pools[k];chosen=rng.choice(neg,size=c['negatives'],replace=len(neg)<c['negatives'])
+        candidates=[pool.at[k]]+list(dict.fromkeys(chosen.tolist()))
+        candidates += [pool.at[k]]*(c['negatives']+1-len(candidates))
+        expected.append(pool.fps(candidates))
+    other=np.random.default_rng(71)
+    x,m,fp,actual=st.sample(cache,pool,np.asarray(keys),pools,c,other)
+    np.testing.assert_array_equal(actual,selected)
+    np.testing.assert_array_equal(fp,np.stack(expected))
+    np.testing.assert_array_equal(x,cache.spectra(rows)[0])
+    assert rng.bit_generator.state==other.bit_generator.state
+
+
+@pytest.mark.parametrize('backbone',['compact','qwen'])
+def test_cached_scoring_matches_reference(prepared,backbone):
+    cache,pool,queries,cfg=prepared;c=model_cfg()
+    c.update(candidate_ppm=900000.,spectrum_batch=3,candidate_batch=7)
+    torch.manual_seed(9);model=Ranker(c,backbone)
+    old=st.score_model_reference(model,cache,pool,queries,c,'cpu')
+    new=st.score_model(model,cache,pool,queries,c,'cpu')
+    pd.testing.assert_frame_equal(old.drop(columns='score'),new.drop(columns='score'))
+    np.testing.assert_array_equal(old.score,new.score)
+    pd.testing.assert_frame_equal(st.per_query(old,queries),st.per_query(new,queries))
+    c['evaluation_cache_gib']=0
+    pd.testing.assert_frame_equal(old,st.score_model(model,cache,pool,queries,c,'cpu'))
+
+
+@pytest.mark.parametrize('backbone',['compact','qwen'])
+def test_resume_repeats_interrupted_validation_without_losing_training(prepared,tmp_path,monkeypatch,backbone):
+    cache,pool,queries,cfg=prepared;c=model_cfg();c.update(steps=4,validate_every=2,dropout=.1)
+    cal=queries[queries.role=='calibration'];original=st.score_model
+    full=tmp_path/'full';interrupted=tmp_path/'interrupted'
+    st.fit(cache,pool,c,backbone,full,cal)
+    def fail(*args,**kwargs):raise RuntimeError('simulated validation interruption')
+    monkeypatch.setattr(st,'score_model',fail)
+    with pytest.raises(RuntimeError,match='simulated'):
+        st.fit(cache,pool,c,backbone,interrupted,cal)
+    state=torch.load(interrupted/'resume.pt',weights_only=False)
+    assert state['step']==2 and state['pending_validation']
+    monkeypatch.setattr(st,'score_model',original)
+    st.fit(cache,pool,c,backbone,interrupted,cal)
+    a=torch.load(full/'resume.pt',weights_only=False)
+    b=torch.load(interrupted/'resume.pt',weights_only=False)
+    assert b['step']==4 and not b['pending_validation']
+    assert [h['step'] for h in b['history']]==[2,4]
+    for key in a['model']:torch.testing.assert_close(a['model'][key],b['model'][key],rtol=0,atol=0)
+    assert a['numpy_rng']==b['numpy_rng']
+    assert a['best_step']==b['best_step']
+
+
+def test_staging_excludes_recovery_backups_and_reuses_copies(prepared,tmp_path):
+    from casmi import sprint_runtime as rt
+    cache,pool,queries,cfg=prepared
+    backup=pool.folder/'invalid_smiles_recovery';backup.mkdir()
+    (backup/'original_pool.parquet').write_text('do not copy this')
+    target=tmp_path/'local_pool'
+    rt.stage(pool.folder,target,'pool')
+    before=(target/'fingerprints.npy').stat().st_mtime_ns
+    rt.stage(pool.folder,target,'pool')
+    assert not (target/'invalid_smiles_recovery').exists()
+    assert (target/'fingerprints.npy').stat().st_mtime_ns==before
+    q=queries.copy();q.loc[q.index[0],'role']='train'
+    with pytest.raises(ValueError,match='evaluation|training query'):
+        rt.preflight(cache,pool,q,dict(model=model_cfg()),tmp_path)

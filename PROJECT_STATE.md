@@ -1,5 +1,20 @@
 # CASMI 2026 — PROJECT STATE
 
+## exp_076 v2 correctness and runtime review — 2026-11-09
+
+- J confirms 076 has not started and will run on Colab A100. V2 retains four 40k-step runs (compact/Qwen × seeds 42/1337), batch 96, 96 peaks, float32 coordinates/computation, the same losses, negatives, full mass windows, evaluation spectra and validation frequency. No pretrained Qwen weights are used; it is a random-initialized Qwen3 backbone comparison.
+- Removed repeated whole-training-list conversion, vectorized spectrum gathering and fingerprint unpacking, and share the same training-only negative pools across models. Exact cache arrays optionally preload into RAM (8 GiB budget and at most half available RAM); otherwise bounded memory maps remain. Local staging copies only required completed cache/pool files, excludes 074 recovery backups, checks free disk and resumes by path/size/mtime.
+- Preflight checks cache/pool shapes, row counts, full-input status, query roles and cached-identity coverage. Training saves state before validation and every 15 minutes, including pending-validation status, optimizer/RNG state and partial loss history. Interrupted validation is repeated on resume without repeating saved training steps.
+- A proposed validation rebatching optimization changed near-tied ranks despite tiny float32 differences; rejected. V2 preserves original spectrum/candidate batch shapes and scoring operations, caching only identical candidate batches within one evaluation. No precision reduction, candidate truncation or weakened validation adopted.
+- CPU microbenchmark on 220k keys: original list-based sampling selection ~68.16 ms/batch versus cached array ~0.07 ms/batch on this host. This measures one operation, not overall GPU speed. Actual A100 train and validation timings are printed by the notebook; full-run timing remains unmeasured.
+- Validation: 112 targeted tests passed, 2 skipped; exact CPU score/rank parity and interrupted-training parameter parity pass for both architectures. Notebook precheck zero errors/warnings. No A100 performance or new accuracy claim.
+- Review/test evidence and launch instructions: docs/EXP_076_REVIEW_2026-11-09.md. J merges the PR, waits for casmi26-code publication, then runs v2 on Colab A100 High-RAM using existing 074 outputs. No need to rerun 074.
+
+## Completed 073/074 records supplied by J — 2026-11-09
+
+- **Public baseline: 0.481**, user-reported from exp_073. Supplied notebookdade458e72.ipynb has code commit 4a46f5a, correct v80 model attachment detected, six executed code cells and SETUP_ONLY output. The saved ~69-second setup run is not hidden-inference timing. Exact submission receipt/version and hidden stage diagnostics remain unavailable; do not infer component contributions or private score.
+- **074: CACHE_READY**, supplied exp_074_shared_spectral_cache.ipynb; code v12/972971a, Drive run ckpts/exp_074/v1/20261108-1934. Recovery preserved canonicalization, retained 704,174 candidates, rejected two invalid structures and reported zero cached identities missing. Final archive cell completed. Execution counts are absent in the download; results are supported by its visible final outputs, not independently opened Drive artifacts.
+
 ## exp_072 v3 rebuilt for the 073 handoff — 2026-11-08
 
 - V3 applies J's explicit working assumption only to reproduction-assets v9/source ID 21343139. Original pending review/no-NIST fields and producer caveats remain unchanged. The shared 073/079 validator accepts the same recorded assumption; a recorded NIST conflict, changed version, or another unresolved asset still blocks.
