@@ -62,6 +62,15 @@ def finish(out, cfg, metrics, code):
           '\nDownload the executed notebook; review before updating repo ledgers.', flush=True)
 
 
+def accepted_assumption(asset):
+    """J's explicit 2026-11-08 decision applies only to the original v9 bundle."""
+    return (asset.get('ref') == 'dmitriigluzdov/casmi26-attributed-v4g-reproduction-assets'
+            and asset.get('version') == 9 and asset.get('source_version_id') == 21343139
+            and asset.get('nist_gradient_free') is not False
+            and asset.get('working_assumption') == dict(accepted_by='J', date='2026-11-08',
+                basis='User directed retaining and using v9 while provenance questions remain open.'))
+
+
 def require_assets(manifest):
     """Per-checkpoint provenance is required; a public licence alone is insufficient."""
     if not manifest.get('assets'):
@@ -71,9 +80,9 @@ def require_assets(manifest):
     for asset in manifest['assets']:
         if isinstance(asset.get('version'), bool) or not isinstance(asset.get('version'), int) or asset['version'] < 1:
             raise ValueError(f"Pin an integer version: {asset.get('ref')}")
-        if asset.get('review_status') != 'verified' or not asset.get('evidence'):
+        if not accepted_assumption(asset) and (asset.get('review_status') != 'verified' or not asset.get('evidence')):
             raise ValueError(f"Review licence and provenance: {asset.get('ref')}")
-        if asset.get('nist_gradient_free') is not True:
+        if asset.get('nist_gradient_free') is not True and not accepted_assumption(asset):
             raise ValueError(f"NIST provenance unresolved: {asset.get('ref')}")
 
 

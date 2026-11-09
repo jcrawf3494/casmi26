@@ -1,5 +1,12 @@
 # CASMI 2026 — PROJECT STATE
 
+## exp_072 v3 rebuilt for the 073 handoff — 2026-11-08
+
+- V3 applies J's explicit working assumption only to reproduction-assets v9/source ID 21343139. Original pending review/no-NIST fields and producer caveats remain unchanged. The shared 073/079 validator accepts the same recorded assumption; a recorded NIST conflict, changed version, or another unresolved asset still blocks.
+- Defaults: Colab CPU, internet ON, reuse wheels from the completed v2 run, revalidate pins/dependencies, publish the private source package. Successful preparation reports READY_FOR_073_WITH_WORKING_ASSUMPTION. PUBLICATION_REQUESTED means Kaggle must still finish processing before attachment; it is not a completed version or score.
+- Validation: 104 targeted tests passed, 2 skipped; notebook precheck zero errors/warnings. Synthetic handoff and publication tests passed; no new Colab execution, live publication, or score is claimed.
+- Run the new notebook after J merges the code change and casmi26-code publishes. Attach the updated code and the resulting source package to 073 alongside the pinned original assets. 074 is running per J; 076 follows 074, and 075 requires completed 076.
+
 ## exp_072 v2 completed; v9 baseline bundle retained by working assumption — 2026-11-08
 
 - J directs the project to **retain and use** `dmitriigluzdov/casmi26-attributed-v4g-reproduction-assets` v9, assuming its eligibility is acceptable under the host's open noncommercial-data rule. This is a project working assumption, not an organizer certification or a claim that the unresolved producer records were independently verified. The bundle stays in the baseline; do not remove it solely because those questions are open. If direct evidence of NIST-derived training or another host-rule conflict appears, stop and reassess.

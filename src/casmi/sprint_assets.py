@@ -34,10 +34,10 @@ def review_issues(assets):
         return ['No assets are recorded.']
     for a in assets:
         ref = a.get('ref', '(missing reference)')
-        if a.get('review_status') != 'verified' or not a.get('evidence'):
+        if not sio.accepted_assumption(a) and (a.get('review_status') != 'verified' or not a.get('evidence')):
             reasons = a.get('blocking_issues') or ['Licence and training/build provenance incomplete.']
             issues.extend(f'{ref}: {reason}' for reason in reasons)
-        if a.get('nist_gradient_free') is not True:
+        if a.get('nist_gradient_free') is not True and not sio.accepted_assumption(a):
             issues.append(f'{ref}: no-NIST training provenance is not fully recorded.')
         if not a.get('licence'):
             issues.append(f'{ref}: licence terms are not recorded.')
@@ -126,6 +126,13 @@ def prepare_sources(cfg, out, *, session=None):
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     manifest = bootstrap_manifest(cfg['asset_manifest'])
+    if cfg.get('accept_v9_working_assumption', False):
+        for asset in manifest.get('assets', []):
+            if (asset.get('ref') == 'dmitriigluzdov/casmi26-attributed-v4g-reproduction-assets'
+                    and asset.get('version') == 9 and asset.get('source_version_id') == 21343139):
+                asset['working_assumption'] = dict(accepted_by='J', date='2026-11-08',
+                    basis='User directed retaining and using v9 while provenance questions remain open.')
+                print('Working assumption accepted for v9; original pending provenance retained.', flush=True)
     sio.write_json(out / 'public_assets.reviewed.json', manifest)
     for filename in ['gold_apex_supplied.ipynb', 'ATTRIBUTION.md', 'PUBLIC_ASSET_REVIEW.md']:
         shutil.copy2(RESOURCES / filename, out / filename)
@@ -186,6 +193,12 @@ def _attachment_notes(out, manifest, report):
               '## Remaining issues', '']
     issues = report['pin_issues'] + report['review_issues']
     lines += ['- ' + s for s in issues] if issues else ['None in the recorded asset/version checks.']
+    for asset in manifest['assets']:
+        if sio.accepted_assumption(asset):
+            lines += ['', '## Working assumption accepted by J',
+                      asset['working_assumption']['basis'],
+                      'Original review_status and no-NIST evidence remain unchanged.',
+                      *asset.get('blocking_issues', [])]
     lines += ['', 'A published dataset or successful preparation run is not organizer approval.',
               'The saved source is unchanged; credits and the source-review limitations are retained.']
     (out / 'ATTACHMENTS.md').write_text('\n'.join(lines) + '\n', encoding='utf-8')
@@ -199,6 +212,9 @@ def finalize(out, wheels):
     report.update(wheels_ready=bool(wheels.get('ready')), wheel_count=wheels.get('wheel_count', 0))
     ready = report['pin_checks_ok'] and report['wheels_ready'] and not report['review_issues']
     report.update(ready_for_073=bool(ready), verdict='READY_FOR_073' if ready else 'PREPARED_NOT_READY_FOR_073')
+    report['working_assumptions'] = [a['ref'] for a in manifest['assets'] if sio.accepted_assumption(a)]
+    if ready and report['working_assumptions']:
+        report['verdict'] = 'READY_FOR_073_WITH_WORKING_ASSUMPTION'
     manifest['ready_for_073'] = report['ready_for_073']
     sio.write_json(out / 'resolved_assets.json', manifest)
     sio.write_json(out / 'preparation.json', report)
@@ -270,3 +286,16 @@ def missing_linux_dependencies(folder, requirements, python_version):
                 dep.marker = None
                 pending.append(dep)
     return sorted(missing)
+
+
+def reuse_wheels(previous, out):
+    """Copy prior wheels to the new run; download_wheels rechecks target/dependencies."""
+    previous, out = Path(previous), Path(out)
+    target = out / 'wheels'
+    target.mkdir(parents=True, exist_ok=True)
+    count = 0
+    for source in sorted((previous / 'wheels').glob('*.whl')):
+        shutil.copy2(source, target / source.name)
+        count += 1
+    print('Prior wheels copied for validation:', count, flush=True)
+    return count

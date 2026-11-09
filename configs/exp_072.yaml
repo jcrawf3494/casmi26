@@ -1,6 +1,6 @@
 {
   "exp_id": "exp_072",
-  "revision": "v2",
+  "revision": "v3",
   "runs_on": "colab",
   "seed": 42,
   "tier": "Best",
@@ -9,6 +9,8 @@
   "external_assets": [
     "public_baseline"
   ],
+  "accept_v9_working_assumption": true,
+  "reuse_wheels_run": "ckpts/exp_072/v2/20261108-2132",
   "asset_manifest": "workflow/public_assets.json",
   "check_public_pins": true,
   "request_timeout_seconds": 30,
@@ -26,6 +28,6 @@
     "lightgbm==4.6.0",
     "tqdm==4.67.1"
   ],
-  "publish": false,
+  "publish": true,
   "dataset_ref": "jcrawf1077/casmi26-baseline-source"
 }

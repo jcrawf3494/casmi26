@@ -1,3 +1,5 @@
+> November 8 v3 update: J explicitly accepts the original v9 bundle under a working assumption. V3 retains its pending provenance fields, records that assumption, and enables private publication by default. Use updated casmi26-code for both 072 and 073. Reuse of the completed v2 wheels is automatic; missing wheels are downloaded. Successful preparation prints READY_FOR_073_WITH_WORKING_ASSUMPTION. Wait for the published Kaggle dataset to finish processing before attaching it. Earlier strict-review descriptions below describe v2/default behavior without the assumption.
+
 # Public baseline and matched transformer workflow
 
 Author: J · 2026-11-08 · Status: built; competition GPU runs and leaderboard scores pending.
@@ -26,7 +28,7 @@ Pin the resulting code version for repeated experiments. All configs also live i
 
 ## Before the first run
 
-1. Run `notebooks/exp_072_public-baseline-assets_v2.ipynb` on **Colab CPU**, internet ON.
+1. Run `notebooks/exp_072_public-baseline-assets_v3.ipynb` on **Colab CPU**, internet ON.
    It installs the bundled `public_assets.reviewed.json` on first run. An untouched v1 blank
    template is backed up and upgraded automatically; manually edited records are preserved.
 2. The nine original source pins, including the v80 output, are checked against public version
