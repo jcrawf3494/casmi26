@@ -174,13 +174,13 @@ def test_notebook_body_completes_with_fresh_manifest_and_pending_publication(tmp
     """Execute the real 03–07 orchestration cells, including the final archive."""
     import json
     root = Path(__file__).resolve().parents[1]
-    nb = sio.read_json(root/'notebooks/exp_072_public-baseline-assets_v2.ipynb')
+    nb = sio.read_json(root/'notebooks/exp_072_public-baseline-assets_v3.ipynb')
     cfg = sio.read_json(root/'configs/exp_072.yaml')
     cfg['publish'] = True
     out = tmp_path/'ckpts'/'exp_072'/'v2'/'fixture-run'; out.mkdir(parents=True)
     monkeypatch.setattr(sa, '_session', lambda: PublicMetadata(seed['assets']))
     monkeypatch.setattr(sb, 'download_wheels', lambda *a, **k: dict(ready=True,wheel_count=33))
-    monkeypatch.setattr(sio, 'publish', lambda *a, **k: pytest.fail('pending source published'))
+    monkeypatch.setattr(sio, 'publish', lambda *a, **k: dict(verdict='PUBLICATION_REQUESTED'))
     namespace = dict(CONFIG=cfg, OUT=out, paths=SimpleNamespace(WORK=tmp_path),
                      sio=sio, CASMI_CODE_INFO=dict(commit='fixture'))
     for cell in nb['cells']:
@@ -189,6 +189,26 @@ def test_notebook_body_completes_with_fresh_manifest_and_pending_publication(tmp
         if source.startswith(tuple(f'# [cell {i:02d}]' for i in range(3,8))):
             exec(compile(source,'exp_072_v2_fixture','exec'),namespace)
     result=json.loads((out/'metrics.json').read_text())
-    assert result['verdict']=='PREPARED_NOT_READY_FOR_073'
-    assert result['publication']['verdict']=='SKIPPED_NOT_READY'
+    assert result['verdict']=='READY_FOR_073_WITH_WORKING_ASSUMPTION'
+    assert result['publication']['verdict']=='PUBLICATION_REQUESTED'
     assert (tmp_path/'executed_experiments'/'exp_072'/'fixture-run'/'results.md').exists()
+
+
+def test_scoped_user_assumption_allows_073_without_rewriting_provenance(tmp_path, seed):
+    out = tmp_path/'out'
+    sa.prepare_sources(dict(asset_manifest=str(tmp_path/'manifest.json'),
+        accept_v9_working_assumption=True), out, session=PublicMetadata(seed['assets']))
+    result = sa.finalize(out, dict(ready=True, wheel_count=32))
+    assert result['verdict'] == 'READY_FOR_073_WITH_WORKING_ASSUMPTION'
+    manifest = sio.read_json(out/'resolved_assets.json')
+    first = manifest['assets'][0]
+    assert first['review_status'] == 'pending'
+    assert first['nist_gradient_free'] is None
+    sio.require_assets(manifest)
+    first['nist_gradient_free'] = False
+    with pytest.raises(ValueError):
+        sio.require_assets(manifest)
+    first['nist_gradient_free'] = None
+    first['version'] = 10
+    with pytest.raises(ValueError):
+        sio.require_assets(manifest)
