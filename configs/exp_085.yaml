@@ -1,0 +1,36 @@
+{
+  "exp_id": "exp_085",
+  "revision": "v1",
+  "runs_on": "colab",
+  "seed": 42,
+  "tier": "Best",
+  "resume_run": null,
+  "external_data": true,
+  "external_assets": [
+    "public_baseline"
+  ],
+  "evidence": "workflow/baseline_audit_evidence.zip",
+  "bootstrap_draws": 2000,
+  "ppm_windows": [
+    5.0,
+    10.0,
+    15.0,
+    30.0
+  ],
+  "offsets_ppm": [
+    -3.0,
+    -1.5,
+    0.0,
+    1.5,
+    3.0
+  ],
+  "alternative_adducts": [
+    "[M+H]+",
+    "[M-H]-",
+    "[M+Na]+",
+    "[M+K]+",
+    "[M+NH4]+",
+    "[M+Cl]-",
+    "[M+2H]2+"
+  ]
+}

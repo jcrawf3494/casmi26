@@ -82,3 +82,8 @@ exp_073 reproduces the supplied public baseline; exp_079 tests the selected chal
 ## November 9 supplied baseline reproduction score
 
 J reports **public LB 0.481** for exp_073 (`notebookdade458e72.ipynb`), now the reported best. The supplied executed notebook confirms code commit 4a46f5a and the v80 model attachment, but its outputs are SETUP_ONLY; the score comes from J's report of the separate Kaggle submission. Exact kernel version, submission receipt and full hidden-run diagnostics remain unrecorded. This is a reproduction of the attributed community baseline, not a new-model training result. Private score unknown.
+
+
+## Baseline diagnostics exp_081–086 — built, unscored
+
+The six diagnostics analyze visible competition-training cohorts with explicit upstream exposure. They create no competition submission and no new leaderboard score. exp_073's user-reported 0.481 remains the reproduced control; diagnostic MRR or source-retrieval bounds must not replace that score. See docs/BASELINE_DIAGNOSTICS_RUNBOOK.md.

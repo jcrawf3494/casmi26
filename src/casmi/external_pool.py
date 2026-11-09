@@ -34,7 +34,7 @@ from .fp_ranker import mass_window_sorted
 
 # Mirrors PROJECT_STATE §7. Adding a name here without the register row breaks rules §5.7.
 REGISTERED_ASSETS = {
-    'public_baseline': 'Scoped reuse authorized by J 2026-11-08; public Gold Apex lineage. '
+    'public_baseline': 'Scoped reuse authorized by J 2026-11-08 and extended to diagnostics 081–086 on 2026-11-09; public Gold Apex lineage. '
                        'Exact asset versions, licences and no-NIST gradient evidence must pass '
                        'sprint_io.require_assets before loading (PROJECT_STATE 2026-11-08).',
     'coconut': 'COCONUT, CC0 / CC BY 4.0, host-cleared by name (743234); register row 2026-10-17',

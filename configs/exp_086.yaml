@@ -1,0 +1,24 @@
+{
+  "exp_id": "exp_086",
+  "revision": "v1",
+  "runs_on": "colab",
+  "seed": 42,
+  "tier": "Best",
+  "resume_run": null,
+  "external_data": true,
+  "external_assets": [
+    "public_baseline"
+  ],
+  "evidence": "workflow/baseline_audit_evidence.zip",
+  "bootstrap_draws": 2000,
+  "library_gates": [
+    0.78,
+    0.9
+  ],
+  "margin_gates": [
+    0.1,
+    0.5,
+    1.0
+  ],
+  "minimum_source_votes": 2
+}

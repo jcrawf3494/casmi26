@@ -9,13 +9,17 @@ To use another module, add the import and re-run that command. Notebooks written
 then carry an embedded copy (whole-package, or only their imports from 2026-10-25), are
 never re-stamped, and are listed below.
 
-66 modules, 15,449 lines.
+70 modules, 16,350 lines.
 
 | module | lines | what it is for |
 |---|---:|---|
 | `analog.py` | 240 | Experiment 014: train-only modified-cosine analog propagation (ideas 041, 043, 044) |
 | `analog_pool.py` | 172 | exp_032: analog propagation against the external union pool, on the honest CV (2026-10-20) |
 | `audited_experiments.py` | 344 | Thin notebook stages for exp_017 v3, exp_020 v2 and exp_021 v3 |
+| `baseline_audit.py` | 423 | Instrumented visible-data baseline execution; original source remains unchanged |
+| `baseline_audit_runner.py` | 48 | Diagnostic subprocess adapter for the unmodified frozen engine cells (Author: J) |
+| `baseline_diagnostics.py` | 308 | Molecule-level diagnostics for the attributed 0.481 baseline (Author: J) |
+| `baseline_replay.py` | 121 | Replay original outer layers from cached evidence, with control fidelity checks |
 | `c3_novelty.py` | 169 | CASMI26 pseudo-C3 novel-structure proposal diagnostics (idea_069/070/097) |
 | `census.py` | 104 | Positive-pair census for the contrastive encoder (idea_037, exp_008; recount in idea_039/exp_012) |
 | `channel_mix.py` | 115 | exp_034: do the two Layer B channels fail on the same molecules? (idea_083, 2026-10-21) |
@@ -71,7 +75,7 @@ never re-stamped, and are listed below.
 | `sprint_legacy_fragments.py` | 107 | Saved 050 fragments plus explicit, hash-free enumeration for unseen structures |
 | `sprint_legacy_inverse.py` | 209 | Frozen 046 architecture; original parameter names and graph/peak features |
 | `sprint_models.py` | 54 | Matched random-init Qwen3 and compact bidirectional peak transformers |
-| `sprint_pipeline.py` | 234 | Notebook orchestration for exp_072–079; no hidden labels or network in inference |
+| `sprint_pipeline.py` | 235 | Notebook orchestration for exp_072–079; no hidden labels or network in inference |
 | `sprint_runtime.py` | 84 | Input preflight and resumable local staging for the paired transformer run |
 | `sprint_train.py` | 258 | Resumable paired training, full mass-window evaluation and production refit |
 | `structure_decoder.py` | 318 | Random-init formula/fingerprint-conditioned autoregressive character-level SMILES decoder |
