@@ -297,7 +297,7 @@ def finalize(out,work,cfg,started):
         capture_ppm=cfg['capture_ppm'],alternative_adducts=cfg['alternative_adducts'],
         metrics=bd.summary(per),seconds=time.monotonic()-started,public_lb=None,
         adaptations=['labeled train cohort; no hidden-test access','force full processing of selected visible cohort',
-                     'replace path-specific observer cells 28/50/54 with diagnostic observers','read-only candidate hooks'])
+                     'adapt preflight 28 path; retain original receipt 50; replace terminal inventory receipt 54','read-only candidate hooks'])
     io.write_json(out/'evidence.json',report)
     if (work/'submission.csv').exists():(work/'submission.csv').replace(work/'audit_predictions.csv')
     package=work/'baseline_audit_evidence.zip'
@@ -319,7 +319,8 @@ def capture(out,work,ns,cfg):
     names=['frozen_candidate_evidence.parquet','neural_candidate_features.parquet','neural_public.parquet',
         'neural_ours.parquet','outsider_neural_features.parquet','effective_query_spectra.parquet',
         'submission_baseline0465.csv','execution_receipt.json','spectral_parallax_report.json',
-        'merge_report.json','v8_report.json']
+        'merge_report.json','v8_report.json','e004_verification.json','e004_candidate_inputs.json',
+        'experiment_verification.json','experiment_audit_factorial.json','rank2_overlay.json']
     for name in names:
         if (work/name).exists():shutil.copy2(work/name,out/name)
     for required in names[:4]:

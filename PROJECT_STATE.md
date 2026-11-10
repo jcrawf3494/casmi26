@@ -1,5 +1,12 @@
 # CASMI 2026 — PROJECT STATE
 
+## exp_081 second failure: required cell-50 receipt restored — 2026-11-10
+
+- J's closed-runtime excerpt reaches cell 52 after cells 48/49/51 completed, then fails on missing e004_verification.json. Cell 49 reported one changed molecule, zero changed leaders; no accuracy was measured. Runtime duration/code version/run folder for this second attempt were not supplied. No completed audit bundle or new score is claimed.
+- Cause: our adapter wrongly skipped cell 50, which supplies required same-run control evidence to cell 52. The fixed runner retains original cell 50, executes original cell 28 with only its input-path assertion adapted to the explicit diagnostic cohort, and skips only terminal inventory receipt 54. Numerical ranking code and cell 52's original control checks are retained. Receipts/factorial/rank-2 reports are copied into the final evidence.
+- This repair branch includes the earlier eager adduct-constant import fix as well; PR171 was not yet on origin/main when this follow-up started. One combined immediate cell is in docs/EXP_081_RECEIPT_FIX_2026-11-10.md, to run after Setup and before Workflow in a fresh session.
+- Regression now executes actual original cells 28→50→52, under an upstream-only casmi package, rather than using pass for the dependency chain. All 13 diagnostic tests pass locally. Real-asset GPU rerun remains pending. Ended runtimes cannot be restored from logs alone; retained failed-version Output files may contain recovery inputs, but availability has not been inspected.
+
 ## Six 0.481 baseline diagnostics BUILT — 2026-11-09
 
 - J requested the execution/decision audit, retrieval funnel, outer component removals, spectrum aggregation, mass/adduct robustness, and confidence/disagreement experiments. Built exp_081–086 with thin notebooks, individual configs, generated loaders, J bylines/credits and final archive cells. See docs/BASELINE_DIAGNOSTICS_RUNBOOK.md.
