@@ -1,5 +1,10 @@
 # CASMI 2026 — PROJECT STATE
 
+## exp_075 mismatch reproduced — 2026-11-10
+
+- Reproduced all five supplied mismatches locally on RDKit2026.03.3. For the first structure, the saved SMILES direct InChIKey is XGRQAXUOAZGIGK, while metric canonicalization returns JMQYFTJDWNIOMZ; RDKit reports max-transform exhaustion. A serialized tautomer representative is not reliably a fixed point under the bounded canonicalizer. This is an output identity error, not a dependency-version mismatch.
+- Recovery reevaluates emitted candidate SMILES with the unchanged official metric, keeps the original answer/training-scope keys derived from raw training labels, deduplicates candidate identities by highest score, and updates window-presence flags from complete rescored slates. Write a separate corrected evidence package; retain original weights and results. The five supplied cases plus a duplicate-highest-score fixture pass the existing validator locally. Full live-data repair remains pending, and earlier report accuracy remains provisional. No identity check is disabled and no claim of full-data validation is made.
+
 ## exp_075 metric identity mismatch — 2026-11-10
 
 - The corrected 076 path loads, but comparison stops because at least one saved candidate_key differs from metric.smiles_to_inchikey14(saved smiles). No offending rows or mismatch count are available yet. Both producer chemistry() and metric() strip stereo then canonicalize tautomers; the producer stores a serialized canonical SMILES, which the validator reparses. Serialization/canonicalization stability, input corruption and runtime differences remain hypotheses, not established causes.
