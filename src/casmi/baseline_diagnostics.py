@@ -10,6 +10,7 @@ import numpy as np
 import pandas as pd
 from . import sprint_io as io
 from .metric import smiles_to_inchikey14, dedupe_candidates
+from .sprint_data import ADDUCTS, SHIFTS
 
 SCHEMA = 1
 EXPOSURE = 'competition-training cohort; public-model exposure possible; diagnostic only'
@@ -212,7 +213,7 @@ def spectrum_aggregation(path,out,cfg):
 
 
 def neutral_mass(precursor,adduct):
-    from .sprint_data import ADDUCTS,SHIFTS
+    # Bind constants before the upstream engine takes the package name "casmi".
     if adduct not in ADDUCTS:return float('nan')
     charge=2 if adduct=='[M+2H]2+' else 1
     return float(precursor)*charge-SHIFTS[ADDUCTS.index(adduct)]

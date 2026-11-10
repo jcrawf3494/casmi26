@@ -384,7 +384,7 @@ deployed. Each step goes to the board in days, not after another measurement not
 
 | ID | Idea | Added | Status | Valid? | Why | Revisit when |
 |---|---|---|---|---|---|---|
-| idea_146 | Instrument actual baseline stages, candidates and decisions once | 11-09 | built exp_081; unexecuted on real assets | conditional | Reuse stage/scorer evidence; make fallback/runtime changes visible; public-model exposure explicit | Completed visible diagnostic run and exported evidence |
+| idea_146 | Instrument actual baseline stages, candidates and decisions once | 11-09 | exp_081 v1 failed at namespace collision; repaired, rerun pending | conditional | Reuse stage/scorer evidence; make fallback/runtime changes visible; public-model exposure explicit | Completed visible diagnostic run and exported evidence |
 | idea_147 | Source/retrieval/shortlist/final funnel with unknown coverage retained | 11-09 | built exp_082 | yes | Separate observed losses across branches; bounded source identity audit avoids source-wide recanonicalization | Completed 081 ZIP |
 | idea_148 | Remove outer components only after original control replay matches | 11-09 | built exp_083 | conditional | Hold inner retrieval fixed, recompute downstream outer layers; stop on control mismatch | Real-asset replay fidelity and paired diagnostic effects |
 | idea_149 | Compare equal/quality/adduct-balanced/single-quality spectrum evidence | 11-09 | built exp_084 | yes | Original public/v80 per-spectrum scores are reused; no best-spectrum answer oracle | Completed 081 per-spectrum parity check |

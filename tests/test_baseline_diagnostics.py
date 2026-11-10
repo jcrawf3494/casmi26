@@ -166,6 +166,10 @@ pd.DataFrame({'molecule_id':list(te.molecule_id.unique()),'smiles':'C'}).to_csv(
 """
  nodes=[dict(cell_type='code',source=['pass']) for _ in range(57)]
  nodes[4]['source']=[init];nodes[37]['source']=[setup];nodes[39]['source']=[infer]
+ # Reproduce the real engine's conflicting casmi package before observer hooks run.
+ upstream=tmp_path/'upstream';package=upstream/'casmi';package.mkdir(parents=True)
+ (package/'__init__.py').write_text('UPSTREAM_ONLY = True\n',encoding='utf-8')
+ nodes[36]['source']=[f"import sys\nsys.path.insert(0,{str(upstream)!r})\nimport casmi\nassert casmi.UPSTREAM_ONLY\n"]
  frozen=code/'frozen.ipynb';frozen.write_text(json.dumps(dict(cells=nodes)),encoding='utf-8')
  io.write_json(root/'audit_config.json',dict(capture_ppm=100.,alternative_adducts=['[M+H]+']))
  env=dict(os.environ,CASMI_AUDIT_OUT=str(root),CASMI_AUDIT_INPUT=str(inp),
