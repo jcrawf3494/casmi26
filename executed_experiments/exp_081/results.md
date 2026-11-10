@@ -1,0 +1,5 @@
+# exp_081 completed run — 2026-11-10
+
+Author: J
+
+Source xp-081-baseline-execution-audit-v2 (1).ipynb. Hypothesis: instrumentation exposes stages, costs and decisions. AUDIT_COMPLETE, five ordered cells, no exceptions. Kaggle CUDA/RDKit2026.03.3, code8380b91043ee; both adapter repairs verified. 128 molecules/1177 spectra, metadata elapsed1h50m44s. Inner baseline102.9min; engine2 1901s, forward models1259s, PubChem901s. Public/v80 per-spectrum passes128/128,46s each; completion follows parity checks. Documentation prior reorders124 secondary lists; Parallax25rows/38swaps;0 leaders changed by these layers. Mass prior touches73 lists,469 penalties; final mass lead0 moves. Rank2 insertions0, LOTUS backfills0, final outsider fills0. All128 library-hit flags limit generalization; no MRR or C1/C2/C3 values printed, no LB. Existing scoped assets/v9 assumption retained. Run ckpts/exp_081/v2/20261110-1512. ZIP announced at /kaggle/working/baseline_audit_evidence.zip; contents not independently opened. Transfer to MyDrive/casmi26/workflow/baseline_audit_evidence.zip, then082–086 may run concurrently. Do not submit081.
