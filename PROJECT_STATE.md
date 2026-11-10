@@ -1,5 +1,10 @@
 # CASMI 2026 — PROJECT STATE
 
+## exp_075 metric identity mismatch — 2026-11-10
+
+- The corrected 076 path loads, but comparison stops because at least one saved candidate_key differs from metric.smiles_to_inchikey14(saved smiles). No offending rows or mismatch count are available yet. Both producer chemistry() and metric() strip stereo then canonicalize tautomers; the producer stores a serialized canonical SMILES, which the validator reparses. Serialization/canonicalization stability, input corruption and runtime differences remain hypotheses, not established causes.
+- Keep validation enabled and preserve all training artifacts. Request a bounded sample of mismatched rows plus actual RDKit version from the live runtime before any repair. Relabeling candidate keys alone could invalidate answer keys, deduplication or training-scope checks. Treat reported 076 MRR and the Qwen advantage as provisional pending identity reconciliation; no retraining or successful 075 completion claimed.
+
 ## exp_075 input-path correction — 2026-11-10
 
 - J's first comparison attempt stops before reading any model evidence because CONFIG still contains SET_EXACT_EXP_076_RUN. This is a configuration-path error, not missing 076 training output. Completed input is ckpts/exp_076/v2/20261110-0235.
