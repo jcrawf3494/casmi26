@@ -83,3 +83,5 @@ These local experiment numbers are separate from GitHub's existing 046–048. Se
 | exp | executed notebook | CV | LB | verdict |
 |-----|-------------------|----|----|---------|
 | exp_076 | exp_076_qwen_compact_training_v2.ipynb + supplied pair_results.json | Report all=proxy C2(n1000): compact .766871/.770542; Qwen .798467/.793308. C1/C3 n0, null | none; .481 control retained | Qwen configuration advantage SUPPORTED; mean +.027181, not ensemble. Baseline integration unproven pending075/077. [Results](executed_experiments/exp_076/results.md) |
+
+| exp_075 | exp_075_candidate_failure_report.ipynb (manual repair) | Corrected report MRR compact .766871/.770542, Qwen .798467/.793308; all=C2 proxy n1000, C1/C3 null | none | COMPARISON_COMPLETE;51 key rows corrected/3 duplicates collapsed per model; scores unchanged at printed precision. [Results](executed_experiments/exp_075/results.md) |

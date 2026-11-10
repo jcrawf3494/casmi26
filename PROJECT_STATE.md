@@ -1,5 +1,12 @@
 # CASMI 2026 — PROJECT STATE
 
+## exp_075 completed after identity repair — 2026-11-10
+
+- J supplied exp_075_candidate_failure_report.ipynb. Workflow finishes and final logging reports COMPARISON_COMPLETE; no error outputs. Download execution counts are null and progress widget is stale, so no execution-order or wall-time claim. Colab CPU, RDKit2026.03.3, codev16/8380b91043ee; run ckpts/exp_075/v1/20261110-1352.
+- Repair processes159,390 unique prediction SMILES; each model reports51 changed key rows and3 collapsed duplicate rows, with official validation and equal candidate-coverage checks retained. Original answer keys/scopes/weights preserved. Corrected report MRR compact .766871/.770542, Qwen .798467/.793308, unchanged to printed six decimals; exact equality needs raw JSON. This supersedes the pending repair concern for these scored tables. All1000 report queries remain C2 proxies; C1/C3 n0/null. Qwen's approximately+.02718 mean advantage survives; no hidden-LB or blending gain claimed.
+- Next077 on Colab CPU High-RAM: set CONFIG['pair_run']='workflow/exp076_metric_reconciled_v1' at the end of its CONFIG cell. Use corrected evidence, not the original076 folder; optional legacy/forward evidence remains unset. Original075 CONFIG output still prints a placeholder, but its workflow overrides/persists the correct path before comparison. No074/075/076 rerun needed. Refit/inference code still needs the same prediction-identity handling before deployment; this run repaired saved evidence, not all future producers. Keep0.481 control.
+- Full results: executed_experiments/exp_075/results.md. No legacy/public-model comparison or model-disagreement findings are inferable from the printed aggregate table; inspect saved failure/candidate artifacts or run077 for paired blend evaluation. Future authored075 must version its manual repair. Supplied executed notebook retained unchanged.
+
 ## exp_075 mismatch reproduced — 2026-11-10
 
 - Reproduced all five supplied mismatches locally on RDKit2026.03.3. For the first structure, the saved SMILES direct InChIKey is XGRQAXUOAZGIGK, while metric canonicalization returns JMQYFTJDWNIOMZ; RDKit reports max-transform exhaustion. A serialized tautomer representative is not reliably a fixed point under the bounded canonicalizer. This is an output identity error, not a dependency-version mismatch.
