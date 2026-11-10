@@ -1,5 +1,11 @@
 # CASMI 2026 — PROJECT STATE
 
+## exp_078 production refit complete — 2026-11-10
+
+- Supplied exp_078_production_refit_package.ipynb ends REFIT_PACKAGED. All scalar training histories reach selected budgets: compact1337 30k, compact42 23k, Qwen1337 38k, Qwen42 37k. Full cache offers 273,833 identities; encountered counts 273,826/273,743/273,833/273,832 respectively. No exception outputs; downloaded execution counts null and widget progress stale, so full elapsed time unavailable. Colab A100 High-RAM metadata, CUDA true, RDKit 2026.03.3, code v16/8380b91043ee.
+- Production package: /content/drive/MyDrive/casmi26/ckpts/exp_078/v1/20261110-1934/package. Source selection exp_077/v1/20261110-1702; all four models retain .25 rank-fusion weights. calibration_mrr=None is intentional during full-data refit. Development report .811771 does not become a fresh validation score for production weights. Remote files not independently opened.
+- Next080 Colab CPU internet ON: exact package above, publish=True, dataset_ref=jcrawf1077/casmi26-transformer-winner; declare path B (external_data=True, external_assets=[coconut]), leave baseline submission disabled. Wait for processing before attachment. Fresh079 identity reconciliation, offline loading, output validation and runtime checks remain outstanding. No publication/submission/new LB performed here. 082–086 remain independent.
+
 ## Uploaded081 evidence inspected; tie/fallback behavior — 2026-11-10
 
 - Read selected ZIP JSON/Parquet records directly without executing bundled code. evidence.json complete=true/AUDIT_COMPLETE;128 labeled training molecules,1,177 spectra. Final MRR.99609375,top1 127/128,recall25 128/128; C1/C2/C3 UNASSIGNED(n0/null). This is exposed diagnostic performance, not clean validation or a new LB.
