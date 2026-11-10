@@ -94,3 +94,5 @@ Every other notebook in `notebooks/` predates the change and carries the whole p
 | `exp_055_massspecgym-ingest.ipynb` | 13 | `analog`, `coverage_census`, `experiment_validation`, `external_pool`, `external_spectra`, `fp_ranker`, `metric`, `next72`, `ownweights`, `paths`, `ranker_prod`, `source_prior`, `submission` |
 | `exp_057_rrf-isomer-replay.ipynb` | 16 | `analog`, `experiment_validation`, `external_pool`, `fp_ranker`, `fusion_gate`, `layer_a`, `metric`, `next72`, `ownweights`, `parallel_avenues`, `paths`, `pool_cv`, `rank_fusion`, `ranker_prod`, `source_prior`, `submission` |
 | `exp_058_rrf-champion-submission.ipynb` | 15 | `analog`, `experiment_validation`, `external_pool`, `fp_ranker`, `fusion_gate`, `layer_a`, `metric`, `next72`, `ownweights`, `parallel_avenues`, `paths`, `rank_fusion`, `ranker_prod`, `source_prior`, `submission` |
+
+- `sprint_inference.py`: offline production-package/ZIP validation, per-device scoring queues and emitted-SMILES metric reconciliation for exp_079 v2.
