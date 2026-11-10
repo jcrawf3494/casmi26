@@ -1,5 +1,10 @@
 # CASMI 2026 — PROJECT STATE
 
+## exp_075 input-path correction — 2026-11-10
+
+- J's first comparison attempt stops before reading any model evidence because CONFIG still contains SET_EXACT_EXP_076_RUN. This is a configuration-path error, not missing 076 training output. Completed input is ckpts/exp_076/v2/20261110-0235.
+- Provided a replacement workflow cell that sets that exact input, checks queries.parquet, updates the current 075 output's config.json, and runs the existing comparison. Run the final LOG & PERSIST cell afterward. No cache/model files are deleted or retrained; successful 075 execution remains unverified.
+
 ## exp_076 v2 completed; report results reviewed — 2026-11-10
 
 - J supplied the completed exp_076_qwen_compact_training_v2.ipynb, then pair_results.json. All five code cells execute in order without error; final TRAINED_EVALUATED. Code v16/8380b91043ee; Colab A100 High-RAM metadata, CUDA true, RDKit 2026.03.3. All four 40k-step runs completed, each seeing 219,066 distinct training identities. JSON best steps/counts match the notebook; remote Drive checkpoints/per-molecule scores were not independently opened.
