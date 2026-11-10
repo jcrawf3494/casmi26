@@ -289,3 +289,35 @@ def test_pubchem_packed_smiles_reader_uses_offsets(tmp_path):
  masses,reader=ba.source_store(tmp_path,'pc')
  assert len(masses)==len(reader)==3
  assert [reader[i] for i in range(3)]==strings
+
+
+
+@pytest.mark.parametrize('old_code',[True,False])
+def test_081_v2_setup_repairs_existing_code_without_publication(tmp_path,old_code):
+ import os,subprocess,sys,shutil
+ repo=Path(__file__).resolve().parents[1]
+ nb=json.loads((repo/'notebooks'/'exp_081_baseline-execution-audit_v2.ipynb').read_text(encoding='utf-8'))
+ setup=next(''.join(c['source']) for c in nb['cells'] if c['cell_type']=='code' and '[cell 02]' in ''.join(c['source']))
+ repair=setup[setup.index('# exp_081: repair'):setup.index('print("[cell 02 done]')]
+ code=tmp_path/'code';package=code/'casmi';package.mkdir(parents=True)
+ for path in Path(ba.__file__).parent.glob('*.py'):shutil.copy2(path,package/path.name)
+ if old_code:
+  path=package/'baseline_diagnostics.py';text=path.read_text(encoding='utf-8')
+  text=text.replace('from .sprint_data import ADDUCTS, SHIFTS\n','',1)
+  text=text.replace('def neutral_mass(precursor,adduct):\n','def neutral_mass(precursor,adduct):\n    from .sprint_data import ADDUCTS,SHIFTS\n',1)
+  path.write_text(text,encoding='utf-8')
+  path=package/'baseline_audit_runner.py';text=path.read_text(encoding='utf-8')
+  start=text.index("            text=''.join(cell['source'])")
+  end=text.index('\n            if index==26:',start)
+  original="            exec(compile(''.join(cell['source']),f'original_engine_cell_{index}','exec'),scope)"
+  text=(text[:start]+original+text[end:]).replace('if index==54:','if index in (28,50,54):',1)
+  path.write_text(text,encoding='utf-8')
+ script=tmp_path/'setup.py';out=tmp_path/'out';out.mkdir()
+ script.write_text('from pathlib import Path\nfrom casmi import sprint_io as sio\nOUT=Path('+repr(str(out))+')\n'+repair,encoding='utf-8')
+ env=dict(os.environ,PYTHONPATH=str(code))
+ result=subprocess.run([sys.executable,str(script)],env=env,capture_output=True,text=True,encoding='utf-8',timeout=120)
+ assert result.returncode==0,result.stdout+result.stderr
+ assert io.read_json(out/'runtime_repairs.json')['original_cell50_retained']
+ fixed=(package/'baseline_audit_runner.py').read_text(encoding='utf-8')
+ assert 'if index in (28,50,54):' not in fixed and 'if index==54:' in fixed
+ assert "assert comp == os.path.realpath(os.environ['CASMI_AUDIT_INPUT'])" in fixed

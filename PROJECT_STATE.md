@@ -1,5 +1,11 @@
 # CASMI 2026 — PROJECT STATE
 
+## Complete exp_081 v2 notebook replaces manual repair cells — 2026-11-10
+
+- J requests a full notebook after two failed audit attempts. Replaced exp_081_baseline-execution-audit.ipynb with exp_081_baseline-execution-audit_v2.ipynb; same experiment, author J, credits and original inference flow. Setup automatically applies/verifies both known adapter repairs before expensive work: eager adduct constants and original preflight28/receipt50 retention for overlay52. Only terminal inventory receipt54 is skipped.
+- The setup compatibility shim works with the existing attached casmi26-code as well as permanently fixed helpers. It edits only extracted diagnostic-helper source and records runtime_repairs.json; numerical baseline source/models remain unchanged. No separate user repair cells or code-publication wait are required to use this notebook. Generated loader, CONFIG v2, final archive and same offline Kaggle attachments are retained.
+- Fresh Kaggle T4 session, internet OFF, Run All. Earlier closed-runtime calculations cannot be restored from logs; retained Output files remain the only possible recovery source and were not inspected. Full real-asset rerun remains pending.
+
 ## exp_081 second failure: required cell-50 receipt restored — 2026-11-10
 
 - J's closed-runtime excerpt reaches cell 52 after cells 48/49/51 completed, then fails on missing e004_verification.json. Cell 49 reported one changed molecule, zero changed leaders; no accuracy was measured. Runtime duration/code version/run folder for this second attempt were not supplied. No completed audit bundle or new score is claimed.

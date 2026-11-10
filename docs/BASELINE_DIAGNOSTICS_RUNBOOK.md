@@ -1,3 +1,5 @@
+> Use **exp_081_baseline-execution-audit_v2.ipynb** (2026-11-10). Both known adapter repairs are applied and verified automatically in Setup before expensive work, including with the existing attached code dataset. Open the complete v2 notebook in a fresh Kaggle T4 session, keep the same attachments and internet OFF, then Run All. No separate repair cell or publication wait is needed for this compatibility version.
+
 # Baseline diagnostics: exp_081–086
 
 Author: J · 2026-11-09
