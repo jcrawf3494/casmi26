@@ -1,5 +1,11 @@
 # CASMI 2026 — PROJECT STATE
 
+## Uploaded081 evidence inspected; tie/fallback behavior — 2026-11-10
+
+- Read selected ZIP JSON/Parquet records directly without executing bundled code. evidence.json complete=true/AUDIT_COMPLETE;128 labeled training molecules,1,177 spectra. Final MRR.99609375,top1 127/128,recall25 128/128; C1/C2/C3 UNASSIGNED(n0/null). This is exposed diagnostic performance, not clean validation or a new LB.
+- Candidate records show core_43 all128 at rank1; core_45 and all subsequent captured finals have127 rank1 and audit_00038 rank2. Frozen source cell45 contains two-engine rank fusion. One regression is localized to that transition; no claim that removing the stage helps hidden molecules. Source-membership coverage is incomplete (pubchem unknown125/128); unknown is not absent. Archive includes candidate/stage decisions, source windows and per-spectrum evidence for082–086.
+- New ranker breaks exact score ties by ascending candidate_key, both individual ranking and fused output; no confidence-based secondary chemistry score. Fresh inference with empty challenger slate preserves attached/recomputed baseline choices. Weak nonempty slates are still ranked: no calibrated abstention threshold. Remaining slots use deterministic pool-order filler; this is format completion, not meaningful identification. Missing structures cannot be invented by the Qwen ranker. These behaviors were inspected, not changed.
+
 ## exp_077 exact selection reviewed — 2026-11-10
 
 - Supplied selection.json confirms winner among23 candidates: .25 rank-fusion weight each for compact42/1337 and Qwen42/1337. Calibration MRR.812890205; report MRR.811770879,top1 .722,top3 .893,recall25 .963. All1000 report queries are C2 in-pool proxies;C1/C3 n0/null. Frozen best single qwen1337 report .793307995; delta+.018462884,paired95% CI[+.005835795,+.031047224],126 improved100 worsened774 unchanged. BLEND_SUPPORTED gate passes. No .481 baseline comparison or new LB implied.
