@@ -1,5 +1,14 @@
 # CASMI 2026 — PROJECT STATE
 
+## exp_076 v2 completed — 2026-11-10
+
+- J supplied exp_076_qwen_compact_training_v2.ipynb. All five code cells execute in order, with no error, and final logging reports TRAINED_EVALUATED. Code v16/8380b91043ee; Colab A100 High-RAM metadata, CUDA true, RDKit 2026.03.3. Four full 40k-step models completed, each seeing 219,066 distinct training identities. No training rerun needed.
+- Best calibration MRR@25: compact seeds42/1337 0.770140/0.770990 (23k/30k); Qwen 0.785555/0.788995 (37k/38k). Mean advantage +0.016710 is preliminary checkpoint-selection evidence, not a report estimate or improvement over the 0.481 leaderboard control. Qwen is randomly initialized architecture, not pretrained LLM weights. All runs finished below their own best calibration checkpoint; downstream uses saved best.pt.
+- Separate 1,000-query report metrics were saved to pair_results.json/metrics.json but not printed in the supplied notebook; they have not been independently opened. C1/C3 are unrepresented in this in-pool proxy, so no class score or hidden-LB forecast is invented. This pool contains held-out development structures, while their identities/spectra are excluded from optimizer positives/negatives: useful closed-universe ranking test, not independent retrieval reach or hidden-class validation.
+- Preflight passed: 2,440,569 spectra, 273,833 identities, 704,174 candidates; 1,000 calibration + 1,000 report queries. Completed bars show compact27:44/27:40, Qwen40:46/41:15; four loops total2:17:25 plus initial cache/pool staging25:05. These are observed stage times, not a measured complete-session duration. The header's provisional4–12h estimate and startup benchmark projections must not be reported as actual wall time.
+- Permanent run: /content/drive/MyDrive/casmi26/ckpts/exp_076/v2/20261110-0235. Existing 074 inputs retained; no new external asset/weights. Original supplied notebook remains unchanged; review records are in executed_experiments/exp_076/results.md, results.md, ideas.md and experiments.csv. Working notebook header only receives its post-run verdict; no executable cell changed.
+- Next: 075 on Colab CPU High-RAM, set pair_run='ckpts/exp_076/v2/20261110-0235', keep optional legacy/forward inputs unset for the four-model comparison. Then 077 for calibration-only model/blend selection and separate report/bootstrap evaluation. Inspect pair_results.json to complete report review; do not rerun 074/076 or production-refit before selection. 081 diagnostics remain independent; the 0.481 baseline stays the control.
+
 ## Six 0.481 baseline diagnostics BUILT — 2026-11-09
 
 - J requested the execution/decision audit, retrieval funnel, outer component removals, spectrum aggregation, mass/adduct robustness, and confidence/disagreement experiments. Built exp_081–086 with thin notebooks, individual configs, generated loaders, J bylines/credits and final archive cells. See docs/BASELINE_DIAGNOSTICS_RUNBOOK.md.
