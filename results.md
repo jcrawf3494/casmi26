@@ -79,3 +79,7 @@ These local experiment numbers are separate from GitHub's existing 046–048. Se
 - [0.244 champion review](next72_20261025/results.md): user-reported score from exp028v4 prior arm.
 - [exp052/053 comparison build](submission_comparison_20261028/README.md): unexecuted export/inference, no new score.
 - [References and qualified rules review](references.md): public0.477 is a competitor result, not our experiment.
+
+| exp | executed notebook | CV | LB | verdict |
+|-----|-------------------|----|----|---------|
+| exp_076 | exp_076_qwen_compact_training_v2.ipynb (supplied download) | Best calibration only: compact .770140/.770990; Qwen .785555/.788995. Report overall/C1/C2/C3 not printed | none; .481 control retained | TRAINED_EVALUATED; additional ranking benefit INCONCLUSIVE pending 075/077. [Results](executed_experiments/exp_076/results.md) |
