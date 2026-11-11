@@ -390,3 +390,8 @@ deployed. Each step goes to the board in days, not after another measurement not
 | idea_149 | Compare equal/quality/adduct-balanced/single-quality spectrum evidence | 11-09 | executed084; zero answer-rank gains in leader-protected diagnostic | yes | Original public/v80 per-spectrum scores are reused; no best-spectrum answer oracle | Completed 081 per-spectrum parity check |
 | idea_150 | Test operational mass/adduct filters within captured source neighborhoods | 11-09 | executed085; median5ppm/0offset report62 confirmed–63 possible of64;10ppm confirms63; no production change | yes | Truth audit rows excluded; unknown identities produce recall bounds; split selection from report | Completed source neighborhoods and identity coverage |
 | idea_151 | Confidence reliability and conservative leader rules from agreement | 11-09 | executed086; keep_baseline selected, all6 calibration deltas0; no deployable change | conditional | Small calibration-only rule grid, report paired bootstrap, no deployment claim on exposed models | Clean independent validation before submission adoption |
+
+
+## Post079 strategy review — 2026-11-11
+
+Prioritize verified integration and hard validation before model scaling. Proposed follow-ups: score baseline/own-pool candidate union with existing models; baseline-mined hard negatives; multispectrum molecule-level training; causal-vs-bidirectional matched encoder ablation; compact candidate-conditioned reranker versus bounded pretrainedQwen3-0.6B LoRA arm. Pretrained asset not yet adopted or cleared for training; no implementation begun. See PROJECT_STATE current strategy review.
