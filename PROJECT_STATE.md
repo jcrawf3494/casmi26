@@ -1,5 +1,12 @@
 # CASMI 2026 — PROJECT STATE
 
+## exp_085 report summary reviewed — 2026-11-11
+
+- Supplied mass_summary.parquet contains120 unique role/policy/ppm/offset rows,64 molecules per row; bound ordering valid. Frozen calibration choice median5ppm/0offset gives report recall_lower.96875 (62/64),upper.984375 (63/64),mean7583.453125 source rows. Calibration64/64 does not transfer unchanged. One further answer is unresolved under the captured-identity bounds, not a confirmed additional miss.
+- Report median zero-offset10/15/30ppm each confirm63/64; mean11279.9375/15304.359375/27486.875 source rows. 5ppm reduces rows32.77% versus10ppm;30ppm costs2.44x10ppm with no observed recall gain. No reranking or measured runtime gain; source rows are not unique structures. No rule reaches64/64 on report in this captured-source experiment; does not prove absence from the full baseline/database.
+- Observed-adduct union yields the same zero-offset answer bounds as median but more rows. Alternative-adduct policy at5ppm confirms61/64 (upper62),mean29974.375;10–30ppm confirms62/64 with higher cost. This policy recomputes centers from its configured hypotheses rather than necessarily preserving every observed center; do not infer that adding candidates to a true union loses answers. Negative offsets at5ppm confirm63/64, but selecting an offset on report would invalidate held-out selection. Inspect per-molecule mass/identity and adduct cases before any new preregistered comparison.
+- Decision: no production window/adduct change based on this small exposed cohort; no085 rerun needed. Next inspect mass_per_molecule.parquet if investigating individual failures, and use harder held-out evaluation plus079 actual score. This supersedes missing-report notes above/below.
+
 ## exp_086 confidence diagnostic complete — 2026-11-10
 
 - Supplied exp_086_confidence_disagreement.ipynb executes five ordered code cells, no errors; final DIAGNOSTIC_RULE_SELECTED. Codev18/ff8e2be90d3b,RDKit2026.03.3,ColabCPU;run ckpts/exp_086/v1/20261111-0454. Six library/margin rules all have calibration delta0; selected keep_baseline. Report n64,delta0,CI[0,0],0 improved/0 worsened. All128 descriptiveMRR.99609375,top1 127/128,recall25 1;C1/C2/C3 n0/null;deployable=False.

@@ -101,3 +101,5 @@ These local experiment numbers are separate from GitHub's existing 046–048. Se
 | exp_085 | exp_085_mass_adduct_robustness.ipynb | Calibration retrieval64/64 at5ppm/0offset; report not printed | none | Completed; inspect mass_summary.parquet before changing production |
 
 | exp_086 | exp_086_confidence_disagreement.ipynb | Diagnostic all128 MRR.996094; report delta0 | none | keep_baseline selected; no deployable confidence-rule gain |
+
+| exp_085 report | mass_summary.parquet | Selected5ppm report62/64 confirmed,63/64 upper;10ppm confirms63/64 | none | Report reviewed; no production change or rerun |
