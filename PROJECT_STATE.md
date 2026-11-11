@@ -1,5 +1,11 @@
 # CASMI 2026 — PROJECT STATE
 
+## exp_079 supplied archive/logs remain visible setup — 2026-11-11
+
+- Inspected results.zip (49entries), download (13).txt and exp-079-winning-offline-inference.log without executing bundled code. All refer to run20261111-0056, SETUP_ONLY,hidden_rerunFalse. Root submission.csv has400rows and one unique SMILES list, exactly equals setup_placeholder_preview.csv. Four runtime records each cover2molecules/231candidate rows; identity repairs0. No baseline_current_hidden.csv or submission_manifest.json exists in archive. Logs reach setup/HTML-export completion around171s; not hours-long scoring logs.
+- User supplies notebook link jcrawf1077/exp-079-winning-offline-inference?scriptVersionId=368243857. Record as supplied version association; web tool could not access page, so competition submission linkage/receipt not independently confirmed. ReportedLB.481 retained. Do not infer that the placeholder was scored, hidden ensemble was skipped, or predictions were unchanged. No hidden rerun execution failure established.
+- Same notebook Output download cannot resolve scored-run model/fusion effects from these artifacts. Remaining useful verification is competition submission entry linking score to this version, plus scoring-run logs if Kaggle exposes them. Avoid repeated requests for the already inspected visible outputs or blind weight/training changes. A controlled full visible integration replay can measure baseline/challenger influence on visible data, but cannot recover hidden outputs or estimate generalization on the memorized visible cohort.
+
 ## exp_079 v2 user-reported LB0.481 — 2026-11-11
 
 - J reports exp079 scored0.481, equal to reproduced073 at supplied precision; predicted0.481. No demonstrated leaderboard lift; equality does not establish identical predictions, exact unrounded scores, or no hidden-run model effect. Keep073 control. Exact kernel/version, receipt and hidden-rerun diagnostics remain unavailable.

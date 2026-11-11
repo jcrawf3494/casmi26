@@ -97,3 +97,5 @@ Offline two-T4 production inference is built with official identity reconciliati
 ## November11 exp_079 v2 — user-reported publicLB0.481
 
 J reports0.481, matching073 at supplied precision; prediction0.481. Supplied exp-079-winning-offline-inference.ipynb shows visible SETUP_ONLY with successful four-model/two-T4 smoke, not scoring-rerun logs. Codev17/7575d1bb93a1; package704174structures; .75baseline/.25challenger, internal.25each. Exact kernel version, submission receipt and full hidden diagnostics pending. No demonstrated lift or proof of identical predictions. Retain073 control; no new submission tag invented.
+
+079 follow-up: user supplied notebook version368243857 and49-file Output archive. Archive/logs confirmed visible SETUP_ONLY, not scoring rerun. RootCSV equals setup placeholder; hidden artifacts absent. Version-to-score submission receipt still unverified; reported0.481 unchanged.
