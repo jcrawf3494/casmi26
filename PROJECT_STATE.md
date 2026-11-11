@@ -1,5 +1,10 @@
 # CASMI 2026 — PROJECT STATE
 
+## exp_080 publication reviewed — 2026-11-10
+
+- Supplied exp_080_publish_and_score.ipynb executes six cells in order without errors; final PUBLICATION_REQUESTED. All four model ZIPs, pool.zip, selection/config/package metadata and attribution upload successfully to jcrawf1077/casmi26-transformer-winner from ckpts/exp_078/v1/20261110-1934/package. Run ckpts/exp_080/v1/20261110-2335, Colab CPU, RDKit2026.03.3, codev16/8380b91043ee. submit_baseline=False; no inference, score or competition submission occurred.
+- Dataset processing completion and integer winner version are not printed. Confirm it is available in Kaggle before079. PR175 independently verified merged; code publication succeeded as casmi26-code v17, commit7575d1bb93a1. Attach v17 to079 v2 with processed winner package and existing073 baseline dependencies; choose2×T4/internetOFF. No080 rerun needed merely because publication used codev16. Preserve existing asset eligibility working assumption.
+
 ## Combined review PR — 2026-11-10
 
 - At J's request, PR #175 is the single review branch for #171 (081 namespace repair), #172 (081 receipt dependency and complete v2 notebook), #174 (076 results) and #175 (079 offline dual-T4 inference). All three source branch tips are retained in its ancestry; no source branch is deleted. Conflicts preserve the completed 075–078/081 records and retain earlier failed-run reports as history rather than reverting status.
