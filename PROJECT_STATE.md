@@ -1,5 +1,10 @@
 # CASMI 2026 — PROJECT STATE
 
+## exp_083 v2 and exp_085 reviewed — 2026-11-10
+
+- Both supplied notebooks execute five ordered code cells and complete, codev18/ff8e2be90d3b,RDKit2026.03.3,ColabCPU. 083v2 run20261111-0412 ends DIAGNOSTIC_COMPARISON; originalJSON restored physical processing. Control processes128 rows in7.47s,25 changed lists/36 adjacent swaps,0 leader changes,no budget expiry. Control final equality gate and physical-stage guards pass; all7 removal arms complete. Every arm MRR.99609375,top1 127/128,recall25 1,paired deltas0 in64-query calibration/report. This supersedes v1 INVALID-SETUP for v2 only. No gain/harm to answer ranks established on exposed all-library-hit cohort; not a reason to remove components in production. No further083 rerun needed.
+- 085v1 run20261111-0414 ends RETRIEVAL_DIAGNOSTIC. Calibration-selected median neutral mass,5ppm,0offset: recall bounds1/1,n64,mean9353.90625 source rows (not distinct identities). Grid uses5/10/15/30ppm,offsets-3/-1.5/0/1.5/3 and three policies. No reranked MRR or held-out summary is printed. Need mass_summary.parquet from that run to evaluate report split and compare alternatives; no production narrowing justified yet. No085 rerun needed. Both reuse existing public assets/v9 working assumption; no new LB. Next086 and079 result; harder independent cohorts needed for generalization.
+
 ## exp_083 v2 repair and original input recovery — 2026-11-10
 
 - Downloaded original e004_candidate_inputs.json from user-supplied Kaggle version368076878 Output link; signed URL is not retained in repo. Saved locally in ignored .smoke_cache/exp083_recovery/. Validated128 molecule IDs against supplied081 ZIP and all4613 engine2/3175 PubChem captured candidate ranks. The original ZIP itself lacks this file; no081 rerun needed now it is recovered.
