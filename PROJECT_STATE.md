@@ -2,6 +2,8 @@
 
 ## Post079 experiment suite built — 2026-11-11
 
+- Published for J review as [PR178](https://github.com/jcrawf3494/casmi26/pull/178), branch codex/post079-experiment-suite. Not merged; code Dataset publication waits for merge.
+
 - J requested all notebooks implementing the strategy review. Built exp087–098 (12 notebooks), matching configs, reusable post079 modules and [runbook](docs/POST079_EXPERIMENT_RUNBOOK.md). No competition-data training, pretrained-weight download or Kaggle submission executed locally. Existing0.481 control and all old notebooks/checkpoints remain unchanged. New notebook execution requires this code PR to merge and casmi26-code to publish.
 - Run087→088→089. Then091/092/098 in separate GPU runtimes;090 consumes098.093 metadata review is independent;094 additionally needs ready093.095→096→097 finish selection/refit/publication/full offline inference. All-stage default selection refuses missing runs; an explicitly smaller comparison can list only its completed stages.
 - Benchmark freezes scaffold groups before predictions, offers exact instrument holdout, exports original full spectra and excludes benchmark identities from COMP/train spectral references. Default512 replay molecules bound runtime, with256 baseline-mining train and128cal/128report; own neural training samples the entire scaffold-training074 cache, mixed with baseline-mined examples. Public weights/bundled-library exposure remains unknown. C1/C3 proxy groups may be empty. Training budget2000updates/arm/seed is initial; actual distinct identities and calibration history recorded. No convergence or hidden-score claim.
