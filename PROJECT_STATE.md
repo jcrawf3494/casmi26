@@ -1,5 +1,12 @@
 # CASMI 2026 — PROJECT STATE
 
+## Current decision and verification gap — 2026-11-11
+
+- Reported public best remains0.481: reproduced073 control and079 challenger blend tie at the supplied precision. Both Qwen models demonstrably execute in079's visible two-molecule smoke; execution on the scored hidden cohort and influence on submitted rankings are not independently verified by the supplied files. Model execution, inclusion in fusion and changed final ranks are separate checks. Do not characterize this as proven Qwen failure or proven hidden-run inactivity.
+- Before another integration submission, add fail-closed completion checks for every selected model on the full query cohort, explicit fusion participation records, and baseline-versus-final leader/rank2–25 change counts. Record missing candidate windows separately from failed model execution. These are proposed follow-up work, not implemented by this records-only PR. Hidden-run logs may remain inaccessible; successful enforced checks would provide stronger evidence than visible smoke alone.
+- Diagnostics082–086 are complete (083v2 supersedes its failedv1). They provide no demonstrated production improvement on the small, exposed library-hit cohort.085's selected5ppm setting confirms62/64 report answers, with one additional unresolved, versus63/64 at10ppm. Keep production unchanged; prioritize harder independently held-out evaluation rather than blind extra training or report-driven weight/window tuning.
+- This PR consolidates pending run reviews, experiment/idea ledgers and score attribution. It changes no inference code, model weights, notebooks or competition submissions.
+
 ## exp_079 supplied archive/logs remain visible setup — 2026-11-11
 
 - Inspected results.zip (49entries), download (13).txt and exp-079-winning-offline-inference.log without executing bundled code. All refer to run20261111-0056, SETUP_ONLY,hidden_rerunFalse. Root submission.csv has400rows and one unique SMILES list, exactly equals setup_placeholder_preview.csv. Four runtime records each cover2molecules/231candidate rows; identity repairs0. No baseline_current_hidden.csv or submission_manifest.json exists in archive. Logs reach setup/HTML-export completion around171s; not hours-long scoring logs.
