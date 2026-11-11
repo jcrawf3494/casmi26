@@ -80,6 +80,13 @@
 - This repair branch includes the earlier eager adduct-constant import fix as well; PR171 was not yet on origin/main when this follow-up started. One combined immediate cell is in docs/EXP_081_RECEIPT_FIX_2026-11-10.md, to run after Setup and before Workflow in a fresh session.
 - Regression now executes actual original cells 28→50→52, under an upstream-only casmi package, rather than using pass for the dependency chain. All 13 diagnostic tests pass locally. Real-asset GPU rerun remains pending. Ended runtimes cannot be restored from logs alone; retained failed-version Output files may contain recovery inputs, but availability has not been inspected.
 
+## exp_081 v1 failure diagnosed and import repaired — 2026-11-09
+
+- J supplied two exported logs after the Kaggle runtime ended. Code 8380b91, Best 128 molecules/1,177 spectra, runtime folder ckpts/exp_081/v1/20261110-0205. Engine 2 and PubChem completed 128 lists, library cache built and main models initialized. At ~3,144 seconds (~52.4min), observer source_windows failed on its first molecule: ModuleNotFoundError: No module named casmi.sprint_data.
+- Root cause is our lazy neutral_mass import after the upstream engine takes the name casmi. Adduct constants now bind at initial own-module import, before namespace release. No mass constants or model/ranking mathematics changed. The old CPU fixture released the package name without installing a conflicting upstream package; the strengthened regression does both. All 13 diagnostic tests pass.
+- Fresh-runtime drop-in cell is in docs/EXP_081_NAMESPACE_FIX_2026-11-09.md. It patches the extracted helper after Setup and before Workflow, so no code-publication wait is necessary for that workaround. Permanent repair is in src/casmi/baseline_diagnostics.py. No notebook source was edited; existing 081 uses the repaired code once published.
+- The ended runtime cannot be restored from text logs. Failed-version Output files, if retained by Kaggle, may contain reusable artifacts; availability was not inspected. No evidence ZIP, completed 081, MRR or score is claimed. The separate completed 074 Drive outputs remain the training inputs. See executed_experiments/exp_081/results.md.
+
 ## Six 0.481 baseline diagnostics BUILT — 2026-11-09
 
 - J requested the execution/decision audit, retrieval funnel, outer component removals, spectrum aggregation, mass/adduct robustness, and confidence/disagreement experiments. Built exp_081–086 with thin notebooks, individual configs, generated loaders, J bylines/credits and final archive cells. See docs/BASELINE_DIAGNOSTICS_RUNBOOK.md.
