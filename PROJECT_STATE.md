@@ -65,6 +65,21 @@
 - Preflight: 2,440,569 spectra,273,833 identities,704,174 candidates ; 1,000 calibration+1,000 report. Observed loops compact27:44/27:40, Qwen40:46/41:15, total 2:17:25; initial staging 25:05. Full session duration unavailable. Existing 074 inputs and eligibility records retained; no new external asset, model weights or executable notebook changes. Supplied files remain unchanged; working notebook verdict and existing ledgers updated.
 - Permanent run: /content/drive/MyDrive/casmi26/ckpts/exp_076/v2/20261110-0235. Next 075 on Colab CPU High-RAM with pair_run='ckpts/exp_076/v2/20261110-0235', optional legacy/forward inputs unset for four-model comparison; then 077 fixed calibration-only selection/report bootstrap. Do not rerun 074/076, change the grid based on report results, or production-refit before selection. 081 is independent; 0.481 remains the reproduced control. Details: executed_experiments/exp_076/results.md.
 
+<!-- Earlier repair entries below are historical; completed v2 above supersedes rerun-pending status. -->
+
+## Complete exp_081 v2 notebook replaces manual repair cells — 2026-11-10
+
+- J requests a full notebook after two failed audit attempts. Replaced exp_081_baseline-execution-audit.ipynb with exp_081_baseline-execution-audit_v2.ipynb; same experiment, author J, credits and original inference flow. Setup automatically applies/verifies both known adapter repairs before expensive work: eager adduct constants and original preflight28/receipt50 retention for overlay52. Only terminal inventory receipt54 is skipped.
+- The setup compatibility shim works with the existing attached casmi26-code as well as permanently fixed helpers. It edits only extracted diagnostic-helper source and records runtime_repairs.json; numerical baseline source/models remain unchanged. No separate user repair cells or code-publication wait are required to use this notebook. Generated loader, CONFIG v2, final archive and same offline Kaggle attachments are retained.
+- Fresh Kaggle T4 session, internet OFF, Run All. Earlier closed-runtime calculations cannot be restored from logs; retained Output files remain the only possible recovery source and were not inspected. Full real-asset rerun remains pending.
+
+## exp_081 second failure: required cell-50 receipt restored — 2026-11-10
+
+- J's closed-runtime excerpt reaches cell 52 after cells 48/49/51 completed, then fails on missing e004_verification.json. Cell 49 reported one changed molecule, zero changed leaders; no accuracy was measured. Runtime duration/code version/run folder for this second attempt were not supplied. No completed audit bundle or new score is claimed.
+- Cause: our adapter wrongly skipped cell 50, which supplies required same-run control evidence to cell 52. The fixed runner retains original cell 50, executes original cell 28 with only its input-path assertion adapted to the explicit diagnostic cohort, and skips only terminal inventory receipt 54. Numerical ranking code and cell 52's original control checks are retained. Receipts/factorial/rank-2 reports are copied into the final evidence.
+- This repair branch includes the earlier eager adduct-constant import fix as well; PR171 was not yet on origin/main when this follow-up started. One combined immediate cell is in docs/EXP_081_RECEIPT_FIX_2026-11-10.md, to run after Setup and before Workflow in a fresh session.
+- Regression now executes actual original cells 28→50→52, under an upstream-only casmi package, rather than using pass for the dependency chain. All 13 diagnostic tests pass locally. Real-asset GPU rerun remains pending. Ended runtimes cannot be restored from logs alone; retained failed-version Output files may contain recovery inputs, but availability has not been inspected.
+
 ## Six 0.481 baseline diagnostics BUILT — 2026-11-09
 
 - J requested the execution/decision audit, retrieval funnel, outer component removals, spectrum aggregation, mass/adduct robustness, and confidence/disagreement experiments. Built exp_081–086 with thin notebooks, individual configs, generated loaders, J bylines/credits and final archive cells. See docs/BASELINE_DIAGNOSTICS_RUNBOOK.md.

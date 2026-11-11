@@ -12,10 +12,12 @@ ATTACH=['casmi26-baseline-source','casmi26-wheels','casmi26-attributed-v4g-repro
 ADDUCTS=['[M+H]+','[M-H]-','[M+Na]+','[M+K]+','[M+NH4]+','[M+Cl]-','[M+2H]2+']
 COMMON=dict(external_data=True,external_assets=['public_baseline'],
  evidence='workflow/baseline_audit_evidence.zip',bootstrap_draws=2000)
+REPAIR = '# exp_081: repair namespace imports and the required cell-50 receipt.\nimport ast\nimport importlib\nfrom pathlib import Path\nfrom casmi import baseline_audit as audit, baseline_diagnostics as diagnostics\n\n# Bind our constants before the upstream pipeline loads its own casmi package.\np = Path(diagnostics.__file__)\ns = p.read_text(encoding="utf-8")\nlazy = "    from .sprint_data import ADDUCTS,SHIFTS\\n"\nif lazy in s:\n    assert "SCHEMA = 1" in s\n    s = s.replace(lazy, "", 1).replace(\n        "SCHEMA = 1", "from .sprint_data import ADDUCTS, SHIFTS\\n\\nSCHEMA = 1", 1\n    )\n    ast.parse(s)\n    p.write_text(s, encoding="utf-8")\n    importlib.invalidate_caches()\n    importlib.reload(diagnostics)\nassert "sprint_data" not in diagnostics.neutral_mass.__code__.co_names\n\n# Preserve cell 50: its original verification file is consumed by cell 52.\np = Path(audit.__file__).with_name("baseline_audit_runner.py")\ns = p.read_text(encoding="utf-8")\nif "if index in (28,50,54):" in s:\n    old = "            exec(compile(\'\'.join(cell[\'source\']),f\'original_engine_cell_{index}\',\'exec\'),scope)"\n    assert old in s, "Unexpected runner layout; stopping before editing."\n    new = \'\'\'            text = \'\'.join(cell[\'source\'])\n            if index == 28:\n                text = text.replace(\n                    "assert comp in {f\'/kaggle/input/{slug}\', f\'/kaggle/input/competitions/{slug}\'}",\n                    "assert comp == os.path.realpath(os.environ[\'CASMI_AUDIT_INPUT\'])",\n                    1,\n                )\n            exec(compile(text, f\'original_engine_cell_{index}\', \'exec\'), scope)\'\'\'\n    s = s.replace("if index in (28,50,54):", "if index==54:", 1).replace(old, new, 1)\n    ast.parse(s)\n    p.write_text(s, encoding="utf-8")\nassert "if index in (28,50,54):" not in s\nassert "if index==54:" in s\nassert "CASMI_AUDIT_INPUT" in s\nassert abs(diagnostics.neutral_mass(101.007276, "[M+H]+") - 100.0) < 1e-8\nassert "from .sprint_data import ADDUCTS, SHIFTS" in Path(diagnostics.__file__).read_text(encoding="utf-8")\nsio.write_json(OUT / "runtime_repairs.json", dict(\n    namespace_constants_bound=True, original_cell50_retained=True,\n    diagnostic_cell28_path=True, terminal_receipt54_replaced=True,\n))\nprint("[cell 02] Both audit repairs verified before starting the pipeline.")\n'
+
 JOBS=[
  (81,'baseline-execution-audit','An instrumented baseline identifies executed stages, fallbacks and ranking changes without using hidden test data.',
   ['from pathlib import Path\nfrom casmi import baseline_audit as audit\nassert audit.REVISION >= 1\nINPUT=Path(paths.WORK).parent/"input"\nMETRICS=audit.run(CONFIG,OUT,INPUT,paths.WORK)'],
-  dict(external_data=True,external_assets=['public_baseline'],molecules=128,batch_rows=32768,
+  dict(revision='v2',external_data=True,external_assets=['public_baseline'],molecules=128,batch_rows=32768,
        capture_ppm=40.,identity_budget_per_source_query=64,alternative_adducts=ADDUCTS),True,
   'Kaggle T4 ~2-8h; L4 ~1.5-6h; A100 ~1-4h, unmeasured; CPU infeasible for baseline neural/forward stages. Good: 8 molecules; Better: 64; Best: 128 (default), all spectra retained. Recommend Kaggle T4. Stage timers are measured in-run; original stage budget guards remain visible.'),
  (82,'candidate-retrieval-funnel','A source-to-final-list trace identifies the first observed loss of labeled answers while retaining unknown coverage.',
@@ -38,13 +40,33 @@ JOBS=[
   'CPU ~5-30 min; T4/L4/A100 same CPU workload. Good/Better/Best use all captured rows with the same fixed six-rule grid; recommend CPU. Select on calibration only; report paired effects once. Unknown upstream exposure prevents a clean deployment claim.'),
 ]
 
+if __name__=='__main__':
+ import argparse
+ parser=argparse.ArgumentParser(description=__doc__)
+ parser.add_argument('--only',type=int,nargs='+')
+ args=parser.parse_args()
+else:
+ args=type('Args',(),{'only':[]})()
+
 for number,slug,hypothesis,body,cfg,kaggle,runtime in JOBS:
+ if args.only and number not in args.only:continue
  notebook(number,slug,hypothesis,body,cfg,kaggle,ATTACH if kaggle else (),runtime)
- path=ROOT/'notebooks'/f'exp_{number:03d}_{slug}.ipynb'
+ suffix='_'+cfg['revision'] if cfg.get('revision','v1')!='v1' else ''
+ path=ROOT/'notebooks'/f'exp_{number:03d}_{slug}{suffix}.ipynb'
  nb=json.loads(path.read_text(encoding='utf-8'))
  header=''.join(nb['cells'][0]['source']).replace('**Date:** 2026-11-08','**Date:** 2026-11-09').replace('v1 (2026-11-08)','v1 (2026-11-09)')
  header=header.replace('idea_140–145; docs/REPRODUCTION_TRANSFORMER_RUNBOOK.md',f'idea_{number+65}; docs/BASELINE_DIAGNOSTICS_RUNBOOK.md')
  header=header.replace('Upstream score 0.481 is author-reported, not a score of this workflow.','J reports 0.481 for exp_073; these diagnostic notebooks have no leaderboard score.').replace('New training implementation is ours; no claim of originating the credited methods.','Diagnostic adapters and analyses by J; upstream inference/model authors retain credit.')
+ if number==81:
+  header=header.replace('**Date:** 2026-11-09','**Date:** 2026-11-10')
+  header=header.replace('## Changelog\n','## Changelog\n- v2 (2026-11-10): automatically applies and verifies both audit adapter fixes before expensive work; preserves original cell 50 required by cell 52; works with the existing attached code dataset.\n',1)
+  header+='\n## Fresh-session run\nUse Kaggle T4, internet OFF, with the same attachments as 073/081 v1. Run All. Both adapter repairs are built into Setup and verified before execution. No additional repair cell or code-publication wait is required. Use a fresh session; completed 074 Drive preparation is unrelated.\n'
+  for cell in nb['cells']:
+   if cell['cell_type']=='code' and '[cell 02]' in ''.join(cell['source']):
+    lines=''.join(cell['source']).splitlines()
+    position=next(i for i,l in enumerate(lines) if l.startswith('print("[cell 02 done]'))
+    lines.insert(position,REPAIR)
+    cell['source']='\n'.join(lines).splitlines(True)
  header+='\n## Diagnostic contract\nNo competition submission. Uses a labeled competition-training cohort with possible public-model exposure. MRR is descriptive; unknown C1/C2/C3 proxy classes remain null. 081 exports one evidence ZIP; 082-086 reuse it without 074/076. Read docs/BASELINE_DIAGNOSTICS_RUNBOOK.md. Credits from the 0.481 baseline remain in the notebook and exported evidence.\n'
  nb['cells'][0]['source']=header.splitlines(True)
  if not kaggle:

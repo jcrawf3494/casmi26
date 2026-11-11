@@ -1,3 +1,5 @@
+> Use **exp_081_baseline-execution-audit_v2.ipynb** (2026-11-10). Both known adapter repairs are applied and verified automatically in Setup before expensive work, including with the existing attached code dataset. Open the complete v2 notebook in a fresh Kaggle T4 session, keep the same attachments and internet OFF, then Run All. No separate repair cell or publication wait is needed for this compatibility version.
+
 # Baseline diagnostics: exp_081–086
 
 Author: J · 2026-11-09
@@ -35,7 +37,7 @@ Merge this PR and wait for casmi26-code publication before opening the new noteb
 
 081 validates the retained asset assumption from 072. It selects 128 training identities by default, prioritizing up to half from Enveda-labeled rows, then streams all spectra of selected raw identities. Good=8, Better=64 and Best=128 are cohort-size choices; no per-molecule spectrum cap is used. The canonical molecule identities are unique. Labels and roles are written separately from the test-format query file; training labels never become spectrum features or inserted candidates.
 
-The source reference is preserved. The diagnostic adapter directs the frozen subprocess at the selected visible cohort, forces full cohort processing, replaces path-specific observer/receipt cells 28/50/54, and observes main retrieval plus engine shortlists and stage outputs. It does not edit ranking/model code. Namespace separation accommodates the upstream engine's distinct package also named casmi. Observer time is recorded separately; diagnostic wall time includes instrumentation and is not the scored hidden runtime.
+The source reference is preserved. The diagnostic adapter directs the frozen subprocess at the selected visible cohort, forces full cohort processing, adapts only the path assertion in preflight 28, retains original receipt 50 (required by overlay 52), and replaces terminal inventory receipt 54, and observes main retrieval plus engine shortlists and stage outputs. It does not edit ranking/model code. Namespace separation accommodates the upstream engine's distinct package also named casmi. Observer time is recorded separately; diagnostic wall time includes instrumentation and is not the scored hidden runtime.
 
 Do not submit 081. It reads a labeled training cohort and explicitly refuses a declared competition rerun. Its final root prediction file is renamed audit_predictions.csv. For an interrupted post-baseline per-spectrum pass in the same runtime, set resume_run to the printed 081 output path; completed model/molecule parts are reused. The original baseline process itself needs a fresh runtime if it failed before capture. Files and journals are preserved on failure; Kaggle commit output persistence follows Kaggle's normal session behavior.
 
@@ -67,3 +69,6 @@ The six headers repeat the original Gold Apex/community credits and link the rep
 ## Build validation
 
 Linked workflow regression suite: 127 passed, 2 skipped. Final dedicated diagnostic suite: 13 passed. All six notebook prechecks: zero errors/warnings. CPU fixtures exercise actual original outer-layer code, exact control replay and mismatch rejection, the actual observer subprocess with upstream/our casmi namespace separation, all analyses, feature-label separation, source uncertainty, archive reuse, packed PubChem storage decoding, and per-spectrum score/rejection/resume behavior. No full real-asset Kaggle GPU audit has been executed locally; runtime estimates remain provisional. No experiment or leaderboard score is fabricated by these build checks.
+
+
+November 10 repair: the combined immediate cell in EXP_081_RECEIPT_FIX_2026-11-10.md includes both the namespace and required-receipt fixes. It runs after Setup and before Workflow. Original cell 50 is required and must not be skipped.
