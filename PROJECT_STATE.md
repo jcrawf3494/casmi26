@@ -1,5 +1,11 @@
 # CASMI 2026 — PROJECT STATE
 
+## exp_082 retrieval funnel complete — 2026-11-10
+
+- Supplied exp_082_candidate_retrieval_funnel.ipynb executes five code cells in order, no errors, final FUNNEL_COMPLETE. Colab CPU, RDKit2026.03.3, codev17/7575d1bb93a1; run ckpts/exp_082/v1/20261111-0320. Uses completed081 evidence ZIP; no new models/assets or score.
+- All128 answers present at retrieved, shortlist, core_final and final stages. Final descriptive MRR.99609375,top1.9921875 (127/128),recall25=1; hence the remaining answer is rank2. C1/C2/C3 n0/null. Prior081 evidence identifies an all-library-hit training cohort with possible public-model exposure; this is not hidden-test retrieval validation or evidence of near-perfect generalization.
+- source_mass_index observed=3 means all listed source coverage available for only3 molecules; answer_present=128 means at least one inspected source contains each answer. unknown=0 refers to union answer presence, not complete coverage of every source. No contradiction, but labels need this distinction. No first-stage retrieval loss is demonstrated here; per-source counts require saved branch artifacts. Continue083–086; harder held-out/non-library cohorts are needed to prioritize hidden-test retrieval improvements. No082 rerun needed.
+
 ## exp_080 publication reviewed — 2026-11-10
 
 - Supplied exp_080_publish_and_score.ipynb executes six cells in order without errors; final PUBLICATION_REQUESTED. All four model ZIPs, pool.zip, selection/config/package metadata and attribution upload successfully to jcrawf1077/casmi26-transformer-winner from ckpts/exp_078/v1/20261110-1934/package. Run ckpts/exp_080/v1/20261110-2335, Colab CPU, RDKit2026.03.3, codev16/8380b91043ee. submit_baseline=False; no inference, score or competition submission occurred.

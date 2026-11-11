@@ -90,3 +90,5 @@ These local experiment numbers are separate from GitHub's existing 046–048. Se
 | exp_077 | exp_077_evidence_selection.ipynb | Report all=C2 proxy .811771(n1000);C1/C3 null | none | Equal four-model rank fusion; delta+.018463 CI95[+.005836,+.031047] vs calibration-selected qwen1337 |
 
 | exp_078 | exp_078_production_refit_package.ipynb | n/a: full-data refit; former holdout included | none | REFIT_PACKAGED; all four selected budgets complete; 080 publication next |
+
+| exp_082 | exp_082_candidate_retrieval_funnel.ipynb | Diagnostic MRR.996094;127/128 top1;128/128 final25; no clean CV | none | FUNNEL_COMPLETE; no retrieval loss in exposed library-hit cohort. [Results](executed_experiments/exp_082/results.md) |
