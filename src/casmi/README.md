@@ -9,16 +9,16 @@ To use another module, add the import and re-run that command. Notebooks written
 then carry an embedded copy (whole-package, or only their imports from 2026-10-25), are
 never re-stamped, and are listed below.
 
-70 modules, 16,350 lines.
+71 modules, 16,606 lines.
 
 | module | lines | what it is for |
 |---|---:|---|
 | `analog.py` | 240 | Experiment 014: train-only modified-cosine analog propagation (ideas 041, 043, 044) |
 | `analog_pool.py` | 172 | exp_032: analog propagation against the external union pool, on the honest CV (2026-10-20) |
 | `audited_experiments.py` | 344 | Thin notebook stages for exp_017 v3, exp_020 v2 and exp_021 v3 |
-| `baseline_audit.py` | 423 | Instrumented visible-data baseline execution; original source remains unchanged |
-| `baseline_audit_runner.py` | 48 | Diagnostic subprocess adapter for the unmodified frozen engine cells (Author: J) |
-| `baseline_diagnostics.py` | 308 | Molecule-level diagnostics for the attributed 0.481 baseline (Author: J) |
+| `baseline_audit.py` | 424 | Instrumented visible-data baseline execution; original source remains unchanged |
+| `baseline_audit_runner.py` | 57 | Diagnostic subprocess adapter for the unmodified frozen engine cells (Author: J) |
+| `baseline_diagnostics.py` | 309 | Molecule-level diagnostics for the attributed 0.481 baseline (Author: J) |
 | `baseline_replay.py` | 121 | Replay original outer layers from cached evidence, with control fidelity checks |
 | `c3_novelty.py` | 169 | CASMI26 pseudo-C3 novel-structure proposal diagnostics (idea_069/070/097) |
 | `census.py` | 104 | Positive-pair census for the contrastive encoder (idea_037, exp_008; recount in idea_039/exp_012) |
@@ -70,12 +70,13 @@ never re-stamped, and are listed below.
 | `sprint_data.py` | 232 | Float32 spectral cache, disjoint identities and truth-free mass retrieval |
 | `sprint_existing.py` | 82 | Score our archived exp_046 finals and exp_050 forward model on the common windows |
 | `sprint_fusion.py` | 132 | Candidate comparison, provenance-aware calibration, selection and packaging |
+| `sprint_inference.py` | 218 | Offline production loading, independent GPU workers and metric-key reconciliation |
 | `sprint_io.py` | 109 | Shared records for the November reproduction/transformer workflow (Author: J) |
 | `sprint_legacy_forward.py` | 148 | Exact trained 050 network/likelihood with a read-only saved fragment vocabulary |
 | `sprint_legacy_fragments.py` | 107 | Saved 050 fragments plus explicit, hash-free enumeration for unseen structures |
 | `sprint_legacy_inverse.py` | 209 | Frozen 046 architecture; original parameter names and graph/peak features |
 | `sprint_models.py` | 54 | Matched random-init Qwen3 and compact bidirectional peak transformers |
-| `sprint_pipeline.py` | 235 | Notebook orchestration for exp_072–079; no hidden labels or network in inference |
+| `sprint_pipeline.py` | 262 | Notebook orchestration for exp_072–079; no hidden labels or network in inference |
 | `sprint_runtime.py` | 84 | Input preflight and resumable local staging for the paired transformer run |
 | `sprint_train.py` | 258 | Resumable paired training, full mass-window evaluation and production refit |
 | `structure_decoder.py` | 318 | Random-init formula/fingerprint-conditioned autoregressive character-level SMILES decoder |
@@ -94,5 +95,3 @@ Every other notebook in `notebooks/` predates the change and carries the whole p
 | `exp_055_massspecgym-ingest.ipynb` | 13 | `analog`, `coverage_census`, `experiment_validation`, `external_pool`, `external_spectra`, `fp_ranker`, `metric`, `next72`, `ownweights`, `paths`, `ranker_prod`, `source_prior`, `submission` |
 | `exp_057_rrf-isomer-replay.ipynb` | 16 | `analog`, `experiment_validation`, `external_pool`, `fp_ranker`, `fusion_gate`, `layer_a`, `metric`, `next72`, `ownweights`, `parallel_avenues`, `paths`, `pool_cv`, `rank_fusion`, `ranker_prod`, `source_prior`, `submission` |
 | `exp_058_rrf-champion-submission.ipynb` | 15 | `analog`, `experiment_validation`, `external_pool`, `fp_ranker`, `fusion_gate`, `layer_a`, `metric`, `next72`, `ownweights`, `parallel_avenues`, `paths`, `rank_fusion`, `ranker_prod`, `source_prior`, `submission` |
-
-- `sprint_inference.py`: offline production-package/ZIP validation, per-device scoring queues and emitted-SMILES metric reconciliation for exp_079 v2.

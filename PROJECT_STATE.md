@@ -1,5 +1,11 @@
 # CASMI 2026 — PROJECT STATE
 
+## Combined review PR — 2026-11-10
+
+- At J's request, PR #175 is the single review branch for #171 (081 namespace repair), #172 (081 receipt dependency and complete v2 notebook), #174 (076 results) and #175 (079 offline dual-T4 inference). All three source branch tips are retained in its ancestry; no source branch is deleted. Conflicts preserve the completed 075–078/081 records and retain earlier failed-run reports as history rather than reverting status.
+- Regenerated `src/casmi/README.md` with the supported stamp command to fix the existing notebook-static CI failure. The audit namespace fix, original receipt dependency regression and dual-T4 inference remain active. Superseded PRs will be closed after the combined branch is pushed; J still reviews and merges #175. Main and Kaggle submission state are unchanged.
+- Combined validation: 129 tests passed, 2 skipped across audit diagnostics, production inference, reproduction workflow, no-hashing policy and code packaging/loader tests. 081 v2 static precheck reports zero errors/warnings; loader check, metric self-test and diff whitespace checks pass. Actual dual-T4 runtime and hidden score remain unmeasured.
+
 ## exp_079 v2 offline two-T4 inference — 2026-11-10
 
 - Publication: J authorized pushing the complete update as one PR. [PR #175](https://github.com/jcrawf3494/casmi26/pull/175), branch `codex/exp079-dual-t4`, contains the notebook, helper code, validation and project records. Awaiting J's review/merge; no automatic merge. After merge, update the attached code dataset before running079.
