@@ -57,6 +57,9 @@ def execute(index,namespace):
 
 def cohort(train,out,cfg):
     """Select identities before loading their spectra; labels never enter query features."""
+    if cfg.get('prebuilt_input'):
+        from .post079_data import prebuilt_cohort
+        return prebuilt_cohort(train,out,cfg)
     import pyarrow.parquet as pq
     from tqdm.auto import tqdm
     out=Path(out);out.mkdir(parents=True,exist_ok=True)

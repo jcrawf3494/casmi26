@@ -23,7 +23,7 @@ def raw_spectra(cache,key):
     return rows
 
 
-def forward_inverse(cache,pool,queries,package,out,seed=42):
+def forward_inverse(cache,pool,queries,package,out,seed=42,candidate_ids=None):
     import torch
     from tqdm.auto import tqdm
     from . import sprint_legacy_inverse as im, sprint_legacy_forward as fm
@@ -41,7 +41,8 @@ def forward_inverse(cache,pool,queries,package,out,seed=42):
     bank=DeploymentBank(fragment_path,out/'new_fragments',fc,seed);result=[];unsupported=0
     try:
         for q in tqdm(queries.itertuples(index=False),total=len(queries),desc='046/050 common-window evidence',miniters=5,maxinterval=20):
-            spectra=raw_spectra(cache,q.molecule_id);ids=pool.window(q.neutral_mass,fc['candidate_ppm'])
+            spectra=raw_spectra(cache,q.molecule_id)
+            ids=candidate_ids[q.molecule_id] if candidate_ids is not None else pool.window(q.neutral_mass,fc['candidate_ppm'])
             tokens=im.spectrum(spectra,mc)
             with torch.inference_mode():
                 peaks,mask=im.collate_spectra([tokens],device)

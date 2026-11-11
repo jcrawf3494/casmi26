@@ -40,3 +40,6 @@ configs/          one yaml per experiment
 [Runbook](docs/REPRODUCTION_TRANSFORMER_RUNBOOK.md) · [Attribution](docs/ATTRIBUTION_REPRODUCTION_2026-11-08.md) · [Conversation decisions](docs/CONVERSATION_DECISIONS_2026-11-08.md).
 
 Notebooks exp_072–080 cover baseline reproduction, shared cache, common-candidate diagnostics, paired Qwen3/compact training, clean evidence selection, production refit, publication and offline inference. Built status is separate from executed/scored status.
+
+
+[Post079 experiments087–098: notebooks, prerequisites and run order](docs/POST079_EXPERIMENT_RUNBOOK.md). Built, unexecuted; official pretrained-Qwen provenance gate is explicit.

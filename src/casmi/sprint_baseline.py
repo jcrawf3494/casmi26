@@ -104,11 +104,14 @@ def run(cfg,out,input_root,work):
             if cfg['baseline_mode']=='smoke' and "COMMIT_MODE = 'fast'" in source:
                 source=source.replace("COMMIT_MODE = 'fast'","COMMIT_MODE = 'smoke'",1)
             ast.parse(source);before=time.monotonic();exec(compile(source,f'upstream_cell_{index}','exec'),ns)
+            if index==5 and cfg.get('force_full_visible'):
+                ns['_CASMI_ACTUAL_RERUN']=bool(ns.get('IS_RERUN'))
+                ns.update(IS_RERUN=True,RUN_PIPELINE=True,SHOW=False)
             stage.append(dict(cell=index,seconds=time.monotonic()-before))
             sio.write_json(out/'stages.json',stage)
     finally:
         sio.write_json(out/'elapsed.json',dict(seconds=time.monotonic()-t0))
-    real=bool(ns.get('PIPELINE_DONE'));hidden=bool(ns.get('IS_RERUN'))
+    real=bool(ns.get('PIPELINE_DONE'));hidden=bool(ns.get('_CASMI_ACTUAL_RERUN',ns.get('IS_RERUN')))
     for name in ['merge_report.json','spectral_parallax_report.json','provenance_tournament_report.json',
                  'neural_candidate_features.parquet','effective_query_spectra.parquet']:
         if (work/name).exists():shutil.copy2(work/name,out/name)

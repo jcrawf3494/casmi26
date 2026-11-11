@@ -31,3 +31,8 @@ Author: J
   untested proposal requiring its own eligibility and value assessment.
 - All large runs happen in notebooks; Colab outputs persist to Drive; Kaggle inference stays offline.
 - Expected baseline score is an author-reported reference, never a guaranteed reproduction or our score.
+
+
+## November11 continuation
+
+J requested all notebooks for the post079 strategic pivot, under repo rules: maintain0.481 baseline, establish harder validation, rescore candidate unions, test earlier evidence and controlled training, compare candidate-aware compact with actual pretrained Qwen, then select/refit/package. The prior explicitly retained public baseline/v9 assumption continues; official pretrained Qwen is a separate provenance review and is not automatically cleared by that exception. See POST079_EXPERIMENT_RUNBOOK.md.

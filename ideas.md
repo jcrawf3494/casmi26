@@ -395,3 +395,21 @@ deployed. Each step goes to the board in days, not after another measurement not
 ## Post079 strategy review — 2026-11-11
 
 Prioritize verified integration and hard validation before model scaling. Proposed follow-ups: score baseline/own-pool candidate union with existing models; baseline-mined hard negatives; multispectrum molecule-level training; causal-vs-bidirectional matched encoder ablation; compact candidate-conditioned reranker versus bounded pretrainedQwen3-0.6B LoRA arm. Pretrained asset not yet adopted or cleared for training; no implementation begun. See PROJECT_STATE current strategy review.
+
+
+## Post079 implemented experiments — 2026-11-11
+
+| ID | Experiment | Status | Decision |
+|---|---|---|---|
+| idea_152 | exp_087_hard-benchmark | BUILT, unexecuted; see runbook | Matched coverage/ranking/runtime evidence; no leaderboard gain claimed |
+| idea_153 | exp_088_hard-baseline-replay | BUILT, unexecuted; see runbook | Matched coverage/ranking/runtime evidence; no leaderboard gain claimed |
+| idea_154 | exp_089_candidate-union-rescoring | BUILT, unexecuted; see runbook | Matched coverage/ranking/runtime evidence; no leaderboard gain claimed |
+| idea_155 | exp_090_learned-evidence-control | BUILT, unexecuted; see runbook | Matched coverage/ranking/runtime evidence; no leaderboard gain claimed |
+| idea_156 | exp_091_attention-multispectrum-controls | BUILT, unexecuted; see runbook | Matched coverage/ranking/runtime evidence; no leaderboard gain claimed |
+| idea_157 | exp_092_candidate-aware-compact | BUILT, unexecuted; see runbook | Matched coverage/ranking/runtime evidence; no leaderboard gain claimed |
+| idea_158 | exp_093_pretrained-qwen-assets | BUILT, unexecuted; see runbook | Matched coverage/ranking/runtime evidence; no leaderboard gain claimed |
+| idea_159 | exp_094_pretrained-qwen-ranking | BUILT, unexecuted; see runbook | Matched coverage/ranking/runtime evidence; no leaderboard gain claimed |
+| idea_160 | exp_095_frozen-selection | BUILT, unexecuted; see runbook | Matched coverage/ranking/runtime evidence; no leaderboard gain claimed |
+| idea_161 | exp_096_production-refit-package | BUILT, unexecuted; see runbook | Matched coverage/ranking/runtime evidence; no leaderboard gain claimed |
+| idea_162 | exp_097_verified-offline-inference | BUILT, unexecuted; see runbook | Matched coverage/ranking/runtime evidence; no leaderboard gain claimed |
+| idea_163 | exp_098_legacy-forward-inverse-evidence | BUILT, unexecuted; see runbook | Matched coverage/ranking/runtime evidence; no leaderboard gain claimed |
