@@ -9,7 +9,7 @@ To use another module, add the import and re-run that command. Notebooks written
 then carry an embedded copy (whole-package, or only their imports from 2026-10-25), are
 never re-stamped, and are listed below.
 
-71 modules, 16,606 lines.
+71 modules, 16,655 lines.
 
 | module | lines | what it is for |
 |---|---:|---|
@@ -19,7 +19,7 @@ never re-stamped, and are listed below.
 | `baseline_audit.py` | 424 | Instrumented visible-data baseline execution; original source remains unchanged |
 | `baseline_audit_runner.py` | 57 | Diagnostic subprocess adapter for the unmodified frozen engine cells (Author: J) |
 | `baseline_diagnostics.py` | 309 | Molecule-level diagnostics for the attributed 0.481 baseline (Author: J) |
-| `baseline_replay.py` | 121 | Replay original outer layers from cached evidence, with control fidelity checks |
+| `baseline_replay.py` | 170 | Replay original outer layers from cached evidence, with control fidelity checks |
 | `c3_novelty.py` | 169 | CASMI26 pseudo-C3 novel-structure proposal diagnostics (idea_069/070/097) |
 | `census.py` | 104 | Positive-pair census for the contrastive encoder (idea_037, exp_008; recount in idea_039/exp_012) |
 | `channel_mix.py` | 115 | exp_034: do the two Layer B channels fail on the same molecules? (idea_083, 2026-10-21) |

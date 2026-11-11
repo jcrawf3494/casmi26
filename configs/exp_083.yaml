@@ -1,6 +1,6 @@
 {
   "exp_id": "exp_083",
-  "revision": "v1",
+  "revision": "v2",
   "runs_on": "colab",
   "seed": 42,
   "tier": "Best",
@@ -11,6 +11,7 @@
   ],
   "evidence": "workflow/baseline_audit_evidence.zip",
   "bootstrap_draws": 2000,
+  "physical_input": "workflow/e004_candidate_inputs.json",
   "ablations": [
     "remove_mass",
     "remove_documentation",

@@ -1,3 +1,5 @@
+> November10: use exp_083_baseline-component-ablations_v2.ipynb with updated code (baseline_replay.REVISION2). The old081 ZIP omitted e004_candidate_inputs.json. The original file was recovered from Kaggle version368076878; put it at MyDrive/casmi26/workflow/e004_candidate_inputs.json. V2 stages it into every arm and refuses stage failures and stalev1 caches. Preserve081 ZIP and old083 outputs; no081 rerun needed. Full real replay remains pending.
+
 > Use **exp_081_baseline-execution-audit_v2.ipynb** (2026-11-10). Both known adapter repairs are applied and verified automatically in Setup before expensive work, including with the existing attached code dataset. Open the complete v2 notebook in a fresh Kaggle T4 session, keep the same attachments and internet OFF, then Run All. No separate repair cell or publication wait is needed for this compatibility version.
 
 # Baseline diagnostics: exp_081–086

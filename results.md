@@ -94,3 +94,5 @@ These local experiment numbers are separate from GitHub's existing 046–048. Se
 | exp_082 | exp_082_candidate_retrieval_funnel.ipynb | Diagnostic MRR.996094;127/128 top1;128/128 final25; no clean CV | none | FUNNEL_COMPLETE; no retrieval loss in exposed library-hit cohort. [Results](executed_experiments/exp_082/results.md) |
 
 | exp_083 | exp_083_baseline_component_ablations.ipynb | Invalid component comparison; physical stage failed in control | none | INVALID-SETUP despite final completion; repair replay dependencies and fallback checks. [Results](executed_experiments/exp_083/results.md) |
+
+| exp_084 | exp_084_spectrum_aggregation.ipynb | Diagnostic MRR.996094; all aggregation arms equal; leader protected | none | No gain demonstrated; no rerun required. [Results](executed_experiments/exp_084/results.md) |

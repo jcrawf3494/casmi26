@@ -1,5 +1,16 @@
 # CASMI 2026 — PROJECT STATE
 
+## exp_083 v2 repair and original input recovery — 2026-11-10
+
+- Downloaded original e004_candidate_inputs.json from user-supplied Kaggle version368076878 Output link; signed URL is not retained in repo. Saved locally in ignored .smoke_cache/exp083_recovery/. Validated128 molecule IDs against supplied081 ZIP and all4613 engine2/3175 PubChem captured candidate ranks. The original ZIP itself lacks this file; no081 rerun needed now it is recovered.
+- Built083 v2: stage original input into every arm, validate cohort, reject physical error/budget/coverage fallbacks including per-molecule failures, and refuse old cached success. Newv2 output folder preserves failedv1. Original ranking/physical code unchanged. ColabCPUHighRAM; updated casmi26-code with baseline_replay.REVISION2 required. Upload recoveredJSON to MyDrive/casmi26/workflow/e004_candidate_inputs.json; keep existing081 ZIP. Then Run All.
+- Validation:18 diagnostic tests passed including real upstream replay, missing-input early failure, caught-error rejection and stale-cache rejection;73 policy tests passed,2 skipped. Notebook precheck zero errors/warnings; generated module index refreshed. Full real-data083 replay not run locally. No079 changes or submission needed.
+
+## exp_084 complete — 2026-11-10
+
+- Five ordered cells, no errors; DIAGNOSTIC_COMPARISON. Codev17/RDKit2026.03.3,ColabCPU; run20261111-0351. All_equal,quality_weighted,adduct_balanced,single_best_quality and full-baseline context yield MRR.99609375,top1 127/128,recall25 1; paired calibration/report deltas0,CI[0,0]. C1/C2/C3 n0/null.
+- Valid diagnostic with no demonstrated gain in this fixed-candidate, leader-protected tail experiment; it cannot measure aggregation gains at rank1. The exposed all-library-hit cohort further limits conclusions. No need to rerun084; no production aggregation change justified. Uses separate analysis code, unaffected by083 staging bug.
+
 ## exp_083 component replay review: INVALID-SETUP — 2026-11-10
 
 - Supplied exp_083_baseline_component_ablations.ipynb runs five ordered code cells and ends DIAGNOSTIC_COMPARISON, but workflow logs contain seven caught FileNotFoundError tracebacks. Control and six nonphysical-removal arms cannot read e004_candidate_inputs.json from their replay folders; physical_overlay_failed/control_restored fallback continues. remove_physical intentionally disables that stage. Zero notebook error outputs does not mean successful stage execution.
