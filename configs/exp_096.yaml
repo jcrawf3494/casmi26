@@ -1,0 +1,34 @@
+{
+  "revision": "v1",
+  "runs_on": "colab",
+  "seed": 42,
+  "tier": "Best",
+  "resume_run": null,
+  "external_data": true,
+  "external_assets": [
+    "public_baseline",
+    "coconut"
+  ],
+  "cpu_threads": 2,
+  "preload_cache_gib": 8,
+  "exp_id": "exp_096",
+  "selection_run": null,
+  "transformer_package": null,
+  "publish": true,
+  "dataset_slug": "casmi26-post079-selected-v1",
+  "wheel_requirements": [
+    "rdkit==2026.03.3",
+    "transformers==4.57.3",
+    "peft==0.17.1",
+    "lightgbm==4.6.0",
+    "nbformat==5.10.4",
+    "tqdm==4.67.1"
+  ],
+  "target_python": "3.13",
+  "platforms": [
+    "manylinux_2_28_x86_64",
+    "manylinux_2_27_x86_64",
+    "manylinux_2_17_x86_64",
+    "manylinux2014_x86_64"
+  ]
+}

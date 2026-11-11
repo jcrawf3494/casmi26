@@ -1,0 +1,18 @@
+{
+  "revision": "v1",
+  "runs_on": "colab",
+  "seed": 42,
+  "tier": "Best",
+  "resume_run": null,
+  "external_data": true,
+  "external_assets": [
+    "public_baseline",
+    "coconut"
+  ],
+  "cpu_threads": 2,
+  "preload_cache_gib": 8,
+  "exp_id": "exp_098",
+  "union_run": null,
+  "forward_package": null,
+  "rerank_candidates": 64
+}

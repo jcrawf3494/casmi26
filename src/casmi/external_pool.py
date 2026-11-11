@@ -34,6 +34,9 @@ from .fp_ranker import mass_window_sorted
 
 # Mirrors PROJECT_STATE §7. Adding a name here without the register row breaks rules §5.7.
 REGISTERED_ASSETS = {
+    'qwen3_06b': 'Official Qwen/Qwen3-0.6B, Apache-2.0 model card and LICENSE verified 2026-11-11. '
+                 'Full pretraining corpus undisclosed; NIST gradient provenance unresolved. '
+                 'Metadata review only until exp093 records explicit provenance evidence; not cleared by registry membership.',
     'public_baseline': 'Scoped reuse authorized by J 2026-11-08 and extended to diagnostics 081–086 on 2026-11-09; public Gold Apex lineage. '
                        'Exact asset versions, licences and no-NIST gradient evidence must pass '
                        'sprint_io.require_assets before loading (PROJECT_STATE 2026-11-08).',

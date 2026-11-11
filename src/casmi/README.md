@@ -95,3 +95,13 @@ Every other notebook in `notebooks/` predates the change and carries the whole p
 | `exp_055_massspecgym-ingest.ipynb` | 13 | `analog`, `coverage_census`, `experiment_validation`, `external_pool`, `external_spectra`, `fp_ranker`, `metric`, `next72`, `ownweights`, `paths`, `ranker_prod`, `source_prior`, `submission` |
 | `exp_057_rrf-isomer-replay.ipynb` | 16 | `analog`, `experiment_validation`, `external_pool`, `fp_ranker`, `fusion_gate`, `layer_a`, `metric`, `next72`, `ownweights`, `parallel_avenues`, `paths`, `pool_cv`, `rank_fusion`, `ranker_prod`, `source_prior`, `submission` |
 | `exp_058_rrf-champion-submission.ipynb` | 15 | `analog`, `experiment_validation`, `external_pool`, `fp_ranker`, `fusion_gate`, `layer_a`, `metric`, `next72`, `ownweights`, `parallel_avenues`, `paths`, `rank_fusion`, `ranker_prod`, `source_prior`, `submission` |
+
+
+## Post079 modules
+
+- `post079_data.py` — Hard benchmark and truth-free candidate union for exp_087–097 (Author: J).
+- `post079_inference.py` — Full-cohort offline inference and enforced model/fusion participation records.
+- `post079_models.py` — Matched numeric encoders and candidate-aware compact/pretrained Qwen scorers.
+- `post079_selection.py` — Frozen calibration selection, paired report evidence and production refit.
+- `post079_train.py` — Resumable molecule-level ranking; calibration selects checkpoints, report never does.
+- `post079_workflow.py` — Notebook stages for candidate union, evidence ranking and controlled training.

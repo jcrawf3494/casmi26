@@ -1,0 +1,22 @@
+{
+  "revision": "v1",
+  "runs_on": "colab",
+  "seed": 42,
+  "tier": "Best",
+  "resume_run": null,
+  "external_data": true,
+  "external_assets": [
+    "public_baseline",
+    "coconut"
+  ],
+  "cpu_threads": 2,
+  "preload_cache_gib": 8,
+  "exp_id": "exp_090",
+  "union_run": null,
+  "legacy_run": null,
+  "include_legacy": true,
+  "use_public_features": true,
+  "rounds": 200,
+  "num_leaves": 15,
+  "learning_rate": 0.03
+}

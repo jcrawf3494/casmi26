@@ -1,0 +1,64 @@
+{
+  "revision": "v1",
+  "runs_on": "colab",
+  "seed": 42,
+  "tier": "Best",
+  "resume_run": null,
+  "external_data": true,
+  "external_assets": [
+    "public_baseline",
+    "coconut",
+    "qwen3_06b"
+  ],
+  "cpu_threads": 2,
+  "preload_cache_gib": 8,
+  "exp_id": "exp_094",
+  "stage": "pretrained",
+  "union_run": null,
+  "assets_run": null,
+  "seeds": [
+    42,
+    1337
+  ],
+  "model": {
+    "width": 192,
+    "layers": 4,
+    "heads": 6,
+    "frequencies": 16,
+    "dropout": 0.1,
+    "max_peaks": 96,
+    "max_spectra": 3,
+    "temperature": 0.1,
+    "steps": 2000,
+    "validate_every": 100,
+    "benchmark_steps": 10,
+    "accumulate_molecules": 4,
+    "negatives": 8,
+    "negative_policy": "hard",
+    "single_spectrum": false,
+    "lr": 0.0001,
+    "weight_decay": 0.01,
+    "grad_clip": 1.0,
+    "require_gpu": true,
+    "inference_batch": 4,
+    "rerank_candidates": 64,
+    "prefix_tokens_per_spectrum": 8,
+    "training_universe": "all_cache",
+    "candidate_ppm": 10.0,
+    "baseline_batch_fraction": 0.5,
+    "smiles_tokens": 128,
+    "lora_rank": 8,
+    "lora_alpha": 16,
+    "gradient_checkpointing": true
+  },
+  "arms": [
+    {
+      "name": "qwen_frozen",
+      "kind": "pretrained_frozen"
+    },
+    {
+      "name": "qwen_lora",
+      "kind": "pretrained_lora"
+    }
+  ]
+}

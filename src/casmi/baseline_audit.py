@@ -57,6 +57,9 @@ def execute(index,namespace):
 
 def cohort(train,out,cfg):
     """Select identities before loading their spectra; labels never enter query features."""
+    if cfg.get('prebuilt_input'):
+        from .post079_data import prebuilt_cohort
+        return prebuilt_cohort(train,out,cfg)
     import pyarrow.parquet as pq
     from tqdm.auto import tqdm
     out=Path(out);out.mkdir(parents=True,exist_ok=True)
@@ -244,7 +247,11 @@ def run(cfg,out,input_root,work):
     manifests=sorted(Path(input_root).rglob('resolved_assets.json'))
     if len(manifests)!=1:raise ValueError('Attach the completed 072 source package')
     io.require_assets(io.read_json(manifests[0]))
-    competition=resolve_competition(input_root)
+    if cfg.get('prebuilt_input'):
+        from .post079_data import original_competition
+        competition=original_competition(input_root)
+    else:
+        competition=resolve_competition(input_root)
     diagnostic=cohort(competition/'train.parquet',out,cfg)
     io.write_json(out/'audit_config.json',cfg)
     old_env={k:os.environ.get(k) for k in ['CASMI_AUDIT_OUT','CASMI_AUDIT_INPUT','PYTHONPATH','CASMI_TEST_PATH','CASMI_SAMPLE_PATH']}

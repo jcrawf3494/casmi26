@@ -1,0 +1,30 @@
+{
+  "revision": "v1",
+  "runs_on": "colab",
+  "seed": 42,
+  "tier": "Best",
+  "resume_run": null,
+  "external_data": true,
+  "external_assets": [
+    "public_baseline",
+    "coconut"
+  ],
+  "cpu_threads": 2,
+  "preload_cache_gib": 8,
+  "exp_id": "exp_087",
+  "cache": "workflow/cache_v1",
+  "pool": "workflow/pool_v1",
+  "train_path": null,
+  "train_fraction": 0.8,
+  "calibration_end": 0.9,
+  "queries_per_role": {
+    "train": 256,
+    "calibration": 128,
+    "report": 128
+  },
+  "holdout_instruments": [],
+  "candidate_ppm": 10.0,
+  "batch_rows": 32768,
+  "publish": true,
+  "dataset_slug": "casmi26-hard-benchmark-v1"
+}
