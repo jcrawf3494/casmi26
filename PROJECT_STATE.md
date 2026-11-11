@@ -1,5 +1,10 @@
 # CASMI 2026 — PROJECT STATE
 
+## exp_086 confidence diagnostic complete — 2026-11-10
+
+- Supplied exp_086_confidence_disagreement.ipynb executes five ordered code cells, no errors; final DIAGNOSTIC_RULE_SELECTED. Codev18/ff8e2be90d3b,RDKit2026.03.3,ColabCPU;run ckpts/exp_086/v1/20261111-0454. Six library/margin rules all have calibration delta0; selected keep_baseline. Report n64,delta0,CI[0,0],0 improved/0 worsened. All128 descriptiveMRR.99609375,top1 127/128,recall25 1;C1/C2/C3 n0/null;deployable=False.
+- This compares the existing public/v80 baseline scorers, not the new Qwen/compact ensemble. No rule improves calibration; zero score delta does not by itself establish whether gates fired or non-answer candidates moved. Confidence_features.parquet/reliability.parquet are needed for gate activation and detailed reliability analysis. No086 rerun or production rule change justified. Existing exposed all-library-hit cohort has almost no answer-ranking headroom; next experiments need harder independently held-out identities/spectra and explicit baseline-model exposure controls. Await079 actual score;085 mass_summary remains pending. Existing asset/v9 working assumption unchanged; no new LB.
+
 ## exp_083 v2 and exp_085 reviewed — 2026-11-10
 
 - Both supplied notebooks execute five ordered code cells and complete, codev18/ff8e2be90d3b,RDKit2026.03.3,ColabCPU. 083v2 run20261111-0412 ends DIAGNOSTIC_COMPARISON; originalJSON restored physical processing. Control processes128 rows in7.47s,25 changed lists/36 adjacent swaps,0 leader changes,no budget expiry. Control final equality gate and physical-stage guards pass; all7 removal arms complete. Every arm MRR.99609375,top1 127/128,recall25 1,paired deltas0 in64-query calibration/report. This supersedes v1 INVALID-SETUP for v2 only. No gain/harm to answer ranks established on exposed all-library-hit cohort; not a reason to remove components in production. No further083 rerun needed.
