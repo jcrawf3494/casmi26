@@ -96,3 +96,12 @@ These local experiment numbers are separate from GitHub's existing 046–048. Se
 | exp_083 | exp_083_baseline_component_ablations.ipynb | Invalid component comparison; physical stage failed in control | none | INVALID-SETUP despite final completion; repair replay dependencies and fallback checks. [Results](executed_experiments/exp_083/results.md) |
 
 | exp_084 | exp_084_spectrum_aggregation.ipynb | Diagnostic MRR.996094; all aggregation arms equal; leader protected | none | No gain demonstrated; no rerun required. [Results](executed_experiments/exp_084/results.md) |
+
+| exp_083 v2 | exp_083_baseline_component_ablations_v2.ipynb | Diagnostic all8arms MRR.996094; no answer-rank changes | none | Valid replay supersedes failedv1; no production removal justified |
+| exp_085 | exp_085_mass_adduct_robustness.ipynb | Calibration retrieval64/64 at5ppm/0offset; report not printed | none | Completed; inspect mass_summary.parquet before changing production |
+
+| exp_086 | exp_086_confidence_disagreement.ipynb | Diagnostic all128 MRR.996094; report delta0 | none | keep_baseline selected; no deployable confidence-rule gain |
+
+| exp_085 report | mass_summary.parquet | Selected5ppm report62/64 confirmed,63/64 upper;10ppm confirms63/64 | none | Report reviewed; no production change or rerun |
+
+| exp_079 v2 | exp-079-winning-offline-inference.ipynb | Visible2-molecule smoke only; no integratedCV | 0.481 (J reported) | No demonstrated lift vs073; hidden-run diagnostics pending |
