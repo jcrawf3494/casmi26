@@ -16,6 +16,42 @@ import numpy as np
 import pandas as pd
 from . import sprint_io as io, baseline_audit as audit, baseline_diagnostics as bd
 
+REVISION = 2
+
+
+def physical_input(root, cfg):
+    """Require original same-cohort evidence; never synthesize missing source ranks."""
+    path = Path(cfg['physical_input']) if cfg.get('physical_input') else Path(root)/'e004_candidate_inputs.json'
+    if not path.is_file():
+        raise FileNotFoundError(
+            f'Missing original physical evidence: {path}. Recover e004_candidate_inputs.json '
+            'from the completed 081 Kaggle Output, place it in MyDrive/casmi26/workflow/, '
+            'and set CONFIG["physical_input"] to that path. Do not rerun 083 unchanged.')
+    payload = io.read_json(path)
+    for name in ['engine2', 'pubchem', 'base_tail', 'fusion_overflow']:
+        if not isinstance(payload.get(name), dict):
+            raise ValueError(f'Physical evidence lacks original {name} mapping')
+    expected = set(pd.read_csv(Path(root)/'final.csv', dtype=str).molecule_id)
+    mids = set().union(*(set(payload[k]) for k in ['engine2','pubchem','base_tail','fusion_overflow']))
+    if mids != expected:
+        raise ValueError('Physical evidence molecule IDs differ from the 081 cohort')
+    return path
+
+
+def require_physical(report, out, arm, expected):
+    if arm == 'remove_physical':
+        if report != {'status':'disabled in this experiment'}:
+            raise ValueError('Physical removal did not explicitly disable its stage')
+        return
+    if not isinstance(report, dict) or report.get('error') or report.get('status') or report.get('time_budget_exceeded') or report.get('rows') != len(expected):
+        raise ValueError(f'Physical replay failed or incomplete: {report}')
+    audit_rows = pd.read_csv(Path(out)/'spectral_parallax_audit.csv', dtype={'molecule_id':str})
+    if not audit_rows.molecule_id.is_unique or set(audit_rows.molecule_id) != set(expected):
+        raise ValueError('Physical replay audit coverage differs')
+    reasons = audit_rows.get('reason', pd.Series('', index=audit_rows.index)).fillna('').astype(str)
+    if reasons.str.startswith('error:').any() or reasons.isin(['time_budget','not_processed']).any():
+        raise ValueError('Physical replay contains per-molecule failures or skipped work')
+
 
 def ensemble(public,ours,mode):
     a=public.set_index(['molecule_id','smiles']).copy();b=ours.set_index(['molecule_id','smiles']).reindex(a.index)
@@ -37,12 +73,19 @@ def ensemble(public,ours,mode):
 def replay(root,out,cfg,arm='control'):
     """Recompute consensus, physical, prior, dedupe/backfill and mass rules in order."""
     root,out=Path(root).resolve(),Path(out).resolve();out.mkdir(parents=True,exist_ok=True)
-    contract=dict(source=str(root.resolve()),arm=arm,config=cfg)
+    source = physical_input(root, cfg)
+    expected = pd.read_csv(root/'final.csv', dtype=str).molecule_id.tolist()
+    contract=dict(source=str(root.resolve()),arm=arm,config=cfg,revision=REVISION,
+                  physical_input=str(source.resolve()))
     if (out/'replay.json').exists() and (out/'predictions.csv').exists():
-        if io.read_json(out/'replay.json')['contract']!=contract:raise ValueError('Replay inputs changed')
+        saved=io.read_json(out/'replay.json')
+        if saved.get('contract')!=contract or not saved.get('complete'):
+            raise ValueError('Replay cache is stale; use the new 083 v2 run directory, preserving v1')
+        require_physical(saved.get('physical'),out,arm,expected)
         return pd.read_csv(out/'predictions.csv',dtype=str)
     raw=['frozen_candidate_evidence.parquet','effective_query_spectra.parquet','submission_baseline0465.csv']
     for name in raw:shutil.copy2(root/name,out/name)
+    shutil.copy2(source,out/'e004_candidate_inputs.json')
     if (root/'outsider_neural_features.parquet').exists():shutil.copy2(root/'outsider_neural_features.parquet',out/'outsider_neural_features.parquet')
     code=out/'p2s_code';shutil.copytree(root/'helpers',code,dirs_exist_ok=True)
     shutil.copy2(root/'helpers'/'frag_rescore.py',out/'frag_rescore.py')
@@ -82,7 +125,13 @@ def replay(root,out,cfg,arm='control'):
         ns.update(CONSENSUS_OK=True,REPORT=report,MOVES=moves)
         ns['SUBMITTED']=ns['choose_and_submit']()
         shutil.copy2(out/'submission.csv',out/'submission_control_V2.csv')
-        audit.execute(15,ns);audit.execute(19,ns)
+        audit.execute(15,ns)
+        try:
+            require_physical(ns.get('PARALLAX_DIAGNOSTICS'),out,arm,expected)
+        except (ValueError, FileNotFoundError):
+            io.write_json(out/'replay_failure.json',dict(complete=False,physical=ns.get('PARALLAX_DIAGNOSTICS')))
+            raise
+        audit.execute(19,ns)
         # Substitute exact candidate prior lookups recorded by 081; do not rescan external data.
         tree=ast.parse(''.join(audit.cells()[20]['source']))
         definitions=[n for n in tree.body if isinstance(n,(ast.FunctionDef,ast.Import,ast.ImportFrom,ast.Assign))]

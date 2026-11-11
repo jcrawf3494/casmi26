@@ -1,5 +1,34 @@
 # CASMI 2026 — PROJECT STATE
 
+## exp_083 v2 repair and original input recovery — 2026-11-10
+
+- Downloaded original e004_candidate_inputs.json from user-supplied Kaggle version368076878 Output link; signed URL is not retained in repo. Saved locally in ignored .smoke_cache/exp083_recovery/. Validated128 molecule IDs against supplied081 ZIP and all4613 engine2/3175 PubChem captured candidate ranks. The original ZIP itself lacks this file; no081 rerun needed now it is recovered.
+- Built083 v2: stage original input into every arm, validate cohort, reject physical error/budget/coverage fallbacks including per-molecule failures, and refuse old cached success. Newv2 output folder preserves failedv1. Original ranking/physical code unchanged. ColabCPUHighRAM; updated casmi26-code with baseline_replay.REVISION2 required. Upload recoveredJSON to MyDrive/casmi26/workflow/e004_candidate_inputs.json; keep existing081 ZIP. Then Run All.
+- Validation:18 diagnostic tests passed including real upstream replay, missing-input early failure, caught-error rejection and stale-cache rejection;73 policy tests passed,2 skipped. Notebook precheck zero errors/warnings; generated module index refreshed. Full real-data083 replay not run locally. No079 changes or submission needed.
+
+## exp_084 complete — 2026-11-10
+
+- Five ordered cells, no errors; DIAGNOSTIC_COMPARISON. Codev17/RDKit2026.03.3,ColabCPU; run20261111-0351. All_equal,quality_weighted,adduct_balanced,single_best_quality and full-baseline context yield MRR.99609375,top1 127/128,recall25 1; paired calibration/report deltas0,CI[0,0]. C1/C2/C3 n0/null.
+- Valid diagnostic with no demonstrated gain in this fixed-candidate, leader-protected tail experiment; it cannot measure aggregation gains at rank1. The exposed all-library-hit cohort further limits conclusions. No need to rerun084; no production aggregation change justified. Uses separate analysis code, unaffected by083 staging bug.
+
+## exp_083 component replay review: INVALID-SETUP — 2026-11-10
+
+- Supplied exp_083_baseline_component_ablations.ipynb runs five ordered code cells and ends DIAGNOSTIC_COMPARISON, but workflow logs contain seven caught FileNotFoundError tracebacks. Control and six nonphysical-removal arms cannot read e004_candidate_inputs.json from their replay folders; physical_overlay_failed/control_restored fallback continues. remove_physical intentionally disables that stage. Zero notebook error outputs does not mean successful stage execution.
+- All eight arms report identical answer metrics:128 molecules,MRR.99609375,top1 127/128,recall25 1; calibration/report64 each have delta0,CI[0,0],no improved/worsened answers. Secondary candidate rankings do change. Control final-list equality passed, but does not certify physical-stage execution. INVALID-SETUP for the intended complete component comparison, especially remove_physical; no production component should be removed from this evidence. Exposed all-library-hit cohort/C1–C3 unassigned further limits conclusions.
+- Source inspection: baseline_replay.replay copies only three required raw files and optional outsider features, omitting e004_candidate_inputs.json although the081 exporter includes it. Original outer stage catches the failure, and replay does not reject that diagnostic before caching complete=True. Repair must stage dependencies, fail on unexpected fallback and invalidate old replay caches; then rerun083 only using preserved081 evidence. No source repair or rerun performed in this review. No evidence this replay-specific staging defect affects079's normal baseline execution.
+- ColabCPU,RDKit2026.03.3,codev17/7575d1bb93a1; run ckpts/exp_083/v1/20261111-0321. Existing external asset/v9 working assumption unchanged; no new LB. 084 uses a separate frozen-candidate aggregation analysis, not this outer replay helper; this finding alone does not invalidate084–086.
+
+## exp_082 retrieval funnel complete — 2026-11-10
+
+- Supplied exp_082_candidate_retrieval_funnel.ipynb executes five code cells in order, no errors, final FUNNEL_COMPLETE. Colab CPU, RDKit2026.03.3, codev17/7575d1bb93a1; run ckpts/exp_082/v1/20261111-0320. Uses completed081 evidence ZIP; no new models/assets or score.
+- All128 answers present at retrieved, shortlist, core_final and final stages. Final descriptive MRR.99609375,top1.9921875 (127/128),recall25=1; hence the remaining answer is rank2. C1/C2/C3 n0/null. Prior081 evidence identifies an all-library-hit training cohort with possible public-model exposure; this is not hidden-test retrieval validation or evidence of near-perfect generalization.
+- source_mass_index observed=3 means all listed source coverage available for only3 molecules; answer_present=128 means at least one inspected source contains each answer. unknown=0 refers to union answer presence, not complete coverage of every source. No contradiction, but labels need this distinction. No first-stage retrieval loss is demonstrated here; per-source counts require saved branch artifacts. Continue083–086; harder held-out/non-library cohorts are needed to prioritize hidden-test retrieval improvements. No082 rerun needed.
+
+## exp_080 publication reviewed — 2026-11-10
+
+- Supplied exp_080_publish_and_score.ipynb executes six cells in order without errors; final PUBLICATION_REQUESTED. All four model ZIPs, pool.zip, selection/config/package metadata and attribution upload successfully to jcrawf1077/casmi26-transformer-winner from ckpts/exp_078/v1/20261110-1934/package. Run ckpts/exp_080/v1/20261110-2335, Colab CPU, RDKit2026.03.3, codev16/8380b91043ee. submit_baseline=False; no inference, score or competition submission occurred.
+- Dataset processing completion and integer winner version are not printed. Confirm it is available in Kaggle before079. PR175 independently verified merged; code publication succeeded as casmi26-code v17, commit7575d1bb93a1. Attach v17 to079 v2 with processed winner package and existing073 baseline dependencies; choose2×T4/internetOFF. No080 rerun needed merely because publication used codev16. Preserve existing asset eligibility working assumption.
+
 ## Combined review PR — 2026-11-10
 
 - At J's request, PR #175 is the single review branch for #171 (081 namespace repair), #172 (081 receipt dependency and complete v2 notebook), #174 (076 results) and #175 (079 offline dual-T4 inference). All three source branch tips are retained in its ancestry; no source branch is deleted. Conflicts preserve the completed 075–078/081 records and retain earlier failed-run reports as history rather than reverting status.

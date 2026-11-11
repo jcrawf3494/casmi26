@@ -24,8 +24,8 @@ JOBS=[
   ['from casmi import baseline_diagnostics as diagnostics\nfrom casmi.sprint_pipeline import resolve\nMETRICS=diagnostics.retrieval_funnel(resolve(paths.WORK,CONFIG["evidence"]),OUT,CONFIG)'],
   dict(COMMON),False,'CPU ~5-30 min; T4/L4/A100 same analysis workload, no GPU benefit. Good/Better/Best use the complete captured cohort; recommend CPU High-RAM. No model inference or source-wide recanonicalization.'),
  (83,'baseline-component-ablations','Removing one outer component at a time reveals paired ranking effects only after the cached control reproduces captured predictions.',
-  ['from casmi import baseline_replay as replay\nfrom casmi.sprint_pipeline import resolve\nMETRICS=replay.ablations(resolve(paths.WORK,CONFIG["evidence"]),OUT,CONFIG)'],
-  dict(COMMON,ablations=['remove_mass','remove_documentation','remove_natural_product','remove_spectral_prior','remove_physical','remove_public_neural','remove_v80_neural']),False,
+  ['from casmi import baseline_replay as replay\nfrom casmi.sprint_pipeline import resolve\nassert replay.REVISION >= 2, "Update casmi26-code before running 083 v2"\nphysical = resolve(paths.WORK, CONFIG["physical_input"])\nRUN_CONFIG = dict(CONFIG, physical_input=str(physical) if physical.is_file() else None)\nMETRICS=replay.ablations(resolve(paths.WORK,CONFIG["evidence"]),OUT,RUN_CONFIG)'],
+  dict(COMMON,revision='v2',physical_input='workflow/e004_candidate_inputs.json',ablations=['remove_mass','remove_documentation','remove_natural_product','remove_spectral_prior','remove_physical','remove_public_neural','remove_v80_neural']),False,
   'CPU ~0.5-4h for original physical-rule replay, unmeasured; T4/L4/A100 same CPU workload. Good: one removal; Better: mass/prior/physical; Best: all seven removals. Recommend CPU High-RAM; each arm is saved/resumable. Inner engines and retrieval are frozen, not removed.'),
  (84,'spectrum-aggregation','Fixed-candidate comparisons reveal whether quality or adduct balancing improves neural evidence relative to equal weighting.',
   ['from casmi import baseline_diagnostics as diagnostics\nfrom casmi.sprint_pipeline import resolve\nMETRICS=diagnostics.spectrum_aggregation(resolve(paths.WORK,CONFIG["evidence"]),OUT,CONFIG)'],
@@ -57,6 +57,10 @@ for number,slug,hypothesis,body,cfg,kaggle,runtime in JOBS:
  header=''.join(nb['cells'][0]['source']).replace('**Date:** 2026-11-08','**Date:** 2026-11-09').replace('v1 (2026-11-08)','v1 (2026-11-09)')
  header=header.replace('idea_140–145; docs/REPRODUCTION_TRANSFORMER_RUNBOOK.md',f'idea_{number+65}; docs/BASELINE_DIAGNOSTICS_RUNBOOK.md')
  header=header.replace('Upstream score 0.481 is author-reported, not a score of this workflow.','J reports 0.481 for exp_073; these diagnostic notebooks have no leaderboard score.').replace('New training implementation is ours; no claim of originating the credited methods.','Diagnostic adapters and analyses by J; upstream inference/model authors retain credit.')
+ if number==83:
+  header=header.replace('**Date:** 2026-11-09','**Date:** 2026-11-10')
+  header=header.replace('## Changelog\n','## Changelog\n- v2 (2026-11-10): original physical-input preflight and staging; reject fallback, partial work and old cached success.\n',1)
+  header+='\n## Repair run instructions\nUse Colab CPU High-RAM with updated casmi26-code containing baseline_replay REVISION2. Preserve the completed081 ZIP and old083 outputs. This v2 writes a new run folder. The older081 ZIP lacks e004_candidate_inputs.json: download the ORIGINAL file from that completed081 Kaggle version Output and place it at MyDrive/casmi26/workflow/e004_candidate_inputs.json. If unavailable, stop and recover the original output; do not substitute empty or reconstructed evidence. Newer complete ZIPs can supply it internally. Run All. Unexpected physical-stage fallbacks now stop instead of reporting a successful comparison. No training or079 rerun is needed.\n'
  if number==81:
   header=header.replace('**Date:** 2026-11-09','**Date:** 2026-11-10')
   header=header.replace('## Changelog\n','## Changelog\n- v2 (2026-11-10): automatically applies and verifies both audit adapter fixes before expensive work; preserves original cell 50 required by cell 52; works with the existing attached code dataset.\n',1)

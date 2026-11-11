@@ -44,6 +44,11 @@ def diagnostic(tmp_path):
  for name,rows in [('candidates',traces),('spectrum_scores',spectrum),('queries',queries),('effective_query_spectra',queries),('source_windows',windows),('source_membership',members)]:pd.DataFrame(rows).to_parquet(root/f'{name}.parquet',index=False)
  io.write_json(root/'evidence.json',dict(schema=1,complete=True,capture_ppm=100.,alternative_adducts=['[M+H]+','[M-H]-']))
  io.write_json(root/'priors.json',{k:{} for k in ['pop','spectral','natural_product']})
+ io.write_json(root/'e004_candidate_inputs.json',dict(
+  engine2={m:dict(smiles=smis) for m in labels.molecule_id},
+  pubchem={m:dict(pc=smis) for m in labels.molecule_id},
+  base_tail={m:smis for m in labels.molecule_id},
+  fusion_overflow={m:[] for m in labels.molecule_id}))
  helpers=root/'helpers';helpers.mkdir()
  for c in ba.cells():
   if c['cell_type']!='code':continue
@@ -117,6 +122,33 @@ def test_actual_outer_replay_and_fidelity_gate(diagnostic,tmp_path):
  changed=expected.copy();changed.loc[0,'smiles']='CCO;CCC;CC;C';changed.to_csv(root/'final.csv',index=False)
  with pytest.raises(ValueError,match='Control replay differs'):
   br.ablations(root,tmp_path/'mismatch',cfg)
+
+
+def test_replay_missing_input_fails_before_execution(diagnostic,tmp_path,monkeypatch):
+ root,_=diagnostic
+ (root/'e004_candidate_inputs.json').unlink()
+ monkeypatch.setattr(ba,'execute',lambda *a:pytest.fail('executed before preflight'))
+ with pytest.raises(FileNotFoundError,match='Recover'):
+  br.replay(root,tmp_path/'missing',config())
+
+
+def test_replay_rejects_caught_physical_failure(diagnostic,tmp_path,monkeypatch):
+ root,_=diagnostic; original=ba.execute
+ def execute(index,ns):
+  original(index,ns)
+  if index==15:ns['PARALLAX_DIAGNOSTICS']={'error':'physical_overlay_failed','control_restored':True}
+ monkeypatch.setattr(ba,'execute',execute)
+ with pytest.raises(ValueError,match='Physical replay failed'):
+  br.replay(root,tmp_path/'failed',config())
+ assert not (tmp_path/'failed/replay.json').exists()
+
+
+def test_replay_rejects_old_success_cache(diagnostic,tmp_path):
+ root,_=diagnostic; out=tmp_path/'old';out.mkdir()
+ io.write_json(out/'replay.json',dict(complete=True,contract={},physical={}))
+ pd.read_csv(root/'final.csv').to_csv(out/'predictions.csv',index=False)
+ with pytest.raises(ValueError,match='stale'):
+  br.replay(root,out,config())
 
 
 def test_cohort_streams_all_selected_spectra_and_removes_labels(tmp_path,monkeypatch):
