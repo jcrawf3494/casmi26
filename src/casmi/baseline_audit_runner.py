@@ -18,14 +18,22 @@ def main():
     scope={'__name__':'__main__'};stages=[]
     for index,cell in enumerate(json.loads(source.read_text(encoding='utf-8'))['cells']):
         if cell['cell_type']!='code':continue
-        # These are path-specific observers/receipts, not model or ranking stages.
-        if index in (28,50,54):
+        # Only the terminal inventory receipt has no downstream consumers.
+        # Cell 50 must run: cell 52 verifies its same-run control receipt.
+        if index==54:
             stages.append(dict(cell=index,status='replaced_observer',seconds=0))
             io.write_json(out/'engine_stage_parts'/f'{index:02d}.json',stages[-1]);continue
         started=time.monotonic();status='ok';observe_seconds=0
         print(f'PIPELINE CELL {index} START',flush=True)
         try:
-            exec(compile(''.join(cell['source']),f'original_engine_cell_{index}','exec'),scope)
+            text=''.join(cell['source'])
+            if index==28:
+                original="assert comp in {f'/kaggle/input/{slug}', f'/kaggle/input/competitions/{slug}'}"
+                replacement="assert comp == os.path.realpath(os.environ['CASMI_AUDIT_INPUT'])"
+                if original in text:
+                    text=text.replace(original,replacement,1)
+                    status='diagnostic_path_preflight'
+            exec(compile(text,f'original_engine_cell_{index}','exec'),scope)
             if index==26:scope['COMP']=str(comp)
             observed=time.monotonic()
             audit.observe(scope,index,out)
@@ -42,7 +50,8 @@ def main():
     export(scope,root)
     io.write_json(root/'execution_receipt.json',dict(mode='visible_labeled_diagnostic',
         is_full_run=True,processed_molecules=int(scope['te'].molecule_id.nunique()),
-        source_adaptations=['explicit diagnostic COMP path','path observers 28/50/54 replaced','read-only candidate observers']))
+        source_adaptations=['explicit diagnostic COMP path','preflight 28 path adapted; original receipt 50 retained',
+                            'terminal inventory receipt 54 replaced','read-only candidate observers']))
 
 
 if __name__=='__main__':main()

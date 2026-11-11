@@ -151,15 +151,24 @@ def infer_package(package,test_path,cfg,out):
     """Fresh label-free inference; same score function and fixed fusion as development."""
     from .metric import smiles_to_inchikey14
     from .submission import validate
+    from . import sprint_inference as si
     package=Path(package);selection=sio.read_json(package/'selection.json');pool=sd.Pool(package/'pool')
     columns=['molecule_id','precursor_mz','adduct','ms2_mzs','ms2_normalized_intensities',
              'collision_energy_ev','instrument_type','ionization_mode']
     import pyarrow.parquet as pq
     available=pq.ParquetFile(test_path).schema_arrow.names
     test=pd.read_parquet(test_path,columns=[c for c in columns if c in available])
-    expected=set(test.molecule_id.astype(str));tables={}
+    test['molecule_id']=test.molecule_id.astype(str)
+    if cfg.get('_smoke_molecules'):
+        ids=sorted(test.molecule_id.unique())[:cfg['_smoke_molecules']]
+        test=test[test.molecule_id.isin(ids)].copy()
+    expected=set(test.molecule_id);tables={}
+    if not expected:raise ValueError('Test input contains no molecules')
+    kinds=sio.read_json(package/'model_types.json') if (package/'model_types.json').exists() else {}
+    neural=[n for n in selection['selected_models'] if kinds.get(n,'neural')=='neural']
+    tables=si.score_neural(package,neural,pool,test,cfg,QueryCache,out)
     for name in selection['selected_models']:
-        kinds=sio.read_json(package/'model_types.json') if (package/'model_types.json').exists() else {}
+        if name in tables:continue
         if kinds.get(name) in ['ranker_b','final046','forward050','fragment_coverage']:
             # Older architectures consume the same float32 reconstructed raw spectra.
             any_cfg=sio.read_json(package/'query_config.json')
@@ -175,42 +184,54 @@ def infer_package(package,test_path,cfg,out):
                 old=forward_inverse(cache,pool,qframe,package/name,Path(out)/'old_evidence')
                 tables[name]=old[name]
             continue
-        model,mcfg=st.load_model(package/name,production=True)
-        cache=QueryCache(test,mcfg);qs=[]
-        for k,ids in cache.groups.items():
-            masses=cache.spec.loc[ids,'neutral_mass'].dropna()
-            qs.append(dict(molecule_id=k,neutral_mass=float(masses.median()) if len(masses) else float('nan'),role='hidden'))
-        queries=pd.DataFrame(qs,columns=['molecule_id','neutral_mass','role'])
-        tables[name]=st.score_model(model,cache,pool,queries,mcfg)
-        del model
+        raise ValueError(f'Unsupported production model type: {name}')
+    tables=si.reconcile(tables,out)
     fused=sf.blend(tables,selection['weights']);rows=[]
-    baseline=pd.read_csv(cfg['baseline_csv']).set_index('molecule_id') if cfg.get('baseline_csv') else None
+    baseline=pd.read_csv(cfg['baseline_csv'],dtype={'molecule_id':str}).set_index('molecule_id') if cfg.get('baseline_csv') else None
+    challenger_ids=set(fused.molecule_id)
+    final_scores=fused
+    if baseline is not None:
+        if not baseline.index.is_unique or set(baseline.index)!=expected:
+            raise ValueError('Baseline and current test molecule IDs differ')
+        baseline_rows=[]
+        for mid in sorted(expected):
+            for i,smi in enumerate(str(baseline.loc[mid,'smiles']).split(';')):
+                baseline_rows.append(dict(molecule_id=mid,candidate_key=smiles_to_inchikey14(smi),smiles=smi,score=-float(i)))
+        base=pd.DataFrame(baseline_rows)
+        weight=cfg['challenger_weight']
+        if not 0<=weight<=1:raise ValueError('challenger_weight must be between zero and one')
+        # One global merge is equivalent to the per-molecule merge, avoiding repeated scans.
+        final_scores=sf.blend({'baseline':base,'challenger':fused},
+                             {'baseline':1-weight,'challenger':weight})
+    grouped={mid:g.sort_values(['score','candidate_key'],ascending=[False,True],kind='stable')
+             for mid,g in final_scores.groupby('molecule_id',sort=False)}
+    fallback=[]
     for mid in sorted(expected):
-        frame=fused[fused.molecule_id==mid].sort_values(['score','candidate_key'],ascending=[False,True])
-        choices=frame.smiles.tolist()
-        if baseline is not None:
-            old=str(baseline.loc[mid,'smiles']).split(';')
-            # Baseline integration is predeclared rank fusion, not a trained-on-test adjustment.
-            a=pd.DataFrame([dict(molecule_id=mid,candidate_key=smiles_to_inchikey14(s),smiles=s,score=-i) for i,s in enumerate(old)])
-            if len(frame):
-                merged=sf.blend({'baseline':a,'challenger':frame},
-                    {'baseline':1-cfg['challenger_weight'],'challenger':cfg['challenger_weight']})
-                choices=merged.sort_values(['score','candidate_key'],ascending=[False,True]).smiles.tolist()
-            else:choices=old
+        frame=grouped.get(mid)
+        choices=frame.smiles.tolist() if frame is not None else []
+        if baseline is not None and (mid not in challenger_ids or cfg['challenger_weight']==0):
+            choices=str(baseline.loc[mid,'smiles']).split(';')
         seen=set();final=[]
         for smi in choices:
             key=smiles_to_inchikey14(smi)
             if key and key not in seen:seen.add(key);final.append(smi)
             if len(final)==25:break
+        fill_count=0
         if len(final)<25:
             # Deterministic pool filler; never use answers or test labels.
-            for smi,key in zip(pool.frame.smiles,pool.keys):
-                if key not in seen:seen.add(key);final.append(smi)
+            for smi in pool.frame.smiles:
+                key=smiles_to_inchikey14(smi)
+                if key and key not in seen:seen.add(key);final.append(smi);fill_count+=1
                 if len(final)==25:break
         if len(final)!=25:raise ValueError('pool has fewer than 25 distinct valid structures')
+        fallback.append(dict(molecule_id=mid,challenger_empty=mid not in challenger_ids,pool_fillers=fill_count))
         rows.append(dict(molecule_id=mid,smiles=';'.join(final)))
-    path=Path(out)/'submission.csv';pd.DataFrame(rows).to_csv(path,index=False);validate(str(path),expected)
+    Path(out).mkdir(parents=True,exist_ok=True)
+    path=Path(out)/'submission.csv';temp=path.with_name('submission.pending.csv')
+    pd.DataFrame(rows).to_csv(temp,index=False);validate(str(temp),expected)
+    temp.replace(path)
     sio.write_frame(Path(out)/'candidate_scores.parquet',fused)
+    sio.write_frame(Path(out)/'fallbacks.parquet',pd.DataFrame(fallback))
     return dict(verdict='READY_FOR_SCORING',molecules=len(rows),challenger_weight=cfg['challenger_weight'])
 
 
@@ -227,7 +248,13 @@ def infer_with_baseline(cfg,paths,package,test_path,out):
         if len(manifests)!=1:raise ValueError('attach the reviewed baseline asset manifest')
         bc=dict(cfg,asset_manifest=str(manifests[0]),baseline_mode='reproduce')
         record=baseline.run(bc,Path(out)/'baseline',input_root,paths.WORK)
-        if record['verdict']!='READY_FOR_SCORING':return record
+        if record['verdict']!='READY_FOR_SCORING':
+            if record['verdict']=='SETUP_ONLY' and cfg.get('visible_smoke_molecules',0):
+                smoke=infer_package(package,test_path,dict(cfg,baseline_csv=None,
+                    _smoke_molecules=cfg['visible_smoke_molecules']),Path(out)/'challenger_smoke')
+                record['challenger_smoke']=smoke
+                print('Visible production-model smoke passed; root submission remains the baseline setup placeholder.',flush=True)
+            return record
         source=Path(paths.WORK)/'submission.csv';target=Path(out)/'baseline_current_hidden.csv'
         shutil.copy2(source,target);cfg=dict(cfg,baseline_csv=str(target))
     result=infer_package(package,test_path,cfg,paths.WORK)

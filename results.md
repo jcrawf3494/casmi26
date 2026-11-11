@@ -82,4 +82,11 @@ These local experiment numbers are separate from GitHub's existing 046–048. Se
 
 | exp | executed notebook | CV | LB | verdict |
 |-----|-------------------|----|----|---------|
-| exp_076 | exp_076_qwen_compact_training_v2.ipynb (supplied download) | Best calibration only: compact .770140/.770990; Qwen .785555/.788995. Report overall/C1/C2/C3 not printed | none; .481 control retained | TRAINED_EVALUATED; additional ranking benefit INCONCLUSIVE pending 075/077. [Results](executed_experiments/exp_076/results.md) |
+| exp_076 | exp_076_qwen_compact_training_v2.ipynb + supplied pair_results.json | Report all=proxy C2(n1000): compact .766871/.770542; Qwen .798467/.793308. C1/C3 n0, null | none; .481 control retained | Qwen configuration advantage SUPPORTED; mean +.027181, not ensemble. Baseline integration unproven pending075/077. [Results](executed_experiments/exp_076/results.md) |
+
+| exp_075 | exp_075_candidate_failure_report.ipynb (manual repair) | Corrected report MRR compact .766871/.770542, Qwen .798467/.793308; all=C2 proxy n1000, C1/C3 null | none | COMPARISON_COMPLETE;51 key rows corrected/3 duplicates collapsed per model; scores unchanged at printed precision. [Results](executed_experiments/exp_075/results.md) |
+
+| exp_081 | xp-081-baseline-execution-audit-v2 (1).ipynb | No accuracy printed;128 library-hit flags | none | AUDIT_COMPLETE; ZIP ready for082–086 |
+| exp_077 | exp_077_evidence_selection.ipynb | Report all=C2 proxy .811771(n1000);C1/C3 null | none | Equal four-model rank fusion; delta+.018463 CI95[+.005836,+.031047] vs calibration-selected qwen1337 |
+
+| exp_078 | exp_078_production_refit_package.ipynb | n/a: full-data refit; former holdout included | none | REFIT_PACKAGED; all four selected budgets complete; 080 publication next |

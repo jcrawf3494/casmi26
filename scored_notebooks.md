@@ -87,3 +87,8 @@ J reports **public LB 0.481** for exp_073 (`notebookdade458e72.ipynb`), now the 
 ## Baseline diagnostics exp_081–086 — built, unscored
 
 The six diagnostics analyze visible competition-training cohorts with explicit upstream exposure. They create no competition submission and no new leaderboard score. exp_073's user-reported 0.481 remains the reproduced control; diagnostic MRR or source-retrieval bounds must not replace that score. See docs/BASELINE_DIAGNOSTICS_RUNBOOK.md.
+
+
+## November 10 exp_079 v2 — built, unsubmitted
+
+Offline two-T4 production inference is built with official identity reconciliation and separate visible smoke. Predicted LB **0.481** is a planning estimate; no score for079 exists. The earlier four-model report MRR0.811771 is C2-proxy development evidence, not validation of the production baseline/challenger blend. Retain073 reported0.481 as control; record actual package/code versions and receipt after submission.

@@ -12,7 +12,7 @@ def check_scores(frame):
     required={'molecule_id','candidate_key','smiles','score'}
     if required-set(frame):raise ValueError(f'missing score columns {required-set(frame)}')
     if frame.duplicated(['molecule_id','candidate_key']).any():raise ValueError('duplicate metric identities')
-    if not np.isfinite(frame.score).all():raise ValueError('nonfinite scores')
+    if len(frame) and not np.isfinite(frame.score).all():raise ValueError('nonfinite scores')
     from .metric import smiles_to_inchikey14
     if any(smiles_to_inchikey14(s)!=k for s,k in zip(frame.smiles,frame.candidate_key)):
         raise ValueError('candidate key differs from official metric')

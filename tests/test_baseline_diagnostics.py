@@ -139,11 +139,12 @@ def test_cohort_streams_all_selected_spectra_and_removes_labels(tmp_path,monkeyp
 
 
 def test_runner_observes_original_process_without_package_namespace_collision(diagnostic,tmp_path):
- import os,subprocess,sys
+ import os,subprocess,sys,base64
  root,labels=diagnostic
  (root/'source_windows.parquet').unlink();(root/'source_membership.parquet').unlink()
  work=tmp_path/'work';work.mkdir();code=work/'code';code.mkdir();inp=tmp_path/'input';inp.mkdir()
  pd.read_parquet(root/'queries.parquet').to_parquet(inp/'test.parquet',index=False)
+ pd.DataFrame(dict(molecule_id=labels.molecule_id,smiles='C')).to_csv(inp/'sample_submission.csv',index=False)
  (code/'export_evidence.py').write_text((root/'helpers'/'export_evidence.py').read_text(encoding='utf-8'),encoding='utf-8')
  init="""import os,pandas as pd,numpy as np
 from pathlib import Path
@@ -154,6 +155,9 @@ chem=SimpleNamespace(score_key=lambda s:'VNWKTOKETHGBQD')
 metric_identity=lambda s:('VNWKTOKETHGBQD',0)
 gl_of=lambda mid:{}
 IS_RERUN=True
+import time,subprocess
+T0=time.time();SMOKE_N=12;n_err=0
+subprocess.check_output=lambda *a,**k:'fixture GPU'
 """
  setup="""te=pd.read_parquet(Path(COMP)/'test.parquet')
 P=SimpleNamespace(mass=np.array([16.0313]),smiles=np.array(['C']))
@@ -163,9 +167,29 @@ V=SimpleNamespace(run=lambda spectra,target:(SimpleNamespace(smiles=['C']),None,
  V.run([],16.0313)
  BASE[mid]=(['C'],['VNWKTOKETHGBQD'],0.)
 pd.DataFrame({'molecule_id':list(te.molecule_id.unique()),'smiles':'C'}).to_csv('submission.csv',index=False)
+ENG={mid:dict(smiles=[],keys=[]) for mid in BASE}
+PREFUSION_LISTS={mid:['C'] for mid in BASE}
+BASE_TAIL_CANDIDATES={mid:['C'] for mid in BASE};FUSION_OVERFLOW={}
+for name in ['baseline_submission.csv','submission_reference.csv']:
+ Path(name).write_bytes(Path('submission.csv').read_bytes())
+for name in ['candidate_audit.json','experiment_audit.json']:
+ Path(name).write_text('{}')
 """
  nodes=[dict(cell_type='code',source=['pass']) for _ in range(57)]
  nodes[4]['source']=[init];nodes[37]['source']=[setup];nodes[39]['source']=[infer]
+ # Run actual original dependency cells, rather than replacing them with pass.
+ original=None
+ for c in ba.cells():
+  if c['cell_type']!='code':continue
+  for a in ast.walk(ast.parse(''.join(c['source']))):
+   if isinstance(a,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='FROZEN_B64' for t in a.targets):
+    original=json.loads(base64.b64decode(ast.literal_eval(a.value)))
+ for i in [28,50,52]:nodes[i]=original['cells'][i]
+ # Install an upstream-only casmi package before the observer uses our retained helpers.
+ upstream=tmp_path/'upstream';package=upstream/'casmi';package.mkdir(parents=True)
+ (package/'__init__.py').write_text('UPSTREAM_ONLY=True\n',encoding='utf-8')
+ nodes[36]['source']=[f"import sys\nsys.path.insert(0,{str(upstream)!r})\nimport casmi\nassert casmi.UPSTREAM_ONLY\n"]
+
  frozen=code/'frozen.ipynb';frozen.write_text(json.dumps(dict(cells=nodes)),encoding='utf-8')
  io.write_json(root/'audit_config.json',dict(capture_ppm=100.,alternative_adducts=['[M+H]+']))
  env=dict(os.environ,CASMI_AUDIT_OUT=str(root),CASMI_AUDIT_INPUT=str(inp),
@@ -176,6 +200,11 @@ pd.DataFrame({'molecule_id':list(te.molecule_id.unique()),'smiles':'C'}).to_csv(
  assert len(pd.read_parquet(root/'trace'/'main_retrieved_m0.parquet'))==1
  assert io.read_json(work/'execution_receipt.json')['processed_molecules']==4
  assert any(s['status']=='replaced_observer' for s in io.read_json(root/'engine_stages.json'))
+ assert io.read_json(work/'e004_verification.json')['experiment']=='E004'
+ assert io.read_json(work/'experiment_verification.json')['same_run_control_reconstructed']
+ stages={r['cell']:r for r in io.read_json(root/'engine_stages.json')}
+ assert stages[50]['status']=='ok' and stages[52]['status']=='ok'
+ assert stages[28]['status']=='diagnostic_path_preflight'
 
 
 
@@ -260,3 +289,35 @@ def test_pubchem_packed_smiles_reader_uses_offsets(tmp_path):
  masses,reader=ba.source_store(tmp_path,'pc')
  assert len(masses)==len(reader)==3
  assert [reader[i] for i in range(3)]==strings
+
+
+
+@pytest.mark.parametrize('old_code',[True,False])
+def test_081_v2_setup_repairs_existing_code_without_publication(tmp_path,old_code):
+ import os,subprocess,sys,shutil
+ repo=Path(__file__).resolve().parents[1]
+ nb=json.loads((repo/'notebooks'/'exp_081_baseline-execution-audit_v2.ipynb').read_text(encoding='utf-8'))
+ setup=next(''.join(c['source']) for c in nb['cells'] if c['cell_type']=='code' and '[cell 02]' in ''.join(c['source']))
+ repair=setup[setup.index('# exp_081: repair'):setup.index('print("[cell 02 done]')]
+ code=tmp_path/'code';package=code/'casmi';package.mkdir(parents=True)
+ for path in Path(ba.__file__).parent.glob('*.py'):shutil.copy2(path,package/path.name)
+ if old_code:
+  path=package/'baseline_diagnostics.py';text=path.read_text(encoding='utf-8')
+  text=text.replace('from .sprint_data import ADDUCTS, SHIFTS\n','',1)
+  text=text.replace('def neutral_mass(precursor,adduct):\n','def neutral_mass(precursor,adduct):\n    from .sprint_data import ADDUCTS,SHIFTS\n',1)
+  path.write_text(text,encoding='utf-8')
+  path=package/'baseline_audit_runner.py';text=path.read_text(encoding='utf-8')
+  start=text.index("            text=''.join(cell['source'])")
+  end=text.index('\n            if index==26:',start)
+  original="            exec(compile(''.join(cell['source']),f'original_engine_cell_{index}','exec'),scope)"
+  text=(text[:start]+original+text[end:]).replace('if index==54:','if index in (28,50,54):',1)
+  path.write_text(text,encoding='utf-8')
+ script=tmp_path/'setup.py';out=tmp_path/'out';out.mkdir()
+ script.write_text('from pathlib import Path\nfrom casmi import sprint_io as sio\nOUT=Path('+repr(str(out))+')\n'+repair,encoding='utf-8')
+ env=dict(os.environ,PYTHONPATH=str(code))
+ result=subprocess.run([sys.executable,str(script)],env=env,capture_output=True,text=True,encoding='utf-8',timeout=120)
+ assert result.returncode==0,result.stdout+result.stderr
+ assert io.read_json(out/'runtime_repairs.json')['original_cell50_retained']
+ fixed=(package/'baseline_audit_runner.py').read_text(encoding='utf-8')
+ assert 'if index in (28,50,54):' not in fixed and 'if index==54:' in fixed
+ assert "assert comp == os.path.realpath(os.environ['CASMI_AUDIT_INPUT'])" in fixed
