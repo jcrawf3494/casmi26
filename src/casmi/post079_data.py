@@ -13,6 +13,14 @@ def locate(base, value):
     return p if p.is_absolute() else Path(base) / p
 
 
+def original_competition(root):
+    """The attached frozen benchmark also has test/sample files, but has no train file."""
+    choices=sorted({p.parent.resolve() for p in Path(root).rglob('train.parquet')
+        if (p.parent/'test.parquet').exists() and (p.parent/'sample_submission.csv').exists()})
+    if len(choices)!=1:raise ValueError(f'Need one original competition train/test/sample attachment: {choices}')
+    return choices[0]
+
+
 def upstream(cfg, paths, name):
     value = cfg.get(name + '_run')
     if value:

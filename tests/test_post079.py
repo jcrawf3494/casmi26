@@ -167,6 +167,14 @@ def test_published_zip_layout_preserves_model_and_retriever_directories(tmp_path
     assert (result/'retriever/config.json').read_text()=='retriever'
 
 
+def test_original_competition_is_distinguished_from_attached_benchmark(tmp_path):
+    for name in ['competition','casmi26-hard-benchmark-v1']:
+        folder=tmp_path/name;folder.mkdir()
+        (folder/'test.parquet').touch();(folder/'sample_submission.csv').touch()
+    (tmp_path/'competition/train.parquet').touch()
+    assert data.original_competition(tmp_path)==(tmp_path/'competition').resolve()
+
+
 def test_offline_full_pipeline_records_all_models_and_fusion(tmp_path,monkeypatch):
     from casmi import post079_inference as inference,sprint_baseline as baseline
     input_root=tmp_path/'input';work=tmp_path/'working';work.mkdir();out=work/'audit';out.mkdir()

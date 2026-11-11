@@ -34,8 +34,9 @@ class CandidateModel(nn.Module):
             for p in self.llm.parameters():p.requires_grad=False
             if kind=='pretrained_lora':
                 from peft import LoraConfig,get_peft_model
-                self.llm=get_peft_model(self.llm,LoraConfig(r=cfg['lora_rank'],lora_alpha=cfg['lora_alpha'],
-                    lora_dropout=cfg['dropout'],target_modules=['q_proj','v_proj']))
+                with torch.random.fork_rng(devices=[]):
+                    self.llm=get_peft_model(self.llm,LoraConfig(r=cfg['lora_rank'],lora_alpha=cfg['lora_alpha'],
+                        lora_dropout=cfg['dropout'],target_modules=['q_proj','v_proj']))
             self.llm.config.use_cache=False
             if cfg.get('gradient_checkpointing'):self.llm.gradient_checkpointing_enable()
             hidden=self.llm.config.hidden_size
