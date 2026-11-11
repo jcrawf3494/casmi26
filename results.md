@@ -92,3 +92,5 @@ These local experiment numbers are separate from GitHub's existing 046–048. Se
 | exp_078 | exp_078_production_refit_package.ipynb | n/a: full-data refit; former holdout included | none | REFIT_PACKAGED; all four selected budgets complete; 080 publication next |
 
 | exp_082 | exp_082_candidate_retrieval_funnel.ipynb | Diagnostic MRR.996094;127/128 top1;128/128 final25; no clean CV | none | FUNNEL_COMPLETE; no retrieval loss in exposed library-hit cohort. [Results](executed_experiments/exp_082/results.md) |
+
+| exp_083 | exp_083_baseline_component_ablations.ipynb | Invalid component comparison; physical stage failed in control | none | INVALID-SETUP despite final completion; repair replay dependencies and fallback checks. [Results](executed_experiments/exp_083/results.md) |

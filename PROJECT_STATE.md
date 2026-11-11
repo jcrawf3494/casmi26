@@ -1,5 +1,12 @@
 # CASMI 2026 — PROJECT STATE
 
+## exp_083 component replay review: INVALID-SETUP — 2026-11-10
+
+- Supplied exp_083_baseline_component_ablations.ipynb runs five ordered code cells and ends DIAGNOSTIC_COMPARISON, but workflow logs contain seven caught FileNotFoundError tracebacks. Control and six nonphysical-removal arms cannot read e004_candidate_inputs.json from their replay folders; physical_overlay_failed/control_restored fallback continues. remove_physical intentionally disables that stage. Zero notebook error outputs does not mean successful stage execution.
+- All eight arms report identical answer metrics:128 molecules,MRR.99609375,top1 127/128,recall25 1; calibration/report64 each have delta0,CI[0,0],no improved/worsened answers. Secondary candidate rankings do change. Control final-list equality passed, but does not certify physical-stage execution. INVALID-SETUP for the intended complete component comparison, especially remove_physical; no production component should be removed from this evidence. Exposed all-library-hit cohort/C1–C3 unassigned further limits conclusions.
+- Source inspection: baseline_replay.replay copies only three required raw files and optional outsider features, omitting e004_candidate_inputs.json although the081 exporter includes it. Original outer stage catches the failure, and replay does not reject that diagnostic before caching complete=True. Repair must stage dependencies, fail on unexpected fallback and invalidate old replay caches; then rerun083 only using preserved081 evidence. No source repair or rerun performed in this review. No evidence this replay-specific staging defect affects079's normal baseline execution.
+- ColabCPU,RDKit2026.03.3,codev17/7575d1bb93a1; run ckpts/exp_083/v1/20261111-0321. Existing external asset/v9 working assumption unchanged; no new LB. 084 uses a separate frozen-candidate aggregation analysis, not this outer replay helper; this finding alone does not invalidate084–086.
+
 ## exp_082 retrieval funnel complete — 2026-11-10
 
 - Supplied exp_082_candidate_retrieval_funnel.ipynb executes five code cells in order, no errors, final FUNNEL_COMPLETE. Colab CPU, RDKit2026.03.3, codev17/7575d1bb93a1; run ckpts/exp_082/v1/20261111-0320. Uses completed081 evidence ZIP; no new models/assets or score.
