@@ -1,5 +1,11 @@
 # CASMI 2026 — PROJECT STATE
 
+## exp_079 v2 user-reported LB0.481 — 2026-11-11
+
+- J reports exp079 scored0.481, equal to reproduced073 at supplied precision; predicted0.481. No demonstrated leaderboard lift; equality does not establish identical predictions, exact unrounded scores, or no hidden-run model effect. Keep073 control. Exact kernel/version, receipt and hidden-rerun diagnostics remain unavailable.
+- Supplied exp-079-winning-offline-inference.ipynb is the visible Save Version execution: five ordered cells, final SETUP_ONLY/hidden_rerun=False; metadata duration158.14s, not hours-long hidden runtime. Code7575d1bb93a1(v17),RDKit2026.03.3,internetOFF. Both cuda:0/1 TeslaT4 devices print14.6GiB. Package preflight confirms704174 pool rows and compact1337/42+Qwen1337/42,internal weights.25. All4 models finish the2-molecule/231-candidate-row smoke with valid25-slot output; compact~4.5s/model,Qwen~27.9s/model. No fatal notebook errors; optional-package resolver warnings do not stop execution. Runtime CUDA evidence takes precedence over contradictory metadata isGpuEnabledFalse.
+- Configuration is fixed.75 baseline/.25 challenger. Visible smoke proves model loading and scoring only; it does not verify full hidden scoring or final baseline/challenger differences. No inference failure is established. Next obtain actual submission detail/hidden-run logs if available, then compare same-run baseline/final leader and rank2–25 changes, candidate overlap and fallback counts. Do not increase training or tune blend from the unchanged rounded score alone. Existing asset/v9 working assumption unchanged; no new external assets.
+
 ## exp_085 report summary reviewed — 2026-11-11
 
 - Supplied mass_summary.parquet contains120 unique role/policy/ppm/offset rows,64 molecules per row; bound ordering valid. Frozen calibration choice median5ppm/0offset gives report recall_lower.96875 (62/64),upper.984375 (63/64),mean7583.453125 source rows. Calibration64/64 does not transfer unchanged. One further answer is unresolved under the captured-identity bounds, not a confirmed additional miss.

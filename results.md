@@ -103,3 +103,5 @@ These local experiment numbers are separate from GitHub's existing 046–048. Se
 | exp_086 | exp_086_confidence_disagreement.ipynb | Diagnostic all128 MRR.996094; report delta0 | none | keep_baseline selected; no deployable confidence-rule gain |
 
 | exp_085 report | mass_summary.parquet | Selected5ppm report62/64 confirmed,63/64 upper;10ppm confirms63/64 | none | Report reviewed; no production change or rerun |
+
+| exp_079 v2 | exp-079-winning-offline-inference.ipynb | Visible2-molecule smoke only; no integratedCV | 0.481 (J reported) | No demonstrated lift vs073; hidden-run diagnostics pending |
