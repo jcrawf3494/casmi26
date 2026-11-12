@@ -44,6 +44,13 @@ REGISTERED_ASSETS = {
     'pubchem': 'PubChem, public domain (NLM), host-cleared by name (745072); register row in §7',
     'massspecgym': 'MassSpecGym, MIT (code; HF dataset card read 2026-10-11), host-cleared by '
                    'name (742991); aggregate licence governs per §5.3; register row 2026-10-11',
+    'frigid': 'FRIGID (coleygroup/FRIGID) code Apache-2.0 at commit 5adba44b; DLM decoder checkpoint Apache-2.0 (Zenodo 23543494); '
+              'data/exclude_inchikeys.csv used only for an evaluation group. Register row 2026-11-12. Used under J\'s 2026-11-12 '
+              'working assumption that FRIGID is cleared; NIST gradient provenance of the decoder pretraining set and host ruling open.',
+    'mist_encoders': 'MIST encoder checkpoints (coleygroup/MIST), MIT (Zenodo 23303289); mist_msg_aug.ckpt only. Register row '
+                     '2026-11-12. Same working assumption as frigid; MassSpecGym-based training, augmentation provenance open.',
+    'npatlas': 'The Natural Products Atlas structure download, count-only diagnostic in exp_111 (no training, nothing redistributed). '
+               'Register row 2026-11-12; licence to confirm on npatlas.org before the run (recorded as CC BY 4.0, unverified).',
     'dreams_ssl': 'DreaMS ssl_model.ckpt ONLY (Zenodo 10997887, CC BY 4.0; code MIT), NIST-free '
                   'gradient path, host-cleared by name (744556); register row 2026-10-17. '
                   'embedding_model.ckpt is DO NOT USE',

@@ -1,0 +1,17 @@
+{
+  "revision": "v1",
+  "runs_on": "colab",
+  "seed": 42,
+  "tier": "Best",
+  "resume_run": null,
+  "external_data": false,
+  "cpu_threads": 2,
+  "exp_id": "exp_109",
+  "external_assets": [],
+  "train_path": null,
+  "spectra_per_library": 2000,
+  "max_subformulae": 300000,
+  "match_ppm": 10.0,
+  "isotope_min_intensity": 0.05,
+  "isotope_tol_da": 0.003
+}

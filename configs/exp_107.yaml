@@ -1,0 +1,43 @@
+{
+  "revision": "v1",
+  "runs_on": "colab",
+  "seed": 42,
+  "tier": "Best",
+  "resume_run": null,
+  "external_data": true,
+  "cpu_threads": 2,
+  "exp_id": "exp_107",
+  "external_assets": [
+    "coconut",
+    "frigid",
+    "mist_encoders",
+    "qwen3_06b"
+  ],
+  "benchmark_run": null,
+  "judge_run": null,
+  "stages": [
+    "edits",
+    "derivatives",
+    "frigid",
+    "frigid_adapted",
+    "qwen"
+  ],
+  "allow_missing_stages": false,
+  "reference_proposer": "edit020",
+  "min_recall_gain": 0.02,
+  "max_rank1_lost_fraction": 0.01,
+  "max_seconds_per_molecule": 20.0,
+  "delta_grid": [
+    0.0,
+    1.0,
+    2.0,
+    4.0,
+    8.0
+  ],
+  "lambda_grid": [
+    0.0,
+    0.5,
+    1.0
+  ],
+  "bootstrap_draws": 2000
+}

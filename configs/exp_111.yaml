@@ -1,0 +1,20 @@
+{
+  "revision": "v1",
+  "runs_on": "colab",
+  "seed": 42,
+  "tier": "Best",
+  "resume_run": null,
+  "external_data": true,
+  "cpu_threads": 2,
+  "exp_id": "exp_111",
+  "external_assets": [
+    "coconut",
+    "pubchem",
+    "npatlas"
+  ],
+  "pool": "workflow/pool_v1",
+  "download_dir": "external/npatlas",
+  "npatlas_url": "https://www.npatlas.org/static/downloads/NPAtlas_download.tsv",
+  "pubchem_url": "https://ftp.ncbi.nlm.nih.gov/pubchem/Compound/Extras/CID-InChI-Key.gz",
+  "pubchem_check": true
+}

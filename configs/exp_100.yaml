@@ -1,0 +1,26 @@
+{
+  "revision": "v1",
+  "runs_on": "colab",
+  "seed": 42,
+  "tier": "Best",
+  "resume_run": null,
+  "external_data": true,
+  "cpu_threads": 2,
+  "exp_id": "exp_100",
+  "external_assets": [
+    "coconut"
+  ],
+  "benchmark_run": null,
+  "pair_run": null,
+  "models": [
+    "compact_42",
+    "compact_1337",
+    "qwen_42",
+    "qwen_1337"
+  ],
+  "candidate_ppm": 10.0,
+  "baseline_keep": 200,
+  "relatives": 50,
+  "relative_band_da": 150.0,
+  "adaptation_molecules": 4000
+}

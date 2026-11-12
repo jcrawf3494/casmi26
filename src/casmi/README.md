@@ -105,3 +105,13 @@ Every other notebook in `notebooks/` predates the change and carries the whole p
 - `post079_selection.py` — Frozen calibration selection, paired report evidence and production refit.
 - `post079_train.py` — Resumable molecule-level ranking; calibration selects checkpoints, report never does.
 - `post079_workflow.py` — Notebook stages for candidate union, evidence ranking and controlled training.
+- `class3_bench.py` — exp_099 class 3 benchmark: absent/present cohorts, metric-key exclusions, label-free queries, retrained formula hypotheses.
+- `class3_judge.py` — exp_100 shared judge from the four 076 development models: baseline lists, predicted fingerprints, relatives.
+- `class3_eval.py` — Proposal contract and the four Gate 1 measures (recall, merged MRR@25, damage, runtime).
+- `class3_proposers.py` — exp_101 exp_020 v2 edit baseline and exp_102 mass-directed derivative proposer.
+- `class3_gate.py` — exp_107 Gate 1 over every finished proposer stage.
+- `frigid_bridge.py` — exp_103/104 FRIGID environment, jobs, ladder levels and MIST adaptation (our side).
+- `frigid_driver.py` — Standalone driver run inside FRIGID's Python 3.10 environment; imports no casmi code.
+- `qwen_generator.py` — exp_105 Qwen3-0.6B + LoRA generator with fingerprint prefix and the three-level ladder.
+- `exp019_audit.py` — exp_106 model-free audit of the retired exp_019 decoder's data path.
+- `track_a_checks.py` — exp_108–111 pool key hygiene, m/z offset, isotope satellites, off-database count.

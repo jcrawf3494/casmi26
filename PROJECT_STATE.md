@@ -1,5 +1,15 @@
 # CASMI 2026 — PROJECT STATE
 
+## Class 3 generator plan built: exp_099–111 — 2026-11-12
+
+- J asked to "Build all those notebooks" for the final plan that assumes Qwen, LoRA and FRIGID are cleared. Built 13 Colab notebooks, configs, ten new `src/casmi` modules, tests and [the runbook](docs/CLASS3_GENERATOR_RUNBOOK.md). Nothing executed on competition data; no weights downloaded; no submission. Code needs the PR merged and casmi26-code published before the notebooks run.
+- Benchmark (099) draws held-out molecules only from 074 calibration/report roles, so the 076 development models are identity-disjoint. Absent cohort = structure removed from pool, relatives, seeds and generator training by metric key (tautomers and stereoisomers included); present cohort = class-2-like damage control. Proposers see opaque ids and no labels. Groups: close relative vs none, FRIGID-excluded vs unknown, ionization. Formula hypotheses from the exp_018 v3 scorer retrained on train-role molecules only.
+- Shared judge (100) = mean logit of the four 076 models; adaptation molecules give real out-of-sample predicted fingerprints for decoder adaptation. Proposers: 101 exp_020 v2 edits on shared seeds (the bar), 102 derivative reactions, 103 FRIGID unchanged with our hypotheses (L1/L2/L3 ladder), 104 MIST encoder adaptation, 105 Qwen3-0.6B LoRA ladder. 107 Gate 1: absent recall beats edits by 0.02, report paired CI lower bound >= 0, rank-1 loss <= 1%, <= 20 s/molecule. A failed gate stops that implementation, not class 3.
+- Track A: 106 exp_019 data-path audit, 108 pool key hygiene, 109 m/z offset, 110 isotope satellites, 111 NPAtlas off-database count.
+- Assets: FRIGID, MIST encoders and NPAtlas added to §7 and `REGISTERED_ASSETS`, used under J's 2026-11-12 working assumption; NIST provenance and host rulings remain OPEN. Host question drafts (Qwen3-0.6B; FRIGID 10-21 release) are in the runbook for J to post. The conservative final excludes FRIGID and Qwen.
+- Deferred on purpose: the Kaggle integration notebook (Nov 26–Dec 5). It depends on which proposer passes Gate 1 and on measured offline packaging of FRIGID's Python 3.10 stack.
+- For J: 099 and 103/104 download third-party files from github.com (exclusion CSV, source archive; no clone or auth). If that conflicts with the "notebooks do not clone or pull from GitHub" rule, put both on Drive and point CONFIG at them.
+
 ## Post079 experiment suite built — 2026-11-11
 
 - Published for J review as [PR178](https://github.com/jcrawf3494/casmi26/pull/178), branch codex/post079-experiment-suite. Not merged; code Dataset publication waits for merge.
@@ -1857,6 +1867,9 @@ Layered ensemble, fused per molecule, always fill 25 slots, dedupe by InChIKey14
 | MS2DeepScore weights | Weights | ? | ☐ | check |
 | SIRIUS / CSI:FingerID | Software | ⚠ commercial restrictions likely | ☐ | ideas only unless verified; needs internet anyway |
 | NIST | DB | ❌ BANNED | ✔ | do not touch, incl. derivatives |
+| FRIGID (code + DLM decoder checkpoint) | Code/Weights | Apache-2.0 (repo LICENSE at commit 5adba44b; Zenodo 23543494 record) | ☐ working assumption J 2026-11-12 | Used by exp_103/104 only, in an isolated Python 3.10 environment. Decoder pretrained on up to 230M structures; `data/exclude_inchikeys.csv` (40,885 first blocks) defines the evaluation group only. NIST gradient path of decoder pretraining and a host ruling on the 10-21 release remain OPEN; host question drafted in docs/CLASS3_GENERATOR_RUNBOOK.md. Not cleared by this row. |
+| MIST encoder checkpoints (`mist_msg_aug.ckpt`) | Weights | MIT (Zenodo 23303289; coleygroup/MIST) | ☐ working assumption J 2026-11-12 | MassSpecGym-trained variant only (MassSpecGym host-cleared by name, 742991). Provenance of the synthetic augmentation spectra unverified. exp_104 fine-tunes it on our train-role spectra. |
+| NPAtlas structure download | DB | Recorded as CC BY 4.0, UNVERIFIED | ☐ | exp_111 count-only diagnostic (no training, nothing redistributed). Confirm licence and URL on npatlas.org before running. |
 
 ## 8. Infrastructure
 - Repo: `<github url TBD>` — notebooks thin, logic in `src/`
