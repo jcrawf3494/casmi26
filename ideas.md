@@ -413,3 +413,21 @@ Prioritize verified integration and hard validation before model scaling. Propos
 | idea_161 | exp_096_production-refit-package | BUILT, unexecuted; see runbook | Matched coverage/ranking/runtime evidence; no leaderboard gain claimed |
 | idea_162 | exp_097_verified-offline-inference | BUILT, unexecuted; see runbook | Matched coverage/ranking/runtime evidence; no leaderboard gain claimed |
 | idea_163 | exp_098_legacy-forward-inverse-evidence | BUILT, unexecuted; see runbook | Matched coverage/ranking/runtime evidence; no leaderboard gain claimed |
+
+## Class 3 generator plan and Track A checks — 2026-11-12
+
+| ID | Experiment | Status | Decision |
+|---|---|---|---|
+| idea_164 | exp_099_class3-benchmark | BUILT, unexecuted; see docs/CLASS3_GENERATOR_RUNBOOK.md | Gate 1 (exp_107) decides; no leaderboard gain claimed |
+| idea_165 | exp_100_class3-judge | BUILT, unexecuted; see docs/CLASS3_GENERATOR_RUNBOOK.md | Gate 1 (exp_107) decides; no leaderboard gain claimed |
+| idea_166 | exp_101_class3-edit-baseline | BUILT, unexecuted; see docs/CLASS3_GENERATOR_RUNBOOK.md | Gate 1 (exp_107) decides; no leaderboard gain claimed |
+| idea_167 | exp_102_derivative-proposer | BUILT, unexecuted; see docs/CLASS3_GENERATOR_RUNBOOK.md | Gate 1 (exp_107) decides; no leaderboard gain claimed |
+| idea_168 | exp_103_frigid-unchanged | BUILT, unexecuted; see docs/CLASS3_GENERATOR_RUNBOOK.md | Gate 1 (exp_107) decides; no leaderboard gain claimed |
+| idea_169 | exp_104_frigid-encoder-adaptation | BUILT, unexecuted; see docs/CLASS3_GENERATOR_RUNBOOK.md | Gate 1 (exp_107) decides; no leaderboard gain claimed |
+| idea_170 | exp_105_qwen-lora-generator | BUILT, unexecuted; see docs/CLASS3_GENERATOR_RUNBOOK.md | Gate 1 (exp_107) decides; no leaderboard gain claimed |
+| idea_171 | exp_106_exp019-audit | BUILT, unexecuted; see docs/CLASS3_GENERATOR_RUNBOOK.md | Gate 1 (exp_107) decides; no leaderboard gain claimed |
+| idea_172 | exp_107_class3-gate1 | BUILT, unexecuted; see docs/CLASS3_GENERATOR_RUNBOOK.md | Gate 1 (exp_107) decides; no leaderboard gain claimed |
+| idea_173 | exp_108_pool-key-hygiene | BUILT, unexecuted; see docs/CLASS3_GENERATOR_RUNBOOK.md | Gate 1 (exp_107) decides; no leaderboard gain claimed |
+| idea_174 | exp_109_mz-offset | BUILT, unexecuted; see docs/CLASS3_GENERATOR_RUNBOOK.md | Gate 1 (exp_107) decides; no leaderboard gain claimed |
+| idea_175 | exp_110_isotope-satellites | BUILT, unexecuted; see docs/CLASS3_GENERATOR_RUNBOOK.md | Gate 1 (exp_107) decides; no leaderboard gain claimed |
+| idea_176 | exp_111_off-database-structures | BUILT, unexecuted; see docs/CLASS3_GENERATOR_RUNBOOK.md | Gate 1 (exp_107) decides; no leaderboard gain claimed |

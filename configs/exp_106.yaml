@@ -1,0 +1,14 @@
+{
+  "revision": "v1",
+  "runs_on": "colab",
+  "seed": 42,
+  "tier": "Best",
+  "resume_run": null,
+  "external_data": false,
+  "cpu_threads": 2,
+  "exp_id": "exp_106",
+  "external_assets": [],
+  "train_path": null,
+  "molecules": 20000,
+  "max_len": 256
+}

@@ -1,0 +1,33 @@
+{
+  "revision": "v1",
+  "runs_on": "colab",
+  "seed": 42,
+  "tier": "Best",
+  "resume_run": null,
+  "external_data": true,
+  "cpu_threads": 2,
+  "exp_id": "exp_102",
+  "external_assets": [
+    "coconut"
+  ],
+  "benchmark_run": null,
+  "judge_run": null,
+  "seeds": 20,
+  "ppm": 10.0,
+  "depth": 2,
+  "max_products": 2000,
+  "limit": 1000,
+  "delta_grid": [
+    0.0,
+    1.0,
+    2.0,
+    4.0,
+    8.0
+  ],
+  "lambda_grid": [
+    0.0,
+    0.5,
+    1.0
+  ],
+  "bootstrap_draws": 2000
+}
