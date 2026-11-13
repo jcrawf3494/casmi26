@@ -96,6 +96,10 @@ def run(cfg,out,input_root,work):
     sio.write_json(out/'inputs.json',inventory)
     nb=json.loads(REFERENCE.read_text(encoding='utf-8'));ns={'__name__':'__main__'}
     stage=[];t0=time.monotonic()
+    force_full_visible=bool(cfg.get('force_full_visible'))
+    force_env='CASMI_FORCE_FULL_VISIBLE'
+    previous_force_env=os.environ.get(force_env)
+    if force_full_visible:os.environ[force_env]='1'
     try:
         for index,cell in enumerate(tqdm(nb['cells'],desc='Supplied baseline cells',miniters=5,maxinterval=20)):
             if cell['cell_type']!='code':continue
@@ -104,16 +108,34 @@ def run(cfg,out,input_root,work):
             if cfg['baseline_mode']=='smoke' and "COMMIT_MODE = 'fast'" in source:
                 source=source.replace("COMMIT_MODE = 'fast'","COMMIT_MODE = 'smoke'",1)
             ast.parse(source);before=time.monotonic();exec(compile(source,f'upstream_cell_{index}','exec'),ns)
-            if index==5 and cfg.get('force_full_visible'):
+            # The outer notebook's runner launches the frozen baseline in a child
+            # process. Its run-mode check happens again there, so the outer flag
+            # alone still leaves the frozen pipeline on its 12-molecule fast path.
+            # Set the competition rerun marker only inside that child runner when
+            # the caller explicitly requires a complete visible pass.
+            if force_full_visible and isinstance(ns.get('MODULES'),dict):
+                modules=ns['MODULES'];runner=modules.get('runner.py')
+                if isinstance(runner,str) and 'CASMI_FORCE_FULL_VISIBLE' not in runner:
+                    header="import os,sys,json,hashlib\nfrom pathlib import Path\n"
+                    if header not in runner:
+                        raise RuntimeError('Cannot safely enable full visible baseline mode: generated runner header changed')
+                    replacement=(header+
+                        "if os.environ.get('CASMI_FORCE_FULL_VISIBLE') == '1':\n"
+                        "    os.environ['KAGGLE_IS_COMPETITION_RERUN'] = '1'\n")
+                    modules['runner.py']=runner.replace(header,replacement,1)
+            if index==5 and force_full_visible:
                 ns['_CASMI_ACTUAL_RERUN']=bool(ns.get('IS_RERUN'))
                 ns.update(IS_RERUN=True,RUN_PIPELINE=True,SHOW=False)
             stage.append(dict(cell=index,seconds=time.monotonic()-before))
             sio.write_json(out/'stages.json',stage)
     finally:
+        if previous_force_env is None:os.environ.pop(force_env,None)
+        else:os.environ[force_env]=previous_force_env
         sio.write_json(out/'elapsed.json',dict(seconds=time.monotonic()-t0))
     real=bool(ns.get('PIPELINE_DONE'));hidden=bool(ns.get('_CASMI_ACTUAL_RERUN',ns.get('IS_RERUN')))
     for name in ['merge_report.json','spectral_parallax_report.json','provenance_tournament_report.json',
-                 'neural_candidate_features.parquet','effective_query_spectra.parquet']:
+                 'neural_candidate_features.parquet','effective_query_spectra.parquet',
+                 'execution_receipt.json','frozen_run_info.json']:
         if (work/name).exists():shutil.copy2(work/name,out/name)
     import pandas as pd
     comp=resolve_competition(input_root);expected=set(pd.read_parquet(comp/'test.parquet',columns=['molecule_id']).molecule_id.astype(str))
@@ -124,9 +146,24 @@ def run(cfg,out,input_root,work):
         # hidden rerun produces real predictions. Preserve its launch contract.
         if result.exists():shutil.copy2(result,work/'setup_placeholder_preview.csv')
         return dict(verdict='SETUP_ONLY',hidden_rerun=hidden,source_score='reported 0.481; not our score')
+    receipt_path=work/'execution_receipt.json'
+    if force_full_visible:
+        if not receipt_path.is_file():raise RuntimeError('Baseline runner did not write execution_receipt.json')
+        receipt=sio.read_json(receipt_path)
+        processed=int(receipt.get('processed_molecules',-1))
+        if processed!=len(expected):
+            raise RuntimeError(f'Full-visible baseline stopped early: processed {processed} of {len(expected)} test molecules; '
+                               'do not continue to edit scoring or use this CSV')
     validate(str(result),expected)
-    if not pd.read_csv(result).smiles.str.split(';').map(len).eq(25).all():raise ValueError('not all 25 slots filled')
-    return dict(verdict='READY_FOR_SCORING' if hidden else 'VISIBLE_SMOKE_ONLY',hidden_rerun=hidden,
+    frame=pd.read_csv(result,dtype=str,keep_default_na=False)
+    lengths=frame.smiles.str.split(';').map(len)
+    if not lengths.eq(25).all():
+        bad=frame.loc[~lengths.eq(25),['molecule_id']].copy();bad['slots']=lengths[~lengths.eq(25)].to_numpy()
+        raise ValueError(f'Baseline output has incomplete lists: {len(bad)}/{len(frame)} rows; '
+                         f'length_counts={lengths.value_counts().sort_index().to_dict()}; '
+                         f'first_bad={bad.head(8).to_dict("records")}')
+    verdict='READY_FOR_SCORING' if hidden else ('FULL_VISIBLE_READY' if force_full_visible else 'VISIBLE_SMOKE_ONLY')
+    return dict(verdict=verdict,hidden_rerun=hidden,processed_molecules=int(len(expected)),
         source_score='reported 0.481; score this version on Kaggle',seconds=time.monotonic()-t0)
 
 
