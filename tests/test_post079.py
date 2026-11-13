@@ -132,7 +132,7 @@ def test_benchmark_original_spectra_reference_exclusion_and_all_cache_training(t
     io.write_frame(pool/'pool.parquet',pf);np.save(pool/'fingerprints.npy',np.stack([sd.chemistry(s)[-1] for s in pf.smiles]))
     io.write_json(pool/'ready.json',dict(rows=8))
     raw=pd.DataFrame([dict(normalized_smiles=s,inchikey14=r[0],ms2_mzs=[10.,20.,30.,40.,50.],
-        ms2_normalized_intensities=[1.,.8,.6,.4,.2],precursor_mz=r[2]+1.007276,adduct='[M+H]+',instrument_type='original instrument') for s,r in zip(smiles,rows)])
+        ms2_normalized_intensities=[1.,.8,.6,.4,.2],precursor_mz=r[2]+1.007276,adduct='[M+H]+',ionization_mode='positive',instrument_type='original instrument') for s,r in zip(smiles,rows)])
     source=tmp_path/'train.parquet';io.write_frame(source,raw)
     paths=SimpleNamespace(WORK=tmp_path,CKPTS=tmp_path/'ckpts',TRAIN_PARQUET=source)
     cfg=dict(cache='cache',pool='pool',train_path=None,tier='Best',seed=42,train_fraction=.5,calibration_end=.75,
@@ -142,9 +142,22 @@ def test_benchmark_original_spectra_reference_exclusion_and_all_cache_training(t
     assert exported.ms2_mzs.map(len).eq(5).all()  # Original full spectra, not the smaller cache.
     assert set(exported.instrument_type)=={'original instrument'}
     assert not {'answer_key','normalized_smiles','inchikey14'}&set(exported)
+    assert 'exact_mass' in queries
+    # Simulate the already-published 087 schema and a noisy observed mass.
+    legacy=queries.drop(columns='exact_mass').copy();legacy['neutral_mass']+=7
+    io.write_frame(output/'baseline_input/labels.parquet',legacy)
     adapted=data.prebuilt_cohort(source,tmp_path/'adapted',dict(prebuilt_input=str(output/'baseline_input'),batch_rows=3))
     reference=pd.read_parquet(adapted/'train.parquet')
     assert not set(reference.inchikey14)&set(queries.answer_key)
+    labels=pd.read_parquet(tmp_path/'adapted/labels.parquet')
+    assert np.allclose(labels.exact_mass,queries.exact_mass)
+    assert not np.allclose(labels.exact_mass,labels.neutral_mass)
+    # Exercise the observer that actually crashed, not just the cohort export.
+    from casmi import baseline_audit as audit
+    io.write_json(tmp_path/'adapted/audit_config.json',dict(alternative_adducts=[],capture_ppm=40.))
+    audit.source_windows(dict(P=SimpleNamespace(mass=pf.mass.to_numpy(),smiles=pf.smiles.to_numpy())),tmp_path/'adapted')
+    membership=pd.read_parquet(tmp_path/'adapted/source_membership.parquet')
+    assert membership.loc[membership.source.eq('main'),'answer_present'].eq(True).all()
     view=data.View(output)
     # Train-time pool retrieval supplies additional train identities absent from the baseline subset.
     baseline=pd.DataFrame(dict(molecule_id=queries.molecule_id,smiles=[';'.join(smiles)]*len(queries)))
@@ -153,6 +166,49 @@ def test_benchmark_original_spectra_reference_exclusion_and_all_cache_training(t
     _,result=training.fit(view,slates,queries,mc,'compact',tmp_path/'all_cache_fit')
     assert len(result['scope']['training_keys'])==4
     assert result['unique_training_molecules']>0
+
+
+@pytest.mark.parametrize('broken', ['missing_structure', 'invalid_structure', 'invalid_mass'])
+def test_bad_benchmark_labels_fail_before_reference_scan(tmp_path,broken):
+    labels=pd.DataFrame(dict(molecule_id=['a'],answer_key=['a'],answer_smiles=['CCO'],
+                             role=['report'],novelty_proxy=['C2']))
+    if broken=='missing_structure':labels=labels.drop(columns='answer_smiles')
+    elif broken=='invalid_structure':labels['answer_smiles']='not a structure'
+    else:labels['exact_mass']=np.nan
+    source=tmp_path/'benchmark';source.mkdir();io.write_frame(source/'labels.parquet',labels)
+    with pytest.raises(ValueError,match='Benchmark labels|Invalid benchmark'):
+        data.prebuilt_cohort(tmp_path/'unreadable_train.parquet',tmp_path/'out',dict(prebuilt_input=str(source)))
+    assert not (tmp_path/'out/input/reference.pending.parquet').exists()
+
+
+def test_exp088_v4_repairs_labels_before_calling_existing_audit(tmp_path,monkeypatch):
+    import json,time
+    from casmi import baseline_audit as audit
+    source=tmp_path/'input/casmi26-hard-benchmark-v1';source.mkdir(parents=True)
+    labels=pd.DataFrame(dict(molecule_id=['a'],answer_key=['a'],answer_smiles=['CCO'],
+        role=['report'],novelty_proxy=['C2'],neutral_mass=[222.]))
+    spectra=pd.DataFrame(dict(molecule_id=['a'],precursor_mz=[47.049141],
+        adduct=['[M+H]+'],ionization_mode=['positive'],spectrum_id=['s0'],
+        ms2_mzs=[[10.,20.]],ms2_normalized_intensities=[[1.,.5]],collision_energy_ev=[[20.]]))
+    io.write_frame(source/'labels.parquet',labels);io.write_frame(source/'test.parquet',spectra)
+    spectra=pd.read_parquet(source/'test.parquet')
+    labels[['molecule_id']].assign(smiles='CCO').to_csv(source/'sample_submission.csv',index=False)
+    out=tmp_path/'working/run';out.mkdir(parents=True)
+    def existing_audit(cfg,out,input_root,work):
+        assert Path(cfg['prebuilt_input']).relative_to(out).parts[0]=='input'
+        repaired=pd.read_parquet(Path(cfg['prebuilt_input'])/'labels.parquet')
+        assert repaired.exact_mass.iloc[0]==pytest.approx(sd.chemistry('CCO')[2])
+        assert repaired.neutral_mass.iloc[0]==222.
+        pd.testing.assert_frame_equal(pd.read_parquet(Path(cfg['prebuilt_input'])/'test.parquet'),spectra)
+        return dict(verdict='FIXTURE_COMPLETE')
+    monkeypatch.setattr(audit,'run',existing_audit)
+    notebook=json.loads((Path(__file__).parents[1]/'notebooks/exp_088_hard-baseline-replay_v4.ipynb').read_text(encoding='utf-8'))
+    ns=dict(INPUT=tmp_path/'input',OUT=out,CONFIG=dict(heartbeat_seconds=60,source_window_batch_rows=1024),Path=Path,np=np,time=time,sio=io,CASMI_CODE_INFO=dict(commit='fixture'),
+            paths=SimpleNamespace(WORK=tmp_path/'working'))
+    exec(compile(''.join(notebook['cells'][4]['source']),'exp088_v4_workflow','exec'),ns)
+    assert ns['METRICS']['verdict']=='FIXTURE_COMPLETE'
+    assert not ns['_HEARTBEAT_THREAD'].is_alive()
+    assert 'exact_mass' not in pd.read_parquet(source/'labels.parquet')
 
 
 def test_published_zip_layout_preserves_model_and_retriever_directories(tmp_path):

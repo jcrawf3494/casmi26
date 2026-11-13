@@ -7,7 +7,7 @@ import time
 
 
 def main():
-    from casmi import baseline_audit as audit, sprint_io as io
+    from casmi import baseline_audit as audit, sprint_io as io, baseline_engine2 as coverage
     source=Path(sys.argv[1]);root=Path(sys.argv[3]).resolve()
     out=Path(os.environ['CASMI_AUDIT_OUT']);comp=Path(os.environ['CASMI_AUDIT_INPUT'])
     os.chdir(root);sys.path.insert(0,str(source.parent))
@@ -27,6 +27,9 @@ def main():
         print(f'PIPELINE CELL {index} START',flush=True)
         try:
             text=''.join(cell['source'])
+            engine_contract = index == 32 and 'eng_runner.py' in text
+            if engine_contract:
+                text = coverage.adapt(text)
             if index==28:
                 original="assert comp in {f'/kaggle/input/{slug}', f'/kaggle/input/competitions/{slug}'}"
                 replacement="assert comp == os.path.realpath(os.environ['CASMI_AUDIT_INPUT'])"
@@ -34,6 +37,8 @@ def main():
                     text=text.replace(original,replacement,1)
                     status='diagnostic_path_preflight'
             exec(compile(text,f'original_engine_cell_{index}','exec'),scope)
+            if engine_contract:
+                coverage.verify(scope, out, comp)
             if index==26:scope['COMP']=str(comp)
             observed=time.monotonic()
             audit.observe(scope,index,out)

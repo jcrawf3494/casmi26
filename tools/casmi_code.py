@@ -330,7 +330,7 @@ def header_attach(nb: dict) -> list[str] | None:
                 line = m.group(1).strip()
                 if line.lower().startswith("none"):
                     return []
-                return re.findall(r"[a-z0-9][a-z0-9-]*[a-z0-9]", line.replace("`", " "))
+                return re.findall(r"[a-z0-9][a-z0-9-]*[a-z0-9]", line.replace("`", " "), flags=re.I)
             break                                  # only the header (first markdown cell) counts
     return None
 

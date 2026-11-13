@@ -1,0 +1,726 @@
+Time
+#
+Log Message
+10.4s	1	0.00s - Debugger warning: It seems that frozen modules are being used, which may
+10.4s	2	0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off
+10.4s	3	0.00s - to python to disable frozen modules.
+10.4s	4	0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.
+11.1s	5	0.00s - Debugger warning: It seems that frozen modules are being used, which may
+11.1s	6	0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off
+11.1s	7	0.00s - to python to disable frozen modules.
+11.1s	8	0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.
+16.8s	9	[cell 00 done] casmi code · commit 8af1dee76285176e0182b04cc0964bbaa22cedd6 · built 2026-11-12T06:49Z · attached: casmi26-code, casmi26-baseline-source, casmi26-wheels, casmi26-attributed-v4g-reproduction-assets, casmi26-pubchem-popularity-prior, casmi26-natural-product-panel-benchmark, casmi26-natural-product-knowledge-table, casmi-spectrum-model-v1, casmi26-fold-safe-fpnet, casmi26-lotus-candidates, casmi26-scorer-train-v80, casmi26-hard-benchmark-v1, enveda-CASMI26-molecule-id-mass-spectra
+16.8s	10	[cell 01 done] exp_088 Best
+17.0s	11	  runtime: kaggle (colab marker=False, kaggle marker=True)
+18.8s	12	Looking in links: /kaggle/input/datasets/dmitriigluzdov/casmi26-attributed-v4g-reproduction-assets/rdkit-2026-3-3-wheel, /kaggle/input/datasets/dmitriigluzdov/casmi26-attributed-v4g-reproduction-assets/rdkit-wheels, /kaggle/input/datasets/jcrawf1077/casmi26-baseline-source/wheels, /kaggle/input/datasets/jcrawf1077/casmi26-wheels
+18.8s	13	Processing /kaggle/input/datasets/dmitriigluzdov/casmi26-attributed-v4g-reproduction-assets/rdkit-2026-3-3-wheel/rdkit-2026.3.3-cp313-cp313-manylinux_2_28_x86_64.whl
+19.0s	14	Looking in links: /kaggle/input/datasets/dmitriigluzdov/casmi26-attributed-v4g-reproduction-assets/rdkit-2026-3-3-wheel, /kaggle/input/datasets/dmitriigluzdov/casmi26-attributed-v4g-reproduction-assets/rdkit-wheels, /kaggle/input/datasets/jcrawf1077/casmi26-baseline-source/wheels, /kaggle/input/datasets/jcrawf1077/casmi26-wheels
+19.0s	15	Processing /kaggle/input/datasets/dmitriigluzdov/casmi26-attributed-v4g-reproduction-assets/rdkit-2026-3-3-wheel/rdkit-2026.3.3-cp313-cp313-manylinux_2_28_x86_64.whl
+19.8s	16	Processing /kaggle/input/datasets/jcrawf1077/casmi26-baseline-source/wheels/transformers-4.57.3-py3-none-any.whl
+20.0s	17	Processing /kaggle/input/datasets/jcrawf1077/casmi26-baseline-source/wheels/transformers-4.57.3-py3-none-any.whl
+20.2s	18	Requirement already satisfied: lightgbm==4.6.0 in /usr/local/lib/python3.13/dist-packages (4.6.0)
+20.2s	19	Requirement already satisfied: numpy in /usr/local/lib/python3.13/dist-packages (from rdkit==2026.03.3) (2.1.3)
+20.2s	20	Requirement already satisfied: Pillow in /usr/local/lib/python3.13/dist-packages (from rdkit==2026.03.3) (13.0.0)
+20.2s	21	Requirement already satisfied: filelock in /usr/local/lib/python3.13/dist-packages (from transformers==4.57.3) (4.2.4)
+20.2s	22	Processing /kaggle/input/datasets/jcrawf1077/casmi26-baseline-source/wheels/huggingface_hub-0.36.2-py3-none-any.whl (from transformers==4.57.3)
+20.3s	23	Requirement already satisfied: packaging>=20.0 in /usr/local/lib/python3.13/dist-packages (from transformers==4.57.3) (26.3)
+20.3s	24	Requirement already satisfied: pyyaml>=5.1 in /usr/local/lib/python3.13/dist-packages (from transformers==4.57.3) (6.0.3)
+20.3s	25	Requirement already satisfied: regex!=2019.12.17 in /usr/local/lib/python3.13/dist-packages (from transformers==4.57.3) (2025.11.3)
+20.3s	26	Requirement already satisfied: requests in /usr/local/lib/python3.13/dist-packages (from transformers==4.57.3) (2.34.2)
+20.3s	27	Processing /kaggle/input/datasets/jcrawf1077/casmi26-baseline-source/wheels/tokenizers-0.22.2-cp39-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (from transformers==4.57.3)
+20.4s	28	Requirement already satisfied: safetensors>=0.4.3 in /usr/local/lib/python3.13/dist-packages (from transformers==4.57.3) (0.8.0)
+20.4s	29	Requirement already satisfied: tqdm>=4.27 in /usr/local/lib/python3.13/dist-packages (from transformers==4.57.3) (4.67.3)
+20.4s	30	Requirement already satisfied: scipy in /usr/local/lib/python3.13/dist-packages (from lightgbm==4.6.0) (1.16.3)
+20.4s	31	Requirement already satisfied: fsspec>=2023.5.0 in /usr/local/lib/python3.13/dist-packages (from huggingface-hub<1.0,>=0.34.0->transformers==4.57.3) (2025.12.0)
+20.4s	32	Requirement already satisfied: hf-xet<2.0.0,>=1.1.3 in /usr/local/lib/python3.13/dist-packages (from huggingface-hub<1.0,>=0.34.0->transformers==4.57.3) (1.7.0)
+20.4s	33	Requirement already satisfied: typing-extensions>=3.7.4.3 in /usr/local/lib/python3.13/dist-packages (from huggingface-hub<1.0,>=0.34.0->transformers==4.57.3) (4.16.0)
+20.4s	34	Requirement already satisfied: lightgbm==4.6.0 in /usr/local/lib/python3.13/dist-packages (4.6.0)
+20.4s	35	Requirement already satisfied: numpy in /usr/local/lib/python3.13/dist-packages (from rdkit==2026.03.3) (2.1.3)
+20.4s	36	Requirement already satisfied: Pillow in /usr/local/lib/python3.13/dist-packages (from rdkit==2026.03.3) (13.0.0)
+20.4s	37	Requirement already satisfied: filelock in /usr/local/lib/python3.13/dist-packages (from transformers==4.57.3) (4.2.4)
+20.4s	38	Processing /kaggle/input/datasets/jcrawf1077/casmi26-baseline-source/wheels/huggingface_hub-0.36.2-py3-none-any.whl (from transformers==4.57.3)
+20.4s	39	Requirement already satisfied: packaging>=20.0 in /usr/local/lib/python3.13/dist-packages (from transformers==4.57.3) (26.3)
+20.4s	40	Requirement already satisfied: pyyaml>=5.1 in /usr/local/lib/python3.13/dist-packages (from transformers==4.57.3) (6.0.3)
+20.4s	41	Requirement already satisfied: regex!=2019.12.17 in /usr/local/lib/python3.13/dist-packages (from transformers==4.57.3) (2025.11.3)
+20.4s	42	Requirement already satisfied: requests in /usr/local/lib/python3.13/dist-packages (from transformers==4.57.3) (2.34.2)
+20.4s	43	Processing /kaggle/input/datasets/jcrawf1077/casmi26-baseline-source/wheels/tokenizers-0.22.2-cp39-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (from transformers==4.57.3)
+20.4s	44	Requirement already satisfied: safetensors>=0.4.3 in /usr/local/lib/python3.13/dist-packages (from transformers==4.57.3) (0.8.0)
+20.4s	45	Requirement already satisfied: tqdm>=4.27 in /usr/local/lib/python3.13/dist-packages (from transformers==4.57.3) (4.67.3)
+20.4s	46	Requirement already satisfied: scipy in /usr/local/lib/python3.13/dist-packages (from lightgbm==4.6.0) (1.16.3)
+20.4s	47	Requirement already satisfied: fsspec>=2023.5.0 in /usr/local/lib/python3.13/dist-packages (from huggingface-hub<1.0,>=0.34.0->transformers==4.57.3) (2025.12.0)
+20.4s	48	Requirement already satisfied: hf-xet<2.0.0,>=1.1.3 in /usr/local/lib/python3.13/dist-packages (from huggingface-hub<1.0,>=0.34.0->transformers==4.57.3) (1.7.0)
+20.4s	49	Requirement already satisfied: typing-extensions>=3.7.4.3 in /usr/local/lib/python3.13/dist-packages (from huggingface-hub<1.0,>=0.34.0->transformers==4.57.3) (4.16.0)
+20.5s	50	Requirement already satisfied: charset_normalizer<4,>=2 in /usr/local/lib/python3.13/dist-packages (from requests->transformers==4.57.3) (3.4.9)
+20.5s	51	Requirement already satisfied: idna<4,>=2.5 in /usr/local/lib/python3.13/dist-packages (from requests->transformers==4.57.3) (3.20)
+20.5s	52	Requirement already satisfied: urllib3<3,>=1.26 in /usr/local/lib/python3.13/dist-packages (from requests->transformers==4.57.3) (2.8.0)
+20.5s	53	Requirement already satisfied: certifi>=2023.5.7 in /usr/local/lib/python3.13/dist-packages (from requests->transformers==4.57.3) (2026.10.23)
+20.7s	54	Requirement already satisfied: charset_normalizer<4,>=2 in /usr/local/lib/python3.13/dist-packages (from requests->transformers==4.57.3) (3.4.9)
+20.7s	55	Requirement already satisfied: idna<4,>=2.5 in /usr/local/lib/python3.13/dist-packages (from requests->transformers==4.57.3) (3.20)
+20.7s	56	Requirement already satisfied: urllib3<3,>=1.26 in /usr/local/lib/python3.13/dist-packages (from requests->transformers==4.57.3) (2.8.0)
+20.7s	57	Requirement already satisfied: certifi>=2023.5.7 in /usr/local/lib/python3.13/dist-packages (from requests->transformers==4.57.3) (2026.10.23)
+22.8s	58	Installing collected packages: rdkit, huggingface-hub, tokenizers, transformers
+23.0s	59	Installing collected packages: rdkit, huggingface-hub, tokenizers, transformers
+24.0s	60	  Attempting uninstall: huggingface-hub
+24.0s	61	    Found existing installation: huggingface_hub 1.33.0
+24.1s	62	    Uninstalling huggingface_hub-1.33.0:
+24.2s	63	  Attempting uninstall: huggingface-hub
+24.2s	64	    Found existing installation: huggingface_hub 1.33.0
+24.2s	65	    Uninstalling huggingface_hub-1.33.0:
+24.4s	66	      Successfully uninstalled huggingface_hub-1.33.0
+24.6s	67	      Successfully uninstalled huggingface_hub-1.33.0
+24.7s	68	  Attempting uninstall: tokenizers
+24.7s	69	    Found existing installation: tokenizers 0.23.3
+24.7s	70	    Uninstalling tokenizers-0.23.3:
+24.9s	71	      Successfully uninstalled tokenizers-0.23.3
+24.9s	72	  Attempting uninstall: tokenizers
+24.9s	73	    Found existing installation: tokenizers 0.23.3
+24.9s	74	    Uninstalling tokenizers-0.23.3:
+24.9s	75	      Successfully uninstalled tokenizers-0.23.3
+24.9s	76	  Attempting uninstall: transformers
+25.0s	77	    Found existing installation: transformers 5.20.2
+25.1s	78	  Attempting uninstall: transformers
+25.1s	79	    Found existing installation: transformers 5.20.2
+25.8s	80	    Uninstalling transformers-5.20.2:
+26.0s	81	    Uninstalling transformers-5.20.2:
+29.9s	82	      Successfully uninstalled transformers-5.20.2
+30.1s	83	      Successfully uninstalled transformers-5.20.2
+37.4s	84	
+37.4s	85	ERROR: pip's dependency resolver does not currently take into account all the packages that are installed. This behaviour is the source of the following dependency conflicts.
+37.4s	86	gradio-client 2.7.2 requires huggingface-hub<3.0,>=1.16.0, but you have huggingface-hub 0.36.2 which is incompatible.
+37.4s	87	gradio 6.30.0 requires huggingface-hub<3.0,>=1.16.0, but you have huggingface-hub 0.36.2 which is incompatible.
+37.4s	88	gradio 6.30.0 requires pillow<13.0,>=8.0, but you have pillow 13.0.0 which is incompatible.
+37.4s	89	diffusers 0.42.0 requires huggingface-hub<3.0,>=1.32.0, but you have huggingface-hub 0.36.2 which is incompatible.
+37.5s	90	Successfully installed huggingface-hub-0.36.2 rdkit-2026.3.3 tokenizers-0.22.2 transformers-4.57.3
+37.6s	91	
+37.6s	92	Successfully installed huggingface-hub-0.36.2 rdkit-2026.3.3 tokenizers-0.22.2 transformers-4.57.3
+37.6s	93	ERROR: pip's dependency resolver does not currently take into account all the packages that are installed. This behaviour is the source of the following dependency conflicts.
+37.6s	94	gradio-client 2.7.2 requires huggingface-hub<3.0,>=1.16.0, but you have huggingface-hub 0.36.2 which is incompatible.
+37.6s	95	gradio 6.30.0 requires huggingface-hub<3.0,>=1.16.0, but you have huggingface-hub 0.36.2 which is incompatible.
+37.6s	96	gradio 6.30.0 requires pillow<13.0,>=8.0, but you have pillow 13.0.0 which is incompatible.
+37.6s	97	diffusers 0.42.0 requires huggingface-hub<3.0,>=1.32.0, but you have huggingface-hub 0.36.2 which is incompatible.
+37.6s	98	
+37.6s	99	ERROR: pip's dependency resolver does not currently take into account all the packages that are installed. This behaviour is the source of the following dependency conflicts.
+37.6s	100	gradio-client 2.7.2 requires huggingface-hub<3.0,>=1.16.0, but you have huggingface-hub 0.36.2 which is incompatible.
+37.6s	101	gradio 6.30.0 requires huggingface-hub<3.0,>=1.16.0, but you have huggingface-hub 0.36.2 which is incompatible.
+37.6s	102	gradio 6.30.0 requires pillow<13.0,>=8.0, but you have pillow 13.0.0 which is incompatible.
+37.6s	103	diffusers 0.42.0 requires huggingface-hub<3.0,>=1.32.0, but you have huggingface-hub 0.36.2 which is incompatible.
+50.3s	104	[cell 02 done] 3.13.16 (main, Oct  1 2026, 15:40:24) [GCC 13.3.0] 2.11.0+cu130 2026.03.3 outputs: /kaggle/working/ckpts/exp_088/v3/20261113-0430
+51.6s	105	[cell 03] Benchmark preflight passed: 512 molecules; 4996 spectra; exact_mass ready. Source attachment unchanged.
+51.6s	106	[cell 03] Streaming audit repair verified: disk batches 4096 rows; full cohort retained.
+112.6s	107	[088 status] Workflow elapsed 1.0 min | latest log: reference filtering / baseline setup | inner engine output may be buffered
+172.7s	108	[088 status] Workflow elapsed 2.0 min | latest log: reference filtering / baseline setup | inner engine output may be buffered
+232.8s	109	[088 status] Workflow elapsed 3.0 min | latest log: reference filtering / baseline setup | inner engine output may be buffered
+292.9s	110	[088 status] Workflow elapsed 4.0 min | latest log: reference filtering / baseline setup | inner engine output may be buffered
+353.0s	111	[088 status] Workflow elapsed 5.0 min | latest log: reference filtering / baseline setup | inner engine output may be buffered
+413.3s	112	[088 status] Workflow elapsed 6.0 min | latest log: reference filtering / baseline setup | inner engine output may be buffered
+473.3s	113	[088 status] Workflow elapsed 7.0 min | latest log: reference filtering / baseline setup | inner engine output may be buffered
+533.3s	114	[088 status] Workflow elapsed 8.0 min | latest log: reference filtering / baseline setup | inner engine output may be buffered
+593.4s	115	[088 status] Workflow elapsed 9.0 min | latest log: reference filtering / baseline setup | inner engine output may be buffered
+653.5s	116	[088 status] Workflow elapsed 10.0 min | latest log: reference filtering / baseline setup | inner engine output may be buffered
+713.5s	117	[088 status] Workflow elapsed 11.0 min | latest log: reference filtering / baseline setup | inner engine output may be buffered
+773.6s	118	[088 status] Workflow elapsed 12.0 min | latest log: reference filtering / baseline setup | inner engine output may be buffered
+833.8s	119	[088 status] Workflow elapsed 13.0 min | latest log: reference filtering / baseline setup | inner engine output may be buffered
+893.9s	120	[088 status] Workflow elapsed 14.0 min | latest log: reference filtering / baseline setup | inner engine output may be buffered
+954.7s	121	[088 status] Workflow elapsed 15.1 min | latest log: reference filtering / baseline setup | inner engine output may be buffered
+1015.3s	122	[088 status] Workflow elapsed 16.1 min | latest log: reference filtering / baseline setup | inner engine output may be buffered
+1076.0s	123	[088 status] Workflow elapsed 17.1 min | latest log: reference filtering / baseline setup | inner engine output may be buffered
+1138.0s	124	[088 status] Workflow elapsed 18.1 min | latest log: reference filtering / baseline setup | inner engine output may be buffered
+1198.4s	125	[088 status] Workflow elapsed 19.1 min | latest log: reference filtering / baseline setup | inner engine output may be buffered
+1258.6s	126	[088 status] Workflow elapsed 20.1 min | latest log: reference filtering / baseline setup | inner engine output may be buffered
+1320.7s	127	[088 status] Workflow elapsed 21.1 min | latest log: reference filtering / baseline setup | inner engine output may be buffered
+1380.0s	128	[088 status] Workflow elapsed 22.1 min | latest log: reference filtering / baseline setup | inner engine output may be buffered
+1439.9s	129	[088 status] Workflow elapsed 23.1 min | latest log: reference filtering / baseline setup | inner engine output may be buffered
+1502.5s	130	[088 status] Workflow elapsed 24.1 min | latest log: reference filtering / baseline setup | inner engine output may be buffered
+1562.5s	131	[088 status] Workflow elapsed 25.2 min | latest log: reference filtering / baseline setup | inner engine output may be buffered
+1622.6s	132	[088 status] Workflow elapsed 26.2 min | latest log: reference filtering / baseline setup | inner engine output may be buffered
+1683.3s	133	[088 status] Workflow elapsed 27.2 min | latest log: reference filtering / baseline setup | inner engine output may be buffered
+1743.4s	134	[088 status] Workflow elapsed 28.2 min | latest log: reference filtering / baseline setup | inner engine output may be buffered
+1803.5s	135	[088 status] Workflow elapsed 29.2 min | latest log: reference filtering / baseline setup | inner engine output may be buffered
+1864.1s	136	[088 status] Workflow elapsed 30.2 min | latest log: reference filtering / baseline setup | inner engine output may be buffered
+1924.3s	137	[088 status] Workflow elapsed 31.2 min | latest log: reference filtering / baseline setup | inner engine output may be buffered
+1985.2s	138	[088 status] Workflow elapsed 32.2 min | latest log: reference filtering / baseline setup | inner engine output may be buffered
+2047.5s	139	[088 status] Workflow elapsed 33.2 min | latest log: reference filtering / baseline setup | inner engine output may be buffered
+2106.5s	140	[088 status] Workflow elapsed 34.2 min | latest log: reference filtering / baseline setup | inner engine output may be buffered
+2167.1s	141	[088 status] Workflow elapsed 35.2 min | latest log: reference filtering / baseline setup | inner engine output may be buffered
+2229.1s	142	[088 status] Workflow elapsed 36.3 min | latest log: reference filtering / baseline setup | inner engine output may be buffered
+2288.2s	143	[088 status] Workflow elapsed 37.3 min | latest log: reference filtering / baseline setup | inner engine output may be buffered
+2348.3s	144	[088 status] Workflow elapsed 38.3 min | latest log: reference filtering / baseline setup | inner engine output may be buffered
+2409.0s	145	[088 status] Workflow elapsed 39.3 min | latest log: reference filtering / baseline setup | inner engine output may be buffered
+2469.3s	146	[088 status] Workflow elapsed 40.3 min | latest log: reference filtering / baseline setup | inner engine output may be buffered
+2531.2s	147	[088 status] Workflow elapsed 41.3 min | latest log: reference filtering / baseline setup | inner engine output may be buffered
+2593.4s	148	[088 status] Workflow elapsed 42.3 min | latest log: reference filtering / baseline setup | inner engine output may be buffered
+2654.5s	149	[088 status] Workflow elapsed 43.4 min | latest log: reference filtering / baseline setup | inner engine output may be buffered
+2714.9s	150	[088 status] Workflow elapsed 44.4 min | latest log: reference filtering / baseline setup | inner engine output may be buffered
+2778.5s	151	[088 status] Workflow elapsed 45.4 min | latest log: reference filtering / baseline setup | inner engine output may be buffered
+2839.9s	152	[088 status] Workflow elapsed 46.4 min | latest log: reference filtering / baseline setup | inner engine output may be buffered
+2903.0s	153	[088 status] Workflow elapsed 47.5 min | latest log: reference filtering / baseline setup | inner engine output may be buffered
+2966.8s	154	[088 status] Workflow elapsed 48.5 min | latest log: reference filtering / baseline setup | inner engine output may be buffered
+3023.5s	155	[088 status] Workflow elapsed 49.5 min | latest log: reference filtering / baseline setup | inner engine output may be buffered
+3088.6s	156	[088 status] Workflow elapsed 50.6 min | latest log: reference filtering / baseline setup | inner engine output may be buffered
+3151.9s	157	[088 status] Workflow elapsed 51.6 min | latest log: reference filtering / baseline setup | inner engine output may be buffered
+3210.5s	158	[088 status] Workflow elapsed 52.6 min | latest log: reference filtering / baseline setup | inner engine output may be buffered
+3270.5s	159	[088 status] Workflow elapsed 53.6 min | latest log: reference filtering / baseline setup | inner engine output may be buffered
+3330.7s	160	[088 status] Workflow elapsed 54.7 min | latest log: reference filtering / baseline setup | inner engine output may be buffered
+3391.0s	161	[088 status] Workflow elapsed 55.7 min | latest log: reference filtering / baseline setup | inner engine output may be buffered
+3452.1s	162	[088 status] Workflow elapsed 56.7 min | latest log: reference filtering / baseline setup | inner engine output may be buffered
+3513.3s	163	[088 status] Workflow elapsed 57.7 min | latest log: reference filtering / baseline setup | inner engine output may be buffered
+3572.9s	164	[088 status] Workflow elapsed 58.7 min | latest log: reference filtering / baseline setup | inner engine output may be buffered
+3632.9s	165	[088 status] Workflow elapsed 59.7 min | latest log: reference filtering / baseline setup | inner engine output may be buffered
+3693.0s	166	[088 status] Workflow elapsed 60.7 min | latest log: reference filtering / baseline setup | inner engine output may be buffered
+3753.5s	167	[088 status] Workflow elapsed 61.7 min | latest log: reference filtering / baseline setup | inner engine output may be buffered
+3792.7s	168	8 modules and the pinned pipeline source ready (0.37 MB)
+3792.7s	169	Fragment source: eeacdcf0afb1
+3793.3s	170	в–¶ Official RDKit wheel
+3793.5s	171	Official-metric RDKit: 2026.03.3
+3793.5s	172	  done in 0 s
+3793.8s	173	OURS BUNDLE READY: ['config.json', 'config_used.json', 'features.py', 'final_model.pt', 'model.py'] from /kaggle/input/datasets/jcrawf1077/casmi26-scorer-train-v80
+3793.8s	174	в–¶ Public 0.465 pipeline
+3803.1s	175	  вњ“    0.2 min   Documentation prior table                       3 s
+3813.4s	176	[088 status] Workflow elapsed 62.7 min | latest log: rdkit 2026.03.3 | inner engine output may be buffered
+3822.5s	177	  вњ“    0.5 min   Datasets, priors and wheels                    19 s
+3873.4s	178	[088 status] Workflow elapsed 63.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+3933.4s	179	[088 status] Workflow elapsed 64.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+3993.4s	180	[088 status] Workflow elapsed 65.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+4053.4s	181	[088 status] Workflow elapsed 66.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+4113.4s	182	[088 status] Workflow elapsed 67.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+4173.5s	183	[088 status] Workflow elapsed 68.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+4233.4s	184	[088 status] Workflow elapsed 69.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+4293.4s	185	[088 status] Workflow elapsed 70.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+4353.5s	186	[088 status] Workflow elapsed 71.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+4413.5s	187	[088 status] Workflow elapsed 72.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+4473.5s	188	[088 status] Workflow elapsed 73.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+4533.5s	189	[088 status] Workflow elapsed 74.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+4593.5s	190	[088 status] Workflow elapsed 75.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+4653.5s	191	[088 status] Workflow elapsed 76.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+4713.5s	192	[088 status] Workflow elapsed 77.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+4773.5s	193	[088 status] Workflow elapsed 78.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+4833.5s	194	[088 status] Workflow elapsed 79.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+4893.5s	195	[088 status] Workflow elapsed 80.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+4953.5s	196	[088 status] Workflow elapsed 81.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+5013.5s	197	[088 status] Workflow elapsed 82.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+5073.5s	198	[088 status] Workflow elapsed 83.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+5133.5s	199	[088 status] Workflow elapsed 84.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+5193.5s	200	[088 status] Workflow elapsed 85.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+5253.5s	201	[088 status] Workflow elapsed 86.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+5313.5s	202	[088 status] Workflow elapsed 87.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+5373.5s	203	[088 status] Workflow elapsed 88.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+5433.5s	204	[088 status] Workflow elapsed 89.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+5493.5s	205	[088 status] Workflow elapsed 90.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+5553.5s	206	[088 status] Workflow elapsed 91.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+5613.5s	207	[088 status] Workflow elapsed 92.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+5673.5s	208	[088 status] Workflow elapsed 93.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+5733.5s	209	[088 status] Workflow elapsed 94.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+5793.5s	210	[088 status] Workflow elapsed 95.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+5853.5s	211	[088 status] Workflow elapsed 96.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+5913.5s	212	[088 status] Workflow elapsed 97.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+5973.5s	213	[088 status] Workflow elapsed 98.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+6033.5s	214	[088 status] Workflow elapsed 99.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+6093.5s	215	[088 status] Workflow elapsed 100.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+6153.5s	216	[088 status] Workflow elapsed 101.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+6213.5s	217	[088 status] Workflow elapsed 102.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+6273.5s	218	[088 status] Workflow elapsed 103.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+6333.5s	219	[088 status] Workflow elapsed 104.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+6393.5s	220	[088 status] Workflow elapsed 105.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+6453.6s	221	[088 status] Workflow elapsed 106.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+6513.5s	222	[088 status] Workflow elapsed 107.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+6573.5s	223	[088 status] Workflow elapsed 108.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+6633.6s	224	[088 status] Workflow elapsed 109.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+6693.6s	225	[088 status] Workflow elapsed 110.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+6753.6s	226	[088 status] Workflow elapsed 111.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+6813.6s	227	[088 status] Workflow elapsed 112.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+6873.6s	228	[088 status] Workflow elapsed 113.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+6933.6s	229	[088 status] Workflow elapsed 114.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+6993.6s	230	[088 status] Workflow elapsed 115.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+7053.6s	231	[088 status] Workflow elapsed 116.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+7113.6s	232	[088 status] Workflow elapsed 117.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+7173.6s	233	[088 status] Workflow elapsed 118.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+7233.6s	234	[088 status] Workflow elapsed 119.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+7293.6s	235	[088 status] Workflow elapsed 120.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+7353.6s	236	[088 status] Workflow elapsed 121.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+7413.6s	237	[088 status] Workflow elapsed 122.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+7473.6s	238	[088 status] Workflow elapsed 123.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+7533.6s	239	[088 status] Workflow elapsed 124.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+7593.6s	240	[088 status] Workflow elapsed 125.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+7653.6s	241	[088 status] Workflow elapsed 126.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+7713.6s	242	[088 status] Workflow elapsed 127.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+7773.6s	243	[088 status] Workflow elapsed 128.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+7833.6s	244	[088 status] Workflow elapsed 129.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+7893.6s	245	[088 status] Workflow elapsed 130.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+7953.6s	246	[088 status] Workflow elapsed 131.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+8013.6s	247	[088 status] Workflow elapsed 132.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+8073.6s	248	[088 status] Workflow elapsed 133.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+8133.6s	249	[088 status] Workflow elapsed 134.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+8193.6s	250	[088 status] Workflow elapsed 135.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+8253.6s	251	[088 status] Workflow elapsed 136.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+8313.6s	252	[088 status] Workflow elapsed 137.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+8373.6s	253	[088 status] Workflow elapsed 138.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+8433.6s	254	[088 status] Workflow elapsed 139.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+8493.6s	255	[088 status] Workflow elapsed 140.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+8553.6s	256	[088 status] Workflow elapsed 141.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+8613.6s	257	[088 status] Workflow elapsed 142.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+8673.6s	258	[088 status] Workflow elapsed 143.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+8733.6s	259	[088 status] Workflow elapsed 144.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+8793.6s	260	[088 status] Workflow elapsed 145.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+8853.6s	261	[088 status] Workflow elapsed 146.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+8913.6s	262	[088 status] Workflow elapsed 147.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+8973.6s	263	[088 status] Workflow elapsed 148.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+9033.6s	264	[088 status] Workflow elapsed 149.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+9093.6s	265	[088 status] Workflow elapsed 150.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+9153.6s	266	[088 status] Workflow elapsed 151.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+9213.6s	267	[088 status] Workflow elapsed 152.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+9273.6s	268	[088 status] Workflow elapsed 153.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+9333.6s	269	[088 status] Workflow elapsed 154.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+9393.6s	270	[088 status] Workflow elapsed 155.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+9453.6s	271	[088 status] Workflow elapsed 156.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+9513.6s	272	[088 status] Workflow elapsed 157.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+9573.6s	273	[088 status] Workflow elapsed 158.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+9633.6s	274	[088 status] Workflow elapsed 159.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+9693.6s	275	[088 status] Workflow elapsed 160.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+9753.6s	276	[088 status] Workflow elapsed 161.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+9813.6s	277	[088 status] Workflow elapsed 162.7 min | latest log: PIPELINE CELL 32 START | inner engine output may be buffered
+9844.7s	278	      engine lists 509 6013s
+9844.7s	279	      engine lists 509 6022s
+9873.6s	280	[088 status] Workflow elapsed 163.7 min | latest log: engine lists 509 6022s | inner engine output may be buffered
+9933.6s	281	[088 status] Workflow elapsed 164.7 min | latest log: engine lists 509 6022s | inner engine output may be buffered
+9993.6s	282	[088 status] Workflow elapsed 165.7 min | latest log: engine lists 509 6022s | inner engine output may be buffered
+10004.0s	283	  вњ“  103.5 min   Engine 2 В· two rankers                     6,181 s
+10053.7s	284	[088 status] Workflow elapsed 166.7 min | latest log: v17 patch appended to probe_core2: True | inner engine output may be buffered
+10113.7s	285	[088 status] Workflow elapsed 167.7 min | latest log: v17 patch appended to probe_core2: True | inner engine output may be buffered
+10173.7s	286	[088 status] Workflow elapsed 168.7 min | latest log: v17 patch appended to probe_core2: True | inner engine output may be buffered
+10233.7s	287	[088 status] Workflow elapsed 169.7 min | latest log: v17 patch appended to probe_core2: True | inner engine output may be buffered
+10293.7s	288	[088 status] Workflow elapsed 170.7 min | latest log: v17 patch appended to probe_core2: True | inner engine output may be buffered
+10353.7s	289	[088 status] Workflow elapsed 171.7 min | latest log: v17 patch appended to probe_core2: True | inner engine output may be buffered
+10413.7s	290	[088 status] Workflow elapsed 172.7 min | latest log: v17 patch appended to probe_core2: True | inner engine output may be buffered
+10473.7s	291	[088 status] Workflow elapsed 173.7 min | latest log: v17 patch appended to probe_core2: True | inner engine output may be buffered
+10533.7s	292	[088 status] Workflow elapsed 174.7 min | latest log: v17 patch appended to probe_core2: True | inner engine output may be buffered
+10593.7s	293	[088 status] Workflow elapsed 175.7 min | latest log: v17 patch appended to probe_core2: True | inner engine output may be buffered
+10653.7s	294	[088 status] Workflow elapsed 176.7 min | latest log: v17 patch appended to probe_core2: True | inner engine output may be buffered
+10713.7s	295	[088 status] Workflow elapsed 177.7 min | latest log: v17 patch appended to probe_core2: True | inner engine output may be buffered
+10773.7s	296	[088 status] Workflow elapsed 178.7 min | latest log: v17 patch appended to probe_core2: True | inner engine output may be buffered
+10833.7s	297	[088 status] Workflow elapsed 179.7 min | latest log: v17 patch appended to probe_core2: True | inner engine output may be buffered
+10893.7s	298	[088 status] Workflow elapsed 180.7 min | latest log: v17 patch appended to probe_core2: True | inner engine output may be buffered
+10953.7s	299	[088 status] Workflow elapsed 181.7 min | latest log: v17 patch appended to probe_core2: True | inner engine output may be buffered
+11013.7s	300	[088 status] Workflow elapsed 182.7 min | latest log: v17 patch appended to probe_core2: True | inner engine output may be buffered
+11073.7s	301	[088 status] Workflow elapsed 183.7 min | latest log: v17 patch appended to probe_core2: True | inner engine output may be buffered
+11133.7s	302	[088 status] Workflow elapsed 184.7 min | latest log: v17 patch appended to probe_core2: True | inner engine output may be buffered
+11193.7s	303	[088 status] Workflow elapsed 185.7 min | latest log: v17 patch appended to probe_core2: True | inner engine output may be buffered
+11253.7s	304	[088 status] Workflow elapsed 186.7 min | latest log: v17 patch appended to probe_core2: True | inner engine output may be buffered
+11313.7s	305	[088 status] Workflow elapsed 187.7 min | latest log: v17 patch appended to probe_core2: True | inner engine output may be buffered
+11373.7s	306	[088 status] Workflow elapsed 188.7 min | latest log: v17 patch appended to probe_core2: True | inner engine output may be buffered
+11433.7s	307	[088 status] Workflow elapsed 189.7 min | latest log: v17 patch appended to probe_core2: True | inner engine output may be buffered
+11493.7s	308	[088 status] Workflow elapsed 190.7 min | latest log: v17 patch appended to probe_core2: True | inner engine output may be buffered
+11553.7s	309	[088 status] Workflow elapsed 191.7 min | latest log: v17 patch appended to probe_core2: True | inner engine output may be buffered
+11613.7s	310	[088 status] Workflow elapsed 192.7 min | latest log: v17 patch appended to probe_core2: True | inner engine output may be buffered
+11673.7s	311	[088 status] Workflow elapsed 193.7 min | latest log: v17 patch appended to probe_core2: True | inner engine output may be buffered
+11733.7s	312	[088 status] Workflow elapsed 194.7 min | latest log: v17 patch appended to probe_core2: True | inner engine output may be buffered
+11793.7s	313	[088 status] Workflow elapsed 195.7 min | latest log: v17 patch appended to probe_core2: True | inner engine output may be buffered
+11853.9s	314	[088 status] Workflow elapsed 196.7 min | latest log: v17 patch appended to probe_core2: True | inner engine output may be buffered
+11913.7s	315	[088 status] Workflow elapsed 197.7 min | latest log: v17 patch appended to probe_core2: True | inner engine output may be buffered
+11973.7s	316	[088 status] Workflow elapsed 198.7 min | latest log: v17 patch appended to probe_core2: True | inner engine output may be buffered
+12033.7s	317	[088 status] Workflow elapsed 199.7 min | latest log: v17 patch appended to probe_core2: True | inner engine output may be buffered
+12093.7s	318	[088 status] Workflow elapsed 200.7 min | latest log: v17 patch appended to probe_core2: True | inner engine output may be buffered
+12153.7s	319	[088 status] Workflow elapsed 201.7 min | latest log: v17 patch appended to probe_core2: True | inner engine output may be buffered
+12213.7s	320	[088 status] Workflow elapsed 202.7 min | latest log: v17 patch appended to probe_core2: True | inner engine output may be buffered
+12273.7s	321	[088 status] Workflow elapsed 203.7 min | latest log: v17 patch appended to probe_core2: True | inner engine output may be buffered
+12333.7s	322	[088 status] Workflow elapsed 204.7 min | latest log: v17 patch appended to probe_core2: True | inner engine output may be buffered
+12393.7s	323	[088 status] Workflow elapsed 205.7 min | latest log: v17 patch appended to probe_core2: True | inner engine output may be buffered
+12453.7s	324	[088 status] Workflow elapsed 206.7 min | latest log: v17 patch appended to probe_core2: True | inner engine output may be buffered
+12513.7s	325	[088 status] Workflow elapsed 207.7 min | latest log: v17 patch appended to probe_core2: True | inner engine output may be buffered
+12573.7s	326	[088 status] Workflow elapsed 208.7 min | latest log: v17 patch appended to probe_core2: True | inner engine output may be buffered
+12633.7s	327	[088 status] Workflow elapsed 209.7 min | latest log: v17 patch appended to probe_core2: True | inner engine output may be buffered
+12693.7s	328	[088 status] Workflow elapsed 210.7 min | latest log: v17 patch appended to probe_core2: True | inner engine output may be buffered
+12753.7s	329	[088 status] Workflow elapsed 211.7 min | latest log: v17 patch appended to probe_core2: True | inner engine output may be buffered
+12813.7s	330	[088 status] Workflow elapsed 212.7 min | latest log: v17 patch appended to probe_core2: True | inner engine output may be buffered
+12873.7s	331	[088 status] Workflow elapsed 213.7 min | latest log: v17 patch appended to probe_core2: True | inner engine output may be buffered
+12933.8s	332	[088 status] Workflow elapsed 214.7 min | latest log: v17 patch appended to probe_core2: True | inner engine output may be buffered
+12993.8s	333	[088 status] Workflow elapsed 215.7 min | latest log: v17 patch appended to probe_core2: True | inner engine output may be buffered
+13053.8s	334	[088 status] Workflow elapsed 216.7 min | latest log: v17 patch appended to probe_core2: True | inner engine output may be buffered
+13113.8s	335	[088 status] Workflow elapsed 217.7 min | latest log: v17 patch appended to probe_core2: True | inner engine output may be buffered
+13173.8s	336	[088 status] Workflow elapsed 218.7 min | latest log: v17 patch appended to probe_core2: True | inner engine output may be buffered
+13233.8s	337	[088 status] Workflow elapsed 219.7 min | latest log: v17 patch appended to probe_core2: True | inner engine output may be buffered
+13293.8s	338	[088 status] Workflow elapsed 220.7 min | latest log: v17 patch appended to probe_core2: True | inner engine output may be buffered
+13353.7s	339	[088 status] Workflow elapsed 221.7 min | latest log: v17 patch appended to probe_core2: True | inner engine output may be buffered
+13355.9s	340	      pubchem lists 512 9552s
+13413.7s	341	[088 status] Workflow elapsed 222.7 min | latest log: pubchem lists 512 9552s | inner engine output may be buffered
+13473.7s	342	[088 status] Workflow elapsed 223.7 min | latest log: pubchem lists 512 9552s | inner engine output may be buffered
+13482.4s	343	  вњ“  161.5 min   PubChem channel                             3,478 s
+13533.8s	344	[088 status] Workflow elapsed 224.7 min | latest log: rg 36: 32635 spectra, 2769500 peaks, total peaks 74756052, 50s | inner engine output may be buffered
+13576.9s	345	  вњ“  163.1 min   Engine 1 В· library, pool, spectrum cache       94 s
+13593.7s	346	[088 status] Workflow elapsed 225.7 min | latest log: [Library] 2,535,363 spectra, 275,810 structures, 133,020,853 peaks (1.2s) | inner engine output may be buffered
+13653.7s	347	[088 status] Workflow elapsed 226.7 min | latest log: Audit source neighborhoods:   2%|▏         | 10/512 [00:41<30:37,  3.66s/it] | inner engine output may be buffered
+13713.8s	348	[088 status] Workflow elapsed 227.7 min | latest log: Audit source neighborhoods:   4%|▍         | 23/512 [01:44<43:05,  5.29s/it] | inner engine output may be buffered
+13773.8s	349	[088 status] Workflow elapsed 228.7 min | latest log: Audit source neighborhoods:   7%|▋         | 36/512 [02:39<29:39,  3.74s/it] | inner engine output may be buffered
+13833.8s	350	[088 status] Workflow elapsed 229.7 min | latest log: Audit source neighborhoods:   9%|▉         | 48/512 [03:38<40:24,  5.23s/it] | inner engine output may be buffered
+13893.8s	351	[088 status] Workflow elapsed 230.7 min | latest log: Audit source neighborhoods:  10%|▉         | 50/512 [03:49<40:37,  5.28s/it] | inner engine output may be buffered
+13953.8s	352	[088 status] Workflow elapsed 231.7 min | latest log: Audit source neighborhoods:  13%|█▎        | 66/512 [05:43<28:19,  3.81s/it] | inner engine output may be buffered
+14013.8s	353	[088 status] Workflow elapsed 232.7 min | latest log: Audit source neighborhoods:  14%|█▍        | 71/512 [06:00<27:46,  3.78s/it] | inner engine output may be buffered
+14073.8s	354	[088 status] Workflow elapsed 233.7 min | latest log: Audit source neighborhoods:  17%|█▋        | 87/512 [07:40<25:35,  3.61s/it] | inner engine output may be buffered
+14133.8s	355	[088 status] Workflow elapsed 234.7 min | latest log: Audit source neighborhoods:  19%|█▉        | 97/512 [08:39<29:12,  4.22s/it] | inner engine output may be buffered
+14193.8s	356	[088 status] Workflow elapsed 235.7 min | latest log: Audit source neighborhoods:  22%|██▏       | 111/512 [09:36<27:14,  4.08s/it] | inner engine output may be buffered
+14253.8s	357	[088 status] Workflow elapsed 236.7 min | latest log: Audit source neighborhoods:  24%|██▍       | 123/512 [10:43<38:29,  5.94s/it] | inner engine output may be buffered
+14313.8s	358	[088 status] Workflow elapsed 237.7 min | latest log: Audit source neighborhoods:  26%|██▌       | 132/512 [11:33<42:15,  6.67s/it] | inner engine output may be buffered
+14373.8s	359	[088 status] Workflow elapsed 238.7 min | latest log: Audit source neighborhoods:  29%|██▊       | 146/512 [12:41<22:00,  3.61s/it] | inner engine output may be buffered
+14433.8s	360	[088 status] Workflow elapsed 239.7 min | latest log: Audit source neighborhoods:  31%|███       | 158/512 [13:38<28:44,  4.87s/it] | inner engine output may be buffered
+14493.8s	361	[088 status] Workflow elapsed 240.7 min | latest log: Audit source neighborhoods:  32%|███▏      | 166/512 [14:36<56:12,  9.75s/it] | inner engine output may be buffered
+14553.8s	362	[088 status] Workflow elapsed 241.7 min | latest log: Audit source neighborhoods:  34%|███▍      | 174/512 [15:07<20:34,  3.65s/it] | inner engine output may be buffered
+14613.8s	363	[088 status] Workflow elapsed 242.7 min | latest log: Audit source neighborhoods:  37%|███▋      | 187/512 [16:38<17:51,  3.30s/it] | inner engine output may be buffered
+14673.8s	364	[088 status] Workflow elapsed 243.7 min | latest log: Audit source neighborhoods:  39%|███▉      | 202/512 [17:42<28:54,  5.59s/it] | inner engine output may be buffered
+14733.8s	365	[088 status] Workflow elapsed 244.7 min | latest log: Audit source neighborhoods:  42%|████▏     | 213/512 [18:29<14:37,  2.94s/it] | inner engine output may be buffered
+14793.8s	366	[088 status] Workflow elapsed 245.7 min | latest log: Audit source neighborhoods:  45%|████▍     | 229/512 [19:41<14:12,  3.01s/it] | inner engine output may be buffered
+14853.8s	367	[088 status] Workflow elapsed 246.7 min | latest log: Audit source neighborhoods:  47%|████▋     | 243/512 [20:41<13:52,  3.10s/it] | inner engine output may be buffered
+14913.8s	368	[088 status] Workflow elapsed 247.7 min | latest log: Audit source neighborhoods:  51%|█████     | 260/512 [21:38<12:21,  2.94s/it] | inner engine output may be buffered
+14973.8s	369	[088 status] Workflow elapsed 248.7 min | latest log: Audit source neighborhoods:  54%|█████▎    | 275/512 [22:34<09:12,  2.33s/it] | inner engine output may be buffered
+15033.8s	370	[088 status] Workflow elapsed 249.7 min | latest log: Audit source neighborhoods:  56%|█████▋    | 289/512 [23:43<22:19,  6.01s/it] | inner engine output may be buffered
+15093.8s	371	[088 status] Workflow elapsed 250.7 min | latest log: Audit source neighborhoods:  60%|█████▉    | 305/512 [24:45<09:59,  2.90s/it] | inner engine output may be buffered
+15153.8s	372	[088 status] Workflow elapsed 251.7 min | latest log: Audit source neighborhoods:  63%|██████▎   | 325/512 [25:47<10:59,  3.53s/it] | inner engine output may be buffered
+15213.8s	373	[088 status] Workflow elapsed 252.7 min | latest log: Audit source neighborhoods:  66%|██████▌   | 339/512 [26:42<18:53,  6.55s/it] | inner engine output may be buffered
+15273.8s	374	[088 status] Workflow elapsed 253.7 min | latest log: Audit source neighborhoods:  69%|██████▉   | 354/512 [27:20<05:14,  1.99s/it] | inner engine output may be buffered
+15333.8s	375	[088 status] Workflow elapsed 254.7 min | latest log: Audit source neighborhoods:  71%|███████▏  | 366/512 [28:45<13:04,  5.37s/it] | inner engine output may be buffered
+15393.8s	376	[088 status] Workflow elapsed 255.7 min | latest log: Audit source neighborhoods:  75%|███████▍  | 382/512 [29:43<08:06,  3.74s/it] | inner engine output may be buffered
+15453.8s	377	[088 status] Workflow elapsed 256.7 min | latest log: Audit source neighborhoods:  78%|███████▊  | 400/512 [30:42<06:01,  3.23s/it] | inner engine output may be buffered
+15513.8s	378	[088 status] Workflow elapsed 257.7 min | latest log: Audit source neighborhoods:  81%|████████  | 414/512 [31:28<05:35,  3.43s/it] | inner engine output may be buffered
+15573.8s	379	[088 status] Workflow elapsed 258.7 min | latest log: Audit source neighborhoods:  84%|████████▎ | 428/512 [32:38<04:31,  3.23s/it] | inner engine output may be buffered
+15633.8s	380	[088 status] Workflow elapsed 259.7 min | latest log: Audit source neighborhoods:  87%|████████▋ | 444/512 [33:40<04:28,  3.94s/it] | inner engine output may be buffered
+15693.8s	381	[088 status] Workflow elapsed 260.7 min | latest log: Audit source neighborhoods:  90%|████████▉ | 460/512 [34:44<03:46,  4.36s/it] | inner engine output may be buffered
+15753.8s	382	[088 status] Workflow elapsed 261.7 min | latest log: Audit source neighborhoods:  93%|█████████▎| 475/512 [35:44<02:14,  3.63s/it] | inner engine output may be buffered
+15813.8s	383	[088 status] Workflow elapsed 262.7 min | latest log: Audit source neighborhoods:  96%|█████████▌| 489/512 [36:43<01:06,  2.88s/it] | inner engine output may be buffered
+15873.8s	384	[088 status] Workflow elapsed 263.7 min | latest log: Audit source neighborhoods:  99%|█████████▊| 505/512 [37:45<00:20,  2.91s/it] | inner engine output may be buffered
+15903.0s	385	  вњ“  201.8 min   Engine 1 В· models and rankers              2,326 s
+15933.8s	386	[088 status] Workflow elapsed 264.7 min | latest log: v19 pool popularity re-rank, mu 0.15 pool 710701 | inner engine output may be buffered
+15993.8s	387	[088 status] Workflow elapsed 265.7 min | latest log: v19 pool popularity re-rank, mu 0.15 pool 710701 | inner engine output may be buffered
+16053.8s	388	[088 status] Workflow elapsed 266.7 min | latest log:   25/512 molecules 12209s | inner engine output may be buffered
+16113.8s	389	[088 status] Workflow elapsed 267.7 min | latest log:   50/512 molecules 12283s | inner engine output may be buffered
+16173.8s	390	[088 status] Workflow elapsed 268.7 min | latest log:   75/512 molecules 12351s | inner engine output may be buffered
+16233.8s	391	[088 status] Workflow elapsed 269.7 min | latest log:   100/512 molecules 12423s | inner engine output may be buffered
+16293.8s	392	[088 status] Workflow elapsed 270.7 min | latest log:   100/512 molecules 12423s | inner engine output may be buffered
+16353.8s	393	[088 status] Workflow elapsed 271.7 min | latest log:   125/512 molecules 12495s | inner engine output may be buffered
+16413.8s	394	[088 status] Workflow elapsed 272.7 min | latest log:   150/512 molecules 12566s | inner engine output may be buffered
+16473.8s	395	[088 status] Workflow elapsed 273.7 min | latest log:   175/512 molecules 12639s | inner engine output may be buffered
+16533.8s	396	[088 status] Workflow elapsed 274.7 min | latest log:   200/512 molecules 12703s | inner engine output may be buffered
+16593.9s	397	[088 status] Workflow elapsed 275.7 min | latest log:   225/512 molecules 12780s | inner engine output may be buffered
+16653.8s	398	[088 status] Workflow elapsed 276.7 min | latest log:   250/512 molecules 12847s | inner engine output may be buffered
+16713.9s	399	[088 status] Workflow elapsed 277.7 min | latest log:   250/512 molecules 12847s | inner engine output may be buffered
+16773.9s	400	[088 status] Workflow elapsed 278.7 min | latest log:   275/512 molecules 12914s | inner engine output may be buffered
+16833.9s	401	[088 status] Workflow elapsed 279.7 min | latest log:   300/512 molecules 12977s | inner engine output may be buffered
+16893.9s	402	[088 status] Workflow elapsed 280.7 min | latest log:   325/512 molecules 13037s | inner engine output may be buffered
+16953.9s	403	[088 status] Workflow elapsed 281.7 min | latest log:   350/512 molecules 13123s | inner engine output may be buffered
+17013.8s	404	[088 status] Workflow elapsed 282.7 min | latest log:   375/512 molecules 13188s | inner engine output may be buffered
+17073.8s	405	[088 status] Workflow elapsed 283.7 min | latest log:   400/512 molecules 13240s | inner engine output may be buffered
+17133.9s	406	[088 status] Workflow elapsed 284.7 min | latest log:   425/512 molecules 13313s | inner engine output may be buffered
+17193.8s	407	[088 status] Workflow elapsed 285.7 min | latest log:   425/512 molecules 13313s | inner engine output may be buffered
+17253.8s	408	[088 status] Workflow elapsed 286.7 min | latest log:   425/512 molecules 13313s | inner engine output may be buffered
+17313.8s	409	[088 status] Workflow elapsed 287.7 min | latest log:   425/512 molecules 13313s | inner engine output may be buffered
+17373.9s	410	[088 status] Workflow elapsed 288.7 min | latest log:   425/512 molecules 13313s | inner engine output may be buffered
+17433.8s	411	[088 status] Workflow elapsed 289.7 min | latest log:   425/512 molecules 13313s | inner engine output may be buffered
+17493.8s	412	[088 status] Workflow elapsed 290.7 min | latest log:   450/512 molecules 13667s | inner engine output may be buffered
+17553.8s	413	[088 status] Workflow elapsed 291.7 min | latest log:   450/512 molecules 13667s | inner engine output may be buffered
+17613.8s	414	[088 status] Workflow elapsed 292.7 min | latest log:   450/512 molecules 13667s | inner engine output may be buffered
+17673.9s	415	[088 status] Workflow elapsed 293.7 min | latest log:   450/512 molecules 13667s | inner engine output may be buffered
+17733.8s	416	[088 status] Workflow elapsed 294.7 min | latest log:   450/512 molecules 13667s | inner engine output may be buffered
+17793.9s	417	[088 status] Workflow elapsed 295.7 min | latest log:   450/512 molecules 13667s | inner engine output may be buffered
+17853.9s	418	[088 status] Workflow elapsed 296.7 min | latest log:   450/512 molecules 13667s | inner engine output may be buffered
+17913.9s	419	[088 status] Workflow elapsed 297.7 min | latest log:   475/512 molecules 14060s | inner engine output may be buffered
+17973.9s	420	[088 status] Workflow elapsed 298.7 min | latest log:   500/512 molecules 14118s | inner engine output may be buffered
+17977.0s	421	      errors 0 | popularity re-ranked lists 505
+17977.1s	422	  вњ“  236.4 min   Engine 1 В· candidate lists                 2,074 s
+18033.9s	423	[088 status] Workflow elapsed 299.7 min | latest log: [claw] site ready; substituted ['rdkit-2025.3.6-cp312-cp312-manylinux_2_28_x86_64.whl.ice'] -> ['rdkit-2025.3.6-cp313-cp313-manylinux_2_28_x86_64.whl'] | inner engine output may be buffered
+18093.9s	424	[088 status] Workflow elapsed 300.7 min | latest log: [claw] site ready; substituted ['rdkit-2025.3.6-cp312-cp312-manylinux_2_28_x86_64.whl.ice'] -> ['rdkit-2025.3.6-cp313-cp313-manylinux_2_28_x86_64.whl'] | inner engine output may be buffered
+18153.9s	425	[088 status] Workflow elapsed 301.7 min | latest log: [claw] site ready; substituted ['rdkit-2025.3.6-cp312-cp312-manylinux_2_28_x86_64.whl.ice'] -> ['rdkit-2025.3.6-cp313-cp313-manylinux_2_28_x86_64.whl'] | inner engine output may be buffered
+18213.9s	426	[088 status] Workflow elapsed 302.7 min | latest log: [claw] site ready; substituted ['rdkit-2025.3.6-cp312-cp312-manylinux_2_28_x86_64.whl.ice'] -> ['rdkit-2025.3.6-cp313-cp313-manylinux_2_28_x86_64.whl'] | inner engine output may be buffered
+18273.9s	427	[088 status] Workflow elapsed 303.7 min | latest log: [claw] site ready; substituted ['rdkit-2025.3.6-cp312-cp312-manylinux_2_28_x86_64.whl.ice'] -> ['rdkit-2025.3.6-cp313-cp313-manylinux_2_28_x86_64.whl'] | inner engine output may be buffered
+18333.9s	428	[088 status] Workflow elapsed 304.7 min | latest log: [claw] site ready; substituted ['rdkit-2025.3.6-cp312-cp312-manylinux_2_28_x86_64.whl.ice'] -> ['rdkit-2025.3.6-cp313-cp313-manylinux_2_28_x86_64.whl'] | inner engine output may be buffered
+18393.9s	429	[088 status] Workflow elapsed 305.7 min | latest log: [claw] site ready; substituted ['rdkit-2025.3.6-cp312-cp312-manylinux_2_28_x86_64.whl.ice'] -> ['rdkit-2025.3.6-cp313-cp313-manylinux_2_28_x86_64.whl'] | inner engine output may be buffered
+18453.9s	430	[088 status] Workflow elapsed 306.7 min | latest log: [claw] site ready; substituted ['rdkit-2025.3.6-cp312-cp312-manylinux_2_28_x86_64.whl.ice'] -> ['rdkit-2025.3.6-cp313-cp313-manylinux_2_28_x86_64.whl'] | inner engine output may be buffered
+18513.9s	431	[088 status] Workflow elapsed 307.7 min | latest log: [claw] site ready; substituted ['rdkit-2025.3.6-cp312-cp312-manylinux_2_28_x86_64.whl.ice'] -> ['rdkit-2025.3.6-cp313-cp313-manylinux_2_28_x86_64.whl'] | inner engine output may be buffered
+18573.9s	432	[088 status] Workflow elapsed 308.7 min | latest log: [claw] site ready; substituted ['rdkit-2025.3.6-cp312-cp312-manylinux_2_28_x86_64.whl.ice'] -> ['rdkit-2025.3.6-cp313-cp313-manylinux_2_28_x86_64.whl'] | inner engine output may be buffered
+18633.9s	433	[088 status] Workflow elapsed 309.7 min | latest log: [claw] site ready; substituted ['rdkit-2025.3.6-cp312-cp312-manylinux_2_28_x86_64.whl.ice'] -> ['rdkit-2025.3.6-cp313-cp313-manylinux_2_28_x86_64.whl'] | inner engine output may be buffered
+18693.9s	434	[088 status] Workflow elapsed 310.7 min | latest log: [claw] site ready; substituted ['rdkit-2025.3.6-cp312-cp312-manylinux_2_28_x86_64.whl.ice'] -> ['rdkit-2025.3.6-cp313-cp313-manylinux_2_28_x86_64.whl'] | inner engine output may be buffered
+18753.9s	435	[088 status] Workflow elapsed 311.7 min | latest log: [claw] site ready; substituted ['rdkit-2025.3.6-cp312-cp312-manylinux_2_28_x86_64.whl.ice'] -> ['rdkit-2025.3.6-cp313-cp313-manylinux_2_28_x86_64.whl'] | inner engine output may be buffered
+18813.9s	436	[088 status] Workflow elapsed 312.7 min | latest log: [claw] site ready; substituted ['rdkit-2025.3.6-cp312-cp312-manylinux_2_28_x86_64.whl.ice'] -> ['rdkit-2025.3.6-cp313-cp313-manylinux_2_28_x86_64.whl'] | inner engine output may be buffered
+18873.9s	437	[088 status] Workflow elapsed 313.7 min | latest log: [claw] site ready; substituted ['rdkit-2025.3.6-cp312-cp312-manylinux_2_28_x86_64.whl.ice'] -> ['rdkit-2025.3.6-cp313-cp313-manylinux_2_28_x86_64.whl'] | inner engine output may be buffered
+18933.9s	438	[088 status] Workflow elapsed 314.7 min | latest log: [claw] site ready; substituted ['rdkit-2025.3.6-cp312-cp312-manylinux_2_28_x86_64.whl.ice'] -> ['rdkit-2025.3.6-cp313-cp313-manylinux_2_28_x86_64.whl'] | inner engine output may be buffered
+18993.9s	439	[088 status] Workflow elapsed 315.7 min | latest log: [claw] site ready; substituted ['rdkit-2025.3.6-cp312-cp312-manylinux_2_28_x86_64.whl.ice'] -> ['rdkit-2025.3.6-cp313-cp313-manylinux_2_28_x86_64.whl'] | inner engine output may be buffered
+19053.9s	440	[088 status] Workflow elapsed 316.7 min | latest log: [claw] site ready; substituted ['rdkit-2025.3.6-cp312-cp312-manylinux_2_28_x86_64.whl.ice'] -> ['rdkit-2025.3.6-cp313-cp313-manylinux_2_28_x86_64.whl'] | inner engine output may be buffered
+19113.9s	441	[088 status] Workflow elapsed 317.7 min | latest log: [claw] site ready; substituted ['rdkit-2025.3.6-cp312-cp312-manylinux_2_28_x86_64.whl.ice'] -> ['rdkit-2025.3.6-cp313-cp313-manylinux_2_28_x86_64.whl'] | inner engine output may be buffered
+19173.9s	442	[088 status] Workflow elapsed 318.7 min | latest log: [claw] site ready; substituted ['rdkit-2025.3.6-cp312-cp312-manylinux_2_28_x86_64.whl.ice'] -> ['rdkit-2025.3.6-cp313-cp313-manylinux_2_28_x86_64.whl'] | inner engine output may be buffered
+19233.9s	443	[088 status] Workflow elapsed 319.7 min | latest log: [claw] site ready; substituted ['rdkit-2025.3.6-cp312-cp312-manylinux_2_28_x86_64.whl.ice'] -> ['rdkit-2025.3.6-cp313-cp313-manylinux_2_28_x86_64.whl'] | inner engine output may be buffered
+19293.9s	444	[088 status] Workflow elapsed 320.7 min | latest log: [claw] site ready; substituted ['rdkit-2025.3.6-cp312-cp312-manylinux_2_28_x86_64.whl.ice'] -> ['rdkit-2025.3.6-cp313-cp313-manylinux_2_28_x86_64.whl'] | inner engine output may be buffered
+19353.9s	445	[088 status] Workflow elapsed 321.7 min | latest log: [claw] site ready; substituted ['rdkit-2025.3.6-cp312-cp312-manylinux_2_28_x86_64.whl.ice'] -> ['rdkit-2025.3.6-cp313-cp313-manylinux_2_28_x86_64.whl'] | inner engine output may be buffered
+19413.9s	446	[088 status] Workflow elapsed 322.7 min | latest log: [claw] site ready; substituted ['rdkit-2025.3.6-cp312-cp312-manylinux_2_28_x86_64.whl.ice'] -> ['rdkit-2025.3.6-cp313-cp313-manylinux_2_28_x86_64.whl'] | inner engine output may be buffered
+19473.9s	447	[088 status] Workflow elapsed 323.7 min | latest log: [claw] site ready; substituted ['rdkit-2025.3.6-cp312-cp312-manylinux_2_28_x86_64.whl.ice'] -> ['rdkit-2025.3.6-cp313-cp313-manylinux_2_28_x86_64.whl'] | inner engine output may be buffered
+19533.9s	448	[088 status] Workflow elapsed 324.7 min | latest log: [claw] site ready; substituted ['rdkit-2025.3.6-cp312-cp312-manylinux_2_28_x86_64.whl.ice'] -> ['rdkit-2025.3.6-cp313-cp313-manylinux_2_28_x86_64.whl'] | inner engine output may be buffered
+19593.9s	449	[088 status] Workflow elapsed 325.7 min | latest log: [claw] site ready; substituted ['rdkit-2025.3.6-cp312-cp312-manylinux_2_28_x86_64.whl.ice'] -> ['rdkit-2025.3.6-cp313-cp313-manylinux_2_28_x86_64.whl'] | inner engine output may be buffered
+19653.9s	450	[088 status] Workflow elapsed 326.7 min | latest log: [claw] site ready; substituted ['rdkit-2025.3.6-cp312-cp312-manylinux_2_28_x86_64.whl.ice'] -> ['rdkit-2025.3.6-cp313-cp313-manylinux_2_28_x86_64.whl'] | inner engine output may be buffered
+19713.9s	451	[088 status] Workflow elapsed 327.7 min | latest log: [claw] site ready; substituted ['rdkit-2025.3.6-cp312-cp312-manylinux_2_28_x86_64.whl.ice'] -> ['rdkit-2025.3.6-cp313-cp313-manylinux_2_28_x86_64.whl'] | inner engine output may be buffered
+19773.9s	452	[088 status] Workflow elapsed 328.7 min | latest log: [claw] site ready; substituted ['rdkit-2025.3.6-cp312-cp312-manylinux_2_28_x86_64.whl.ice'] -> ['rdkit-2025.3.6-cp313-cp313-manylinux_2_28_x86_64.whl'] | inner engine output may be buffered
+19833.9s	453	[088 status] Workflow elapsed 329.7 min | latest log: [claw] site ready; substituted ['rdkit-2025.3.6-cp312-cp312-manylinux_2_28_x86_64.whl.ice'] -> ['rdkit-2025.3.6-cp313-cp313-manylinux_2_28_x86_64.whl'] | inner engine output may be buffered
+19893.9s	454	[088 status] Workflow elapsed 330.7 min | latest log: [claw] site ready; substituted ['rdkit-2025.3.6-cp312-cp312-manylinux_2_28_x86_64.whl.ice'] -> ['rdkit-2025.3.6-cp313-cp313-manylinux_2_28_x86_64.whl'] | inner engine output may be buffered
+19953.9s	455	[088 status] Workflow elapsed 331.7 min | latest log: [claw] site ready; substituted ['rdkit-2025.3.6-cp312-cp312-manylinux_2_28_x86_64.whl.ice'] -> ['rdkit-2025.3.6-cp313-cp313-manylinux_2_28_x86_64.whl'] | inner engine output may be buffered
+20013.9s	456	[088 status] Workflow elapsed 332.7 min | latest log: [claw] site ready; substituted ['rdkit-2025.3.6-cp312-cp312-manylinux_2_28_x86_64.whl.ice'] -> ['rdkit-2025.3.6-cp313-cp313-manylinux_2_28_x86_64.whl'] | inner engine output may be buffered
+20073.9s	457	[088 status] Workflow elapsed 333.7 min | latest log: [claw] site ready; substituted ['rdkit-2025.3.6-cp312-cp312-manylinux_2_28_x86_64.whl.ice'] -> ['rdkit-2025.3.6-cp313-cp313-manylinux_2_28_x86_64.whl'] | inner engine output may be buffered
+20133.9s	458	[088 status] Workflow elapsed 334.7 min | latest log: [claw] site ready; substituted ['rdkit-2025.3.6-cp312-cp312-manylinux_2_28_x86_64.whl.ice'] -> ['rdkit-2025.3.6-cp313-cp313-manylinux_2_28_x86_64.whl'] | inner engine output may be buffered
+20193.9s	459	[088 status] Workflow elapsed 335.7 min | latest log: [claw] site ready; substituted ['rdkit-2025.3.6-cp312-cp312-manylinux_2_28_x86_64.whl.ice'] -> ['rdkit-2025.3.6-cp313-cp313-manylinux_2_28_x86_64.whl'] | inner engine output may be buffered
+20253.9s	460	[088 status] Workflow elapsed 336.7 min | latest log: [claw] site ready; substituted ['rdkit-2025.3.6-cp312-cp312-manylinux_2_28_x86_64.whl.ice'] -> ['rdkit-2025.3.6-cp313-cp313-manylinux_2_28_x86_64.whl'] | inner engine output may be buffered
+20313.9s	461	[088 status] Workflow elapsed 337.7 min | latest log: [claw] site ready; substituted ['rdkit-2025.3.6-cp312-cp312-manylinux_2_28_x86_64.whl.ice'] -> ['rdkit-2025.3.6-cp313-cp313-manylinux_2_28_x86_64.whl'] | inner engine output may be buffered
+20373.9s	462	[088 status] Workflow elapsed 338.7 min | latest log: [claw] site ready; substituted ['rdkit-2025.3.6-cp312-cp312-manylinux_2_28_x86_64.whl.ice'] -> ['rdkit-2025.3.6-cp313-cp313-manylinux_2_28_x86_64.whl'] | inner engine output may be buffered
+20433.9s	463	[088 status] Workflow elapsed 339.7 min | latest log: [claw] site ready; substituted ['rdkit-2025.3.6-cp312-cp312-manylinux_2_28_x86_64.whl.ice'] -> ['rdkit-2025.3.6-cp313-cp313-manylinux_2_28_x86_64.whl'] | inner engine output may be buffered
+20493.9s	464	[088 status] Workflow elapsed 340.7 min | latest log: [claw] site ready; substituted ['rdkit-2025.3.6-cp312-cp312-manylinux_2_28_x86_64.whl.ice'] -> ['rdkit-2025.3.6-cp313-cp313-manylinux_2_28_x86_64.whl'] | inner engine output may be buffered
+20553.9s	465	[088 status] Workflow elapsed 341.7 min | latest log: [claw] site ready; substituted ['rdkit-2025.3.6-cp312-cp312-manylinux_2_28_x86_64.whl.ice'] -> ['rdkit-2025.3.6-cp313-cp313-manylinux_2_28_x86_64.whl'] | inner engine output may be buffered
+20613.9s	466	[088 status] Workflow elapsed 342.7 min | latest log: [claw] site ready; substituted ['rdkit-2025.3.6-cp312-cp312-manylinux_2_28_x86_64.whl.ice'] -> ['rdkit-2025.3.6-cp313-cp313-manylinux_2_28_x86_64.whl'] | inner engine output may be buffered
+20673.9s	467	[088 status] Workflow elapsed 343.7 min | latest log: [claw] site ready; substituted ['rdkit-2025.3.6-cp312-cp312-manylinux_2_28_x86_64.whl.ice'] -> ['rdkit-2025.3.6-cp313-cp313-manylinux_2_28_x86_64.whl'] | inner engine output may be buffered
+20733.9s	468	[088 status] Workflow elapsed 344.7 min | latest log: [claw] site ready; substituted ['rdkit-2025.3.6-cp312-cp312-manylinux_2_28_x86_64.whl.ice'] -> ['rdkit-2025.3.6-cp313-cp313-manylinux_2_28_x86_64.whl'] | inner engine output may be buffered
+20793.9s	469	[088 status] Workflow elapsed 345.7 min | latest log: [claw] site ready; substituted ['rdkit-2025.3.6-cp312-cp312-manylinux_2_28_x86_64.whl.ice'] -> ['rdkit-2025.3.6-cp313-cp313-manylinux_2_28_x86_64.whl'] | inner engine output may be buffered
+20853.9s	470	[088 status] Workflow elapsed 346.7 min | latest log: [claw] site ready; substituted ['rdkit-2025.3.6-cp312-cp312-manylinux_2_28_x86_64.whl.ice'] -> ['rdkit-2025.3.6-cp313-cp313-manylinux_2_28_x86_64.whl'] | inner engine output may be buffered
+20913.9s	471	[088 status] Workflow elapsed 347.7 min | latest log: [claw] site ready; substituted ['rdkit-2025.3.6-cp312-cp312-manylinux_2_28_x86_64.whl.ice'] -> ['rdkit-2025.3.6-cp313-cp313-manylinux_2_28_x86_64.whl'] | inner engine output may be buffered
+20973.9s	472	[088 status] Workflow elapsed 348.7 min | latest log: [claw] site ready; substituted ['rdkit-2025.3.6-cp312-cp312-manylinux_2_28_x86_64.whl.ice'] -> ['rdkit-2025.3.6-cp313-cp313-manylinux_2_28_x86_64.whl'] | inner engine output may be buffered
+21033.9s	473	[088 status] Workflow elapsed 349.7 min | latest log: [claw] site ready; substituted ['rdkit-2025.3.6-cp312-cp312-manylinux_2_28_x86_64.whl.ice'] -> ['rdkit-2025.3.6-cp313-cp313-manylinux_2_28_x86_64.whl'] | inner engine output may be buffered
+21093.9s	474	[088 status] Workflow elapsed 350.7 min | latest log: [claw] site ready; substituted ['rdkit-2025.3.6-cp312-cp312-manylinux_2_28_x86_64.whl.ice'] -> ['rdkit-2025.3.6-cp313-cp313-manylinux_2_28_x86_64.whl'] | inner engine output may be buffered
+21153.9s	475	[088 status] Workflow elapsed 351.7 min | latest log: [claw] site ready; substituted ['rdkit-2025.3.6-cp312-cp312-manylinux_2_28_x86_64.whl.ice'] -> ['rdkit-2025.3.6-cp313-cp313-manylinux_2_28_x86_64.whl'] | inner engine output may be buffered
+21213.9s	476	[088 status] Workflow elapsed 352.7 min | latest log: [claw] site ready; substituted ['rdkit-2025.3.6-cp312-cp312-manylinux_2_28_x86_64.whl.ice'] -> ['rdkit-2025.3.6-cp313-cp313-manylinux_2_28_x86_64.whl'] | inner engine output may be buffered
+21273.9s	477	[088 status] Workflow elapsed 353.7 min | latest log: [claw] site ready; substituted ['rdkit-2025.3.6-cp312-cp312-manylinux_2_28_x86_64.whl.ice'] -> ['rdkit-2025.3.6-cp313-cp313-manylinux_2_28_x86_64.whl'] | inner engine output may be buffered
+21333.9s	478	[088 status] Workflow elapsed 354.7 min | latest log: [claw] site ready; substituted ['rdkit-2025.3.6-cp312-cp312-manylinux_2_28_x86_64.whl.ice'] -> ['rdkit-2025.3.6-cp313-cp313-manylinux_2_28_x86_64.whl'] | inner engine output may be buffered
+21393.9s	479	[088 status] Workflow elapsed 355.7 min | latest log: [claw] site ready; substituted ['rdkit-2025.3.6-cp312-cp312-manylinux_2_28_x86_64.whl.ice'] -> ['rdkit-2025.3.6-cp313-cp313-manylinux_2_28_x86_64.whl'] | inner engine output may be buffered
+21453.9s	480	[088 status] Workflow elapsed 356.7 min | latest log: [claw] site ready; substituted ['rdkit-2025.3.6-cp312-cp312-manylinux_2_28_x86_64.whl.ice'] -> ['rdkit-2025.3.6-cp313-cp313-manylinux_2_28_x86_64.whl'] | inner engine output may be buffered
+21513.9s	481	[088 status] Workflow elapsed 357.7 min | latest log: [claw] site ready; substituted ['rdkit-2025.3.6-cp312-cp312-manylinux_2_28_x86_64.whl.ice'] -> ['rdkit-2025.3.6-cp313-cp313-manylinux_2_28_x86_64.whl'] | inner engine output may be buffered
+21573.9s	482	[088 status] Workflow elapsed 358.7 min | latest log: [claw] site ready; substituted ['rdkit-2025.3.6-cp312-cp312-manylinux_2_28_x86_64.whl.ice'] -> ['rdkit-2025.3.6-cp313-cp313-manylinux_2_28_x86_64.whl'] | inner engine output may be buffered
+21633.9s	483	[088 status] Workflow elapsed 359.7 min | latest log: [claw] site ready; substituted ['rdkit-2025.3.6-cp312-cp312-manylinux_2_28_x86_64.whl.ice'] -> ['rdkit-2025.3.6-cp313-cp313-manylinux_2_28_x86_64.whl'] | inner engine output may be buffered
+21693.9s	484	[088 status] Workflow elapsed 360.7 min | latest log: [claw] site ready; substituted ['rdkit-2025.3.6-cp312-cp312-manylinux_2_28_x86_64.whl.ice'] -> ['rdkit-2025.3.6-cp313-cp313-manylinux_2_28_x86_64.whl'] | inner engine output may be buffered
+21753.9s	485	[088 status] Workflow elapsed 361.7 min | latest log: [claw] site ready; substituted ['rdkit-2025.3.6-cp312-cp312-manylinux_2_28_x86_64.whl.ice'] -> ['rdkit-2025.3.6-cp313-cp313-manylinux_2_28_x86_64.whl'] | inner engine output may be buffered
+21813.9s	486	[088 status] Workflow elapsed 362.7 min | latest log: [claw] site ready; substituted ['rdkit-2025.3.6-cp312-cp312-manylinux_2_28_x86_64.whl.ice'] -> ['rdkit-2025.3.6-cp313-cp313-manylinux_2_28_x86_64.whl'] | inner engine output may be buffered
+21873.9s	487	[088 status] Workflow elapsed 363.7 min | latest log: [claw] site ready; substituted ['rdkit-2025.3.6-cp312-cp312-manylinux_2_28_x86_64.whl.ice'] -> ['rdkit-2025.3.6-cp313-cp313-manylinux_2_28_x86_64.whl'] | inner engine output may be buffered
+21933.9s	488	[088 status] Workflow elapsed 364.7 min | latest log: [claw] site ready; substituted ['rdkit-2025.3.6-cp312-cp312-manylinux_2_28_x86_64.whl.ice'] -> ['rdkit-2025.3.6-cp313-cp313-manylinux_2_28_x86_64.whl'] | inner engine output may be buffered
+21993.9s	489	[088 status] Workflow elapsed 365.7 min | latest log: v29 GLACIER [M+H]+ only: molecules 448 of 510 | inner engine output may be buffered
+22053.9s	490	[088 status] Workflow elapsed 366.7 min | latest log: v29 GLACIER [M+H]+ only: molecules 448 of 510 | inner engine output may be buffered
+22113.9s	491	[088 status] Workflow elapsed 367.7 min | latest log: v29 GLACIER [M+H]+ only: molecules 448 of 510 | inner engine output may be buffered
+22174.0s	492	[088 status] Workflow elapsed 368.7 min | latest log: v29 GLACIER [M+H]+ only: molecules 448 of 510 | inner engine output may be buffered
+22233.9s	493	[088 status] Workflow elapsed 369.7 min | latest log: v29 GLACIER [M+H]+ only: molecules 448 of 510 | inner engine output may be buffered
+22294.0s	494	[088 status] Workflow elapsed 370.7 min | latest log: v29 GLACIER [M+H]+ only: molecules 448 of 510 | inner engine output may be buffered
+22354.0s	495	[088 status] Workflow elapsed 371.7 min | latest log: v29 GLACIER [M+H]+ only: molecules 448 of 510 | inner engine output may be buffered
+22414.0s	496	[088 status] Workflow elapsed 372.7 min | latest log: v29 GLACIER [M+H]+ only: molecules 448 of 510 | inner engine output may be buffered
+22474.0s	497	[088 status] Workflow elapsed 373.7 min | latest log: v29 GLACIER [M+H]+ only: molecules 448 of 510 | inner engine output may be buffered
+22534.0s	498	[088 status] Workflow elapsed 374.7 min | latest log: v29 GLACIER [M+H]+ only: molecules 448 of 510 | inner engine output may be buffered
+22594.0s	499	[088 status] Workflow elapsed 375.7 min | latest log: v29 GLACIER [M+H]+ only: molecules 448 of 510 | inner engine output may be buffered
+22654.0s	500	[088 status] Workflow elapsed 376.7 min | latest log: v29 GLACIER [M+H]+ only: molecules 448 of 510 | inner engine output may be buffered
+22714.0s	501	[088 status] Workflow elapsed 377.7 min | latest log: v29 GLACIER [M+H]+ only: molecules 448 of 510 | inner engine output may be buffered
+22774.0s	502	[088 status] Workflow elapsed 378.7 min | latest log: v29 GLACIER [M+H]+ only: molecules 448 of 510 | inner engine output may be buffered
+22834.0s	503	[088 status] Workflow elapsed 379.7 min | latest log: v29 GLACIER [M+H]+ only: molecules 448 of 510 | inner engine output may be buffered
+22894.0s	504	[088 status] Workflow elapsed 380.7 min | latest log: v29 GLACIER [M+H]+ only: molecules 448 of 510 | inner engine output may be buffered
+22954.0s	505	[088 status] Workflow elapsed 381.7 min | latest log: v29 GLACIER [M+H]+ only: molecules 448 of 510 | inner engine output may be buffered
+23014.0s	506	[088 status] Workflow elapsed 382.7 min | latest log: v29 GLACIER [M+H]+ only: molecules 448 of 510 | inner engine output may be buffered
+23074.0s	507	[088 status] Workflow elapsed 383.7 min | latest log: v29 GLACIER [M+H]+ only: molecules 448 of 510 | inner engine output may be buffered
+23134.0s	508	[088 status] Workflow elapsed 384.7 min | latest log: [N1] molecules: GL/ICE input 510 | with real [M+H]+ 448 (H1 run, unchanged) | blind 62 (with NH4/WL spectra 10) | N1 molecules 10 | proxies built 26 (NH4p 18, WLp 8; empty after the cut 0) | inner engine output may be buffered
+23151.3s	509	  вњ“  322.6 min   GLACIER + ICEBERG forward models            5,174 s
+23151.3s	510	      merge stats {'untouched': 71, 'gentle': 432, 'aggressive': 4, 'no_pc': 5, 'promoted': 23}
+23194.0s	511	[088 status] Workflow elapsed 385.7 min | latest log: PIPELINE CELL 45 START | inner engine output may be buffered
+23254.0s	512	[088 status] Workflow elapsed 386.7 min | latest log: PIPELINE CELL 45 START | inner engine output may be buffered
+23305.4s	513	  вњ“  325.2 min   Two-engine fusion                             154 s
+23305.4s	514	      Traceback (most recent call last):
+23308.8s	515	  400/512 molecules 13240s
+23308.8s	516	  425/512 molecules 13313s
+23308.8s	517	  450/512 molecules 13667s
+23308.8s	518	  475/512 molecules 14060s
+23308.8s	519	  500/512 molecules 14118s
+23308.8s	520	  512/512 molecules 14173s
+23308.8s	521	errors 0 | popularity re-ranked lists 505
+23308.8s	522	PIPELINE CELL 39 DONE
+23308.8s	523	PIPELINE CELL 40 START
+23308.8s	524	PIPELINE CELL 40 DONE
+23308.8s	525	PIPELINE CELL 41 START
+23308.8s	526	ICE_UNION: engine candidates added to ICE input: 32846
+23308.8s	527	ICE input molecules 510 candidates 43344 14177s
+23308.8s	528	[claw] site preseed rc 0 
+23308.8s	529	[claw] site ready; substituted ['rdkit-2025.3.6-cp312-cp312-manylinux_2_28_x86_64.whl.ice'] -> ['rdkit-2025.3.6-cp313-cp313-manylinux_2_28_x86_64.whl']
+23308.8s	530	ce   878.6s] chunk: 13 mols 3128 jobs 76.5s (89/455 covered mols scored)
+23308.8s	531	[ice   956.6s] chunk: 10 mols 3081 jobs 74.9s (99/455 covered mols scored)
+23308.8s	532	[ice  1044.8s] chunk: 10 mols 3494 jobs 85.3s (109/455 covered mols scored)
+23308.8s	533	[ice  1156.7s] chunk: 10 mols 3959 jobs 109.0s (119/455 covered mols scored)
+23308.8s	534	[ice  1267.5s] chunk: 9 mols 3330 jobs 108.9s (128/455 covered mols scored)
+23308.8s	535	[ice  1347.3s] chunk: 12 mols 3049 jobs 76.1s (140/455 covered mols scored)
+23308.8s	536	[ice  1437.7s] chunk: 9 mols 3275 jobs 87.5s (149/455 covered mols scored)
+23308.8s	537	[ice  1532.3s] chunk: 8 mols 3428 jobs 92.5s (157/455 covered mols scored)
+23308.8s	538	[ice  1611.8s] chunk: 12 mols 3123 jobs 75.9s (169/455 covered mols scored)
+23308.8s	539	[ice  1692.6s] chunk: 7 mols 3031 jobs 78.8s (176/455 covered mols scored)
+23308.8s	540	[ice  1781.9s] chunk: 8 mols 3169 jobs 86.8s (184/455 covered mols scored)
+23308.8s	541	[ice  1856.9s] chunk: 10 mols 3575 jobs 73.0s (194/455 covered mols scored)
+23308.8s	542	[ice  1937.0s] chunk: 12 mols 3362 jobs 77.0s (206/455 covered mols scored)
+23308.8s	543	[ice  2018.8s] chunk: 6 mols 3640 jobs 80.1s (212/455 covered mols scored)
+23308.8s	544	[ice  2099.7s] chunk: 11 mols 3096 jobs 77.9s (223/455 covered mols scored)
+23308.8s	545	[ice  2189.9s] chunk: 11 mols 3777 jobs 87.2s (234/455 covered mols scored)
+23308.8s	546	[ice  2268.7s] chunk: 12 mols 3093 jobs 75.6s (246/455 covered mols scored)
+23308.8s	547	[ice  2339.5s] chunk: 10 mols 3126 jobs 68.3s (256/455 covered mols scored)
+23308.8s	548	[ice  2418.3s] chunk: 10 mols 3117 jobs 76.2s (266/455 covered mols scored)
+23308.8s	549	[ice  2496.2s] chunk: 10 mols 3102 jobs 74.9s (276/455 covered mols scored)
+23308.8s	550	[ice  2574.0s] chunk: 10 mols 3082 jobs 75.0s (286/455 covered mols scored)
+23308.8s	551	[ice  2680.3s] chunk: 3 mols 3039 jobs 105.3s (289/455 covered mols scored)
+23308.8s	552	[ice  2763.8s] chunk: 12 mols 3202 jobs 79.8s (301/455 covered mols scored)
+23308.8s	553	[ice  2885.3s] chunk: 11 mols 3370 jobs 114.3s (312/455 covered mols scored)
+23308.8s	554	[ice  2989.4s] chunk: 7 mols 3832 jobs 101.8s (319/455 covered mols scored)
+23308.8s	555	[ice  3065.5s] chunk: 11 mols 3036 jobs 72.6s (330/455 covered mols scored)
+23308.8s	556	[ice  3150.5s] chunk: 11 mols 3256 jobs 81.6s (341/455 covered mols scored)
+23308.8s	557	[ice  3214.5s] chunk: 11 mols 3102 jobs 61.3s (352/455 covered mols scored)
+23308.8s	558	[ice  3291.0s] chunk: 13 mols 3048 jobs 72.5s (365/455 covered mols scored)
+23308.8s	559	[ice  3367.9s] chunk: 12 mols 3277 jobs 73.7s (377/455 covered mols scored)
+23308.8s	560	[ice  3441.2s] chunk: 8 mols 3013 jobs 71.3s (385/455 covered mols scored)
+23308.8s	561	[ice  3500.9s] chunk: 13 mols 3001 jobs 57.1s (398/455 covered mols scored)
+23308.8s	562	[ice  3612.8s] chunk: 13 mols 3297 jobs 109.2s (411/455 covered mols scored)
+23308.8s	563	[ice  3703.8s] chunk: 7 mols 3154 jobs 89.5s (418/455 covered mols scored)
+23308.8s	564	[ice  3775.7s] chunk: 15 mols 3118 jobs 69.1s (433/455 covered mols scored)
+23308.8s	565	[ice  3854.4s] chunk: 9 mols 3379 jobs 76.9s (442/455 covered mols scored)
+23308.8s	566	[ice  3959.7s] chunk: 11 mols 4201 jobs 103.2s (453/455 covered mols scored)
+23308.8s	567	[ice  3966.7s] chunk: 2 mols 283 jobs 6.6s (455/455 covered mols scored)
+23308.8s	568	[ice  3966.8s] status ok {'n_mols': 510, 'n_mols_covered': 455, 'n_mols_scored': 455, 'n_cands': 43344, 'n_scored': 39582}
+23308.8s	569	
+23308.8s	570	{'status': 'ok', 'n_mols': 510, 'n_mols_covered': 455, 'n_mols_scored': 455, 'n_cands': 43344, 'n_scored': 39582, 'seconds': 3966.68, 'pred_per_s': 37.08, 'device': 'cuda', 'rdkit': '2025.03.6', 'max_mem_gb': 4.93}
+23308.8s	571	ICE meta {"status": "ok", "n_mols": 510, "n_mols_scored": 455, "n_mols_covered": 455, "n_cands": 43344, "n_scored": 39582, "errors": [], "rdkit": "2025.03.6", "torch": "2.11.0+cu130", "device": "cuda", "t_load": 16.79, "n_pred": 141522, "n_pred_fail": 0, "t_pred": 3816.52, "n_bad_smiles": 0, "pred_per_s": 37.08, "max_mem_gb": 4.93, "seconds": 3966.68, "log_tail": ["[ice   715.4s] chunk: 14 mols 3450 jobs 89.1s (64/455 covered mols scored)", "[ice   798.6s] chunk: 12 mols 3079 jobs 79.9s (76/455 covered mols scored)", "[ice   878.6s] chunk: 13 mols 3128 jobs 76.5s (89/455 covered mols scored)", "[ice   956.6s] chunk: 10 mols 3081 jobs 74.9s (99/455 covered mols scored)", "[ice  1044.8s] chunk: 10 mols 3494 jobs 85.3s (109/455 covered mols scored)", "[ice  1156.7s] chunk: 10 mols 3959 jobs 109.0s (119/455 covered mols scored)", "[ice  1267.5s] chunk: 9 mols 3330 jobs 108.9s (128/455 covered mols scored)", "[ice  1347.3s] chunk: 12 mols 3049 jobs 76.1s (140/455 covered mols scored)", "[ice  1437.7s] chunk: 9 mols 3275 jobs 87.5s (149/455 covered mols scored)", "[ice  1532.3s] chunk: 8 mols 3428 jobs 92.5s (157/455 covered mols scored)", "[ice  1611.8s] chunk: 12 mols 3123 jobs 75.9s (169/455 covered mols scored)", "[ice  1692.6s] chunk: 7 mols 3031 jobs 78.8s (176/455 covered mols scored)", "[ice  1781.9s] chunk: 8 mols 3169 jobs 86.8s (184/455 covered mols scored)", "[ice  1856.9s] chunk: 10 mols 3575 jobs 73.0s (194/455 covered mols scored)", "[ice  1937.0s] chunk: 12 mols 3362 jobs 77
+23308.8s	572	v29 GLACIER [M+H]+ only: molecules 448 of 510
+23308.8s	573	34 jobs 23.2s (32/448 covered mols scored)
+23308.8s	574	[gl   160.1s] chunk: 15 mols 3327 jobs 30.7s (47/448 covered mols scored)
+23308.8s	575	[gl   192.8s] chunk: 14 mols 3450 jobs 31.8s (61/448 covered mols scored)
+23308.8s	576	[gl   224.4s] chunk: 13 mols 3115 jobs 30.7s (74/448 covered mols scored)
+23308.8s	577	[gl   251.9s] chunk: 13 mols 3167 jobs 26.7s (87/448 covered mols scored)
+23308.8s	578	[gl   278.1s] chunk: 10 mols 3069 jobs 25.4s (97/448 covered mols scored)
+23308.8s	579	[gl   307.0s] chunk: 11 mols 3239 jobs 28.0s (108/448 covered mols scored)
+23308.8s	580	[gl   332.8s] chunk: 8 mols 3353 jobs 25.3s (116/448 covered mols scored)
+23308.8s	581	[gl   358.8s] chunk: 10 mols 3207 jobs 25.4s (126/448 covered mols scored)
+23308.8s	582	[gl   391.9s] chunk: 13 mols 3280 jobs 32.0s (139/448 covered mols scored)
+23308.8s	583	[gl   417.9s] chunk: 8 mols 3227 jobs 25.3s (147/448 covered mols scored)
+23308.8s	584	[gl   445.3s] chunk: 11 mols 3094 jobs 26.6s (158/448 covered mols scored)
+23308.8s	585	[gl   473.4s] chunk: 11 mols 3011 jobs 27.2s (169/448 covered mols scored)
+23308.8s	586	[gl   499.3s] chunk: 8 mols 3368 jobs 25.3s (177/448 covered mols scored)
+23308.8s	587	[gl   528.6s] chunk: 13 mols 4161 jobs 28.5s (190/448 covered mols scored)
+23308.8s	588	[gl   555.7s] chunk: 12 mols 3362 jobs 26.3s (202/448 covered mols scored)
+23308.8s	589	[gl   575.6s] chunk: 6 mols 3640 jobs 19.5s (208/448 covered mols scored)
+23308.8s	590	[gl   601.1s] chunk: 12 mols 3276 jobs 24.8s (220/448 covered mols scored)
+23308.8s	591	[gl   625.9s] chunk: 10 mols 3213 jobs 24.1s (230/448 covered mols scored)
+23308.8s	592	[gl   653.7s] chunk: 12 mols 3123 jobs 27.0s (242/448 covered mols scored)
+23308.8s	593	[gl   676.6s] chunk: 11 mols 3081 jobs 22.2s (253/448 covered mols scored)
+23308.8s	594	[gl   702.1s] chunk: 10 mols 3144 jobs 24.7s (263/448 covered mols scored)
+23308.8s	595	[gl   728.2s] chunk: 11 mols 3044 jobs 25.3s (274/448 covered mols scored)
+23308.8s	596	[gl   756.6s] chunk: 8 mols 3196 jobs 27.7s (282/448 covered mols scored)
+23308.8s	597	[gl   785.6s] chunk: 12 mols 3089 jobs 28.0s (294/448 covered mols scored)
+23308.8s	598	[gl   811.5s] chunk: 12 mols 3166 jobs 25.2s (306/448 covered mols scored)
+23308.8s	599	[gl   836.1s] chunk: 8 mols 3182 jobs 23.9s (314/448 covered mols scored)
+23308.8s	600	[gl   862.4s] chunk: 11 mols 3012 jobs 25.5s (325/448 covered mols scored)
+23308.8s	601	[gl   891.1s] chunk: 11 mols 3275 jobs 27.8s (336/448 covered mols scored)
+23308.8s	602	[gl   913.8s] chunk: 12 mols 3093 jobs 21.9s (348/448 covered mols scored)
+23308.8s	603	[gl   943.5s] chunk: 13 mols 3114 jobs 28.7s (361/448 covered mols scored)
+23308.8s	604	[gl   973.8s] chunk: 12 mols 3086 jobs 29.4s (373/448 covered mols scored)
+23308.8s	605	[gl   993.6s] chunk: 10 mols 3153 jobs 19.2s (383/448 covered mols scored)
+23308.8s	606	[gl  1017.0s] chunk: 13 mols 3114 jobs 22.7s (396/448 covered mols scored)
+23308.8s	607	[gl  1060.3s] chunk: 14 mols 3667 jobs 42.4s (410/448 covered mols scored)
+23308.8s	608	[gl  1084.2s] chunk: 14 mols 3022 jobs 23.1s (424/448 covered mols scored)
+23308.8s	609	[gl  1106.6s] chunk: 12 mols 3197 jobs 21.8s (436/448 covered mols scored)
+23308.8s	610	[gl  1130.2s] chunk: 11 mols 3176 jobs 22.9s (447/448 covered mols scored)
+23308.8s	611	[gl  1130.8s] chunk: 1 mols 61 jobs 0.6s (448/448 covered mols scored)
+23308.8s	612	[gl  1130.9s] status ok {'n_mols': 448, 'n_mols_covered': 448, 'n_mols_scored': 448, 'n_cands': 39049, 'n_scored': 39049}
+23308.8s	613	
+23308.8s	614	{'status': 'ok', 'n_mols': 448, 'n_mols_covered': 448, 'n_mols_scored': 448, 'n_cands': 39049, 'n_scored': 39049, 'seconds': 1130.85, 'pred_per_s': 117.27, 'device': 'cuda', 'rdkit': '2025.03.6', 'max_mem_gb': 0.43}
+23308.8s	615	GL meta {"model": "glacier", "status": "ok", "n_mols": 448, "n_mols_scored": 448, "n_mols_covered": 448, "n_cands": 39049, "n_scored": 39049, "errors": [], "rdkit": "2025.03.6", "torch": "2.11.0+cu130", "device": "cuda", "t_load": 13.13, "n_pred": 126207, "n_pred_fail": 0, "n_feat_fail": 0, "t_pred": 1076.24, "n_bad_smiles": 0, "pred_per_s": 117.27, "bs_final": 32, "max_mem_gb": 0.43, "seconds": 1130.85, "log_tail": ["[gl   104.8s] chunk: 11 mols 3022 jobs 29.4s (21/448 covered mols scored)", "[gl   128.5s] chunk: 11 mols 3134 jobs 23.2s (32/448 covered mols scored)", "[gl   160.1s] chunk: 15 mols 3327 jobs 30.7s (47/448 covered mols scored)", "[gl   192.8s] chunk: 14 mols 3450 jobs 31.8s (61/448 covered mols scored)", "[gl   224.4s] chunk: 13 mols 3115 jobs 30.7s (74/448 covered mols scored)", "[gl   251.9s] chunk: 13 mols 3167 jobs 26.7s (87/448 covered mols scored)", "[gl   278.1s] chunk: 10 mols 3069 jobs 25.4s (97/448 covered mols scored)", "[gl   307.0s] chunk: 11 mols 3239 jobs 28.0s (108/448 covered mols scored)", "[gl   332.8s] chunk: 8 mols 3353 jobs 25.3s (116/448 covered mols scored)", "[gl   358.8s] chunk: 10 mols 3207 jobs 25.4s (126/448 covered mols scored)", "[gl   391.9s] chunk: 13 mols 3280 jobs 32.0s (139/448 covered mols scored)", "[gl   417.9s] chunk: 8 mols 3227 jobs 25.3s (147/448 covered mols scored)", "[gl   445.3s] chunk: 11 mols 3094 jobs 26.6s (158/448 covered mols scored)", "[gl   473.4s] chunk: 11 mols 3011 jobs 27.2s (169/448 covered mols scored)", "[gl
+23308.8s	616	[N1 challenger] configuration: N1_COMPLEMENT=False; real [M+H]+ stays on H1
+23308.8s	617	[N1] glb_core selftest ok (proxy NH4/WL/Hcut, variants, random tie-break RR, aggregation, paired, gates, blind)
+23308.8s	618	[N1] glb_driver selftest ok (merged-CE buckets, jobs, merge == SUM_CE path, single-CE identity, coverage)
+23308.8s	619	[N1] code: glb_core f7a3b8cd8802 glb_driver e919a154b57b (= kdev_glbench_n1) | gl_runner.py 5c4f74313ac5 matches the B1/bench MANIFEST: True | arm N1A_D (tags, mode) (('NH4p', 'WLp'), 'merged') | budget 1200s
+23308.8s	620	[N1] molecules: GL/ICE input 510 | with real [M+H]+ 448 (H1 run, unchanged) | blind 62 (with NH4/WL spectra 10) | N1 molecules 10 | proxies built 26 (NH4p 18, WLp 8; empty after the cut 0)
+23308.8s	621	[glb     0.4s] site ready (marker matches): /kaggle/working/ice_site
+23308.8s	622	[glb     0.5s] stubbed (absent) modules: ['pygmtools']
+23308.8s	623	[glb    10.9s] GLACIER loaded: 15,108,154 params 
+23308.8s	624	[glb    10.9s] model loaded on cuda (rdkit 2025.03.6, torch 2.11.0+cu130, numba True)
+23308.8s	625	/usr/local/lib/python3.13/dist-packages/torch/nn/modules/transformer.py:531: UserWarning: The PyTorch API of nested tensors is in prototype stage and will change in the near future. We recommend specifying layout=torch.jagged when constructing a nested tensor, as this layout receives active development, has better operator coverage, and works with torch.compile. (Triggered internally at /pytorch/aten/src/ATen/NestedTensorImpl.cpp:178.)
+23308.8s	626	  output = torch._nested_tensor_from_mask(
+23308.8s	627	[glb    58.6s] chunk: 10 mols 2278 jobs 43.7s (10/10 mols done, 2270 predictions)
+23308.8s	628	[glb    58.6s] status ok {'n_mols': 10, 'n_mols_done': 10, 'n_spec_covered': 26, 'n_spec_merged': 2, 'n_pred': 2270, 'n_pred_fail': 0, 'pred_per_s': 52.46}
+23308.8s	629	
+23308.8s	630	[N1] driver: status ok | molecules sent 10 (real 10, synthetic 0) done 10 | spectra covered 26 (merged-CE 2, expected 2) | predictions 2270 (fail 0) | 58.56s | errors []
+23308.8s	631	[N1] GL-scored N1 molecules: 10 of 10 | health: N1 OK: 10 of 10 N1 molecules GL-scored (599 candidates), driver ok, clashes dropped 0 | 19348s
+23308.8s	632	N1_CHALLENGER_COVERAGE {"complement": false, "eligible_molecules": 10, "proxy_covered_molecules": 10, "proxy_covered_with_finite_ice": 1, "real_h_molecules_skipped": 448, "health": "N1 OK: 10 of 10 N1 molecules GL-scored (599 candidates), driver ok, clashes dropped 0"}
+23308.8s	633	ICE rerank stats {'molecules': 0, 'changed_top25': 0, 'changed_top1': 0, 'pc_changed': 215} 19348s
+23308.8s	634	GL rerank stats {'molecules': 0, 'changed_vs_ice_top25': 0, 'changed_vs_ice_top1': 0, 'pc_molecules': 391, 'pc_changed_vs_ice_top25': 390, 'pc_changed_vs_ice_top1': 99} 19348s
+23308.8s	635	PIPELINE CELL 41 DONE
+23308.8s	636	PIPELINE CELL 42 START
+23308.8s	637	PIPELINE CELL 42 DONE
+23308.8s	638	PIPELINE CELL 43 START
+23308.8s	639	merge/promote self-test OK
+23308.8s	640	merge stats {'untouched': 71, 'gentle': 432, 'aggressive': 4, 'no_pc': 5, 'promoted': 23}
+23308.8s	641	CANDIDATE PROMOTION: 436 eligible rows; 15 decisions changed
+23308.8s	642	CLAW STAGE HEALTH | ICE NOT RUN | GL NOT RUN
+23308.8s	643	CLAW STAGE SCORED | ice=455 gl=448
+23308.8s	644	done (512, 2) 19348s
+23308.8s	645	PIPELINE CELL 43 DONE
+23308.8s	646	PIPELINE CELL 44 START
+23308.8s	647	PIPELINE CELL 44 DONE
+23308.8s	648	PIPELINE CELL 45 START
+23308.8s	649	V1 inference complete; applying separately audited final pass next.
+23308.8s	650	PIPELINE CELL 45 DONE
+23308.8s	651	PIPELINE CELL 46 START
+23308.8s	652	PIPELINE CELL 46 DONE
+23308.8s	653	PIPELINE CELL 47 START
+23308.8s	654	PIPELINE CELL 47 DONE
+23308.8s	655	PIPELINE CELL 48 START
+23308.8s	656	Traceback (most recent call last):
+23308.8s	657	  File "/tmp/casmi_code/casmi/baseline_audit_runner.py", line 57, in <module>
+23308.8s	658	    if __name__=='__main__':main()
+23308.8s	659	                            ~~~~^^
+23308.8s	660	  File "/tmp/casmi_code/casmi/baseline_audit_runner.py", line 36, in main
+23308.8s	661	    exec(compile(text,f'original_engine_cell_{index}','exec'),scope)
+23308.8s	662	    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+23308.8s	663	  File "original_engine_cell_48", line 11, in <module>
+23308.8s	664	AssertionError: Engine 2 did not cover all active molecules
+23308.8s	665	
+23309.7s	666	Traceback (most recent call last):
+23309.7s	667	  File "<string>", line 1, in <module>
+23309.7s	668	    import sys;import papermill as pm;pm.execute_notebook("__notebook__.ipynb","__notebook__.ipynb",progress_bar=False,log_output=True,stdout_file=sys.stdout,stderr_file=sys.stderr,allow_errors=False,timeout=43200)
+23309.7s	669	                                      ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+23309.7s	670	  File "/usr/local/lib/python3.13/dist-packages/papermill/execute.py", line 131, in execute_notebook
+23309.7s	671	    raise_for_execution_errors(nb, output_path)
+23309.7s	672	    ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+23309.7s	673	  File "/usr/local/lib/python3.13/dist-packages/papermill/execute.py", line 251, in raise_for_execution_errors
+23309.7s	674	    raise error
+23309.7s	675	papermill.exceptions.PapermillExecutionError: 
+23309.7s	676	---------------------------------------------------------------------------
+23309.7s	677	Exception encountered at "In [4]":
+23309.7s	678	---------------------------------------------------------------------------
+23309.7s	679	RuntimeError                              Traceback (most recent call last)
+23309.7s	680	/tmp/ipykernel_23/1526468453.py in <cell line: 0>()
+23309.7s	681	     75 _HEARTBEAT_THREAD.start()
+23309.7s	682	     76 try:
+23309.7s	683	---> 77     METRICS=audit.run(CONFIG,OUT,INPUT,paths.WORK)
+23309.7s	684	     78 finally:
+23309.7s	685	     79     _HEARTBEAT_STOP.set()
+23309.7s	686	
+23309.7s	687	/tmp/casmi_code/casmi/baseline_audit.py in run(cfg, out, input_root, work)
+23309.7s	688	    281             before=time.monotonic();status='ok'
+23309.7s	689	    282             try:
+23309.7s	690	--> 283                 execute(index,ns)
+23309.7s	691	    284                 if index==5:
+23309.7s	692	    285                     if ns.get('IS_RERUN'):raise RuntimeError('081 is restricted to the visible diagnostic environment')
+23309.7s	693	
+23309.7s	694	/tmp/casmi_code/casmi/baseline_audit.py in execute(index, namespace)
+23309.7s	695	     53 def execute(index,namespace):
+23309.7s	696	     54     source=''.join(cells()[index]['source'])
+23309.7s	697	---> 55     exec(compile(source,f'attributed_outer_{index}','exec'),namespace)
+23309.7s	698	     56 
+23309.7s	699	     57 
+23309.7s	700	
+23309.7s	701	attributed_outer_14 in <module>
+23309.7s	702	
+23309.7s	703	attributed_outer_12 in run_public_pipeline()
+23309.7s	704	
+23309.7s	705	/tmp/casmi_code/casmi/baseline_audit.py in audited_stage(args, log, name, quiet)
+23309.7s	706	    292                         if len(args)>1 and Path(str(args[1])).name=='runner.py':
+23309.7s	707	    293                             args[1]=str(Path(__file__).with_name('baseline_audit_runner.py'))
+23309.7s	708	--> 294                         return original(args,log,name,quiet)
+23309.7s	709	    295                     ns['run_stage']=audited_stage
+23309.7s	710	    296                 if (work/'submission.csv').exists():
+23309.7s	711	
+23309.7s	712	attributed_outer_12 in run_stage(args, log, name, quiet)
+23309.7s	713	
+23309.7s	714	RuntimeError: Public 0.465 pipeline failed with exit code 1; full log: /kaggle/working/submission_pipeline.log
+23309.7s	715	
+23312.3s	716	/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\|'
+23312.3s	717	  cells[i][c] = re.sub('\\\\\|', '|', cell)
+23312.6s	718	/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\_'
+23312.6s	719	  text = re.sub(r'_', '\_', text) # Escape underscores in display text
+23313.5s	720	[NbConvertApp] Converting notebook __notebook__.ipynb to notebook
+23313.6s	721	[NbConvertApp] Writing 143466 bytes to __notebook__.ipynb
+23316.2s	722	[NbConvertApp] Converting notebook __notebook__.ipynb to html
+23317.1s	723	[NbConvertApp] Writing 451599 bytes to __results__.html

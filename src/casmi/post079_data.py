@@ -51,6 +51,31 @@ class View:
         return self.base.spectra(ids)
 
 
+def audit_labels(labels):
+    """Validate replay labels and adapt already-published 087 benchmarks."""
+    from rdkit import Chem
+    from rdkit.Chem.Descriptors import ExactMolWt
+    required = {'molecule_id', 'answer_key', 'answer_smiles', 'role', 'novelty_proxy'}
+    missing = required - set(labels)
+    if missing:
+        raise ValueError(f'Benchmark labels missing required audit fields: {sorted(missing)}')
+    labels = labels.copy()
+    if 'exact_mass' not in labels:
+        # This is a truth-only source-membership diagnostic. The observed neutral_mass
+        # is a retrieval input and must not substitute for the structure's exact mass.
+        masses = []
+        for row in labels.itertuples(index=False):
+            mol = Chem.MolFromSmiles(str(row.answer_smiles))
+            if mol is None:
+                raise ValueError(f'Invalid benchmark answer structure: {row.molecule_id}')
+            masses.append(ExactMolWt(mol))
+        labels['exact_mass'] = masses
+    labels['exact_mass'] = pd.to_numeric(labels.exact_mass, errors='coerce')
+    if not (np.isfinite(labels.exact_mass) & labels.exact_mass.gt(0)).all():
+        raise ValueError('Benchmark labels require finite positive exact_mass values')
+    return labels
+
+
 def benchmark(cfg, paths, out):
     """Freeze scaffold splits BEFORE predictions; no difficulty selection using report answers."""
     out = Path(out)
@@ -92,7 +117,7 @@ def benchmark(cfg, paths, out):
                 novelty_proxy='C2' if key in pool.at else 'C3', spectra=len(sr),
                 source=';'.join(sorted(set(cache.spec.loc[sr, 'ingest_lib'].astype(str)))),
                 exposure='new models: scaffold-disjoint; imported models: check training_scope'))
-    q = pd.DataFrame(queries)
+    q = audit_labels(pd.DataFrame(queries))
     if not {'train','calibration','report'} <= set(q.role):
         raise ValueError('Need nonempty training, calibration and report groups')
     io.write_frame(out / 'queries.parquet', q)
@@ -127,7 +152,11 @@ def benchmark(cfg, paths, out):
 def prebuilt_cohort(train, out, cfg):
     """Adapter consumed by 088; never select a second, easier cohort."""
     source = Path(cfg['prebuilt_input']); out = Path(out)
-    q = pd.read_parquet(source/'labels.parquet'); spectra = pd.read_parquet(source/'test.parquet')
+    q = audit_labels(pd.read_parquet(source/'labels.parquet'))
+    spectra = pd.read_parquet(source/'test.parquet')
+    missing = {'molecule_id', 'precursor_mz', 'adduct', 'ionization_mode'} - set(spectra)
+    if missing:
+        raise ValueError(f'Benchmark spectra missing required audit fields: {sorted(missing)}')
     if q.molecule_id.duplicated().any() or set(q.molecule_id) != set(spectra.molecule_id):
         raise ValueError('Frozen benchmark identity coverage differs')
     forbidden = {'answer_key','answer_smiles','inchikey14','normalized_smiles','scaffold','role'} & set(spectra)

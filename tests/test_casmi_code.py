@@ -90,6 +90,20 @@ def test_check_catches_drift(tmp_path):
     assert any("kaggle loader but CONFIG runs_on is 'colab'" in i for _, i, _ in cc.check(nb))
 
 
+def test_competition_header_and_loader_preserve_case_sensitive_mount(tmp_path):
+    import ast,glob
+    slug='enveda-CASMI26-molecule-id-mass-spectra'
+    p=_kaggle_nb(tmp_path,attach_line=f'Attach on Kaggle: `casmi26-code`, `{slug}`')
+    cc.write_cell(p,attach=[slug]);nb=json.loads(p.read_text())
+    assert cc.check(nb)==[]
+    mounted=tmp_path/'input/competitions'/slug;mounted.mkdir(parents=True)
+    escaped=(tmp_path/'input').as_posix().replace('{','{{').replace('}','}}')
+    text=''.join(nb['cells'][1]['source']).replace('/kaggle/input',escaped)
+    function=next(t for t in ast.parse(text).body if isinstance(t,ast.FunctionDef) and t.name=='_attached')
+    ns=dict(glob=glob);exec(compile(ast.Module(body=[function],type_ignores=[]),'loader_fixture','exec'),ns)
+    assert [Path(p).resolve() for p in ns['_attached'](slug)]==[mounted.resolve()]
+
+
 def test_check_requires_attach_line_on_kaggle_only(tmp_path):
     p = _nb(tmp_path / "k.ipynb", [_md("# header"), _code("CONFIG = dict(runs_on='kaggle')")])
     cc.write_cell(p)
@@ -112,7 +126,8 @@ def _run_kaggle_cell(tmp_path, attach, modules, unpacked=False):
         zipfile.ZipFile(code / "casmi.zip").extractall(code)
         (code / "casmi.zip").unlink()
     (inp / "casmi26-ranker-b").mkdir()
-    text = cc.render_cell("kaggle", modules, attach).replace("/kaggle/input", inp.as_posix())
+    escaped = inp.as_posix().replace("{", "{{").replace("}", "}}")
+    text = cc.render_cell("kaggle", modules, attach).replace("/kaggle/input", escaped)
     text = text.replace("'/tmp'", repr(tmp_path.as_posix()))
     text += "\nfrom casmi import paths\nprint('loaded', paths.__file__.replace(chr(92), '/'))\n"
     return subprocess.run([sys.executable, "-X", "utf8", "-I", "-c", text], cwd=tmp_path, capture_output=True,
@@ -225,7 +240,9 @@ def test_colab_loader_mounts_drive_before_any_other_prompt_or_work(tmp_path):
         "    def dataset_download_files(self, ref, path, unzip, force, quiet):\n"
         "        open(LOG, 'a').write('download ' + ref + '\\n'); zipfile.ZipFile(ZIP).extractall(path)\n")
     text = cc.render_cell("colab", ["paths"])
-    text = text.replace("'/var/colab/hostname'", repr(str(log.parent))).replace("/content/", tmp_path.as_posix() + "/")
+    escaped = tmp_path.as_posix().replace("{", "{{").replace("}", "}}")
+    text = text.replace("'/var/colab/hostname'", repr(str(log.parent))).replace("/content/", escaped + "/")
+    text = text.replace("'/tmp'", repr(tmp_path.as_posix()))
     text = "\n".join("pass  # pip skipped in test" if ln.startswith("subprocess.run(") else ln
                      for ln in text.split("\n"))
     r = subprocess.run([sys.executable, "-X", "utf8", "-c", text], cwd=tmp_path, capture_output=True, text=True,
