@@ -9,7 +9,7 @@ To use another module, add the import and re-run that command. Notebooks written
 then carry an embedded copy (whole-package, or only their imports from 2026-10-25), are
 never re-stamped, and are listed below.
 
-87 modules, 19,461 lines.
+88 modules, 19,834 lines.
 
 | module | lines | what it is for |
 |---|---:|---|
@@ -32,6 +32,7 @@ never re-stamped, and are listed below.
 | `coverage_census.py` | 201 | Full-population coverage census: the honest-CV reach term at n=274,186 (idea_101, 2026-10-21) |
 | `dreams_channel.py` | 457 | exp_060: DreaMS self-supervised embeddings as a second spectral engine (idea_010 / idea_121) |
 | `dupcheck.py` | 114 | Train/test spectrum-duplication checks (idea_038, exp_009) |
+| `edit_pilot.py` | 373 | Package and apply exp_101 edits to the reproduced baseline (exp_112/113) |
 | `encoder.py` | 228 | Contrastive spectrum-structure encoder (idea_015 / idea_009, run by exp_013) |
 | `evidence_ranker.py` | 427 | exp_059 (rebuild step 1, docs/REBUILD_PLAN.md): a learned evidence ranker over a deeper slate |
 | `exp019_audit.py` | 84 | exp_106: one-day, model-free lessons audit of the retired exp_019 decoder (Author: J) |
