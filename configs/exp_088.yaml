@@ -1,5 +1,5 @@
 {
-  "revision": "v1",
+  "revision": "v4",
   "runs_on": "kaggle",
   "seed": 42,
   "tier": "Best",
@@ -23,5 +23,7 @@
     "[M+NH4]+",
     "[M+Cl]-",
     "[M+2H]2+"
-  ]
+  ],
+  "heartbeat_seconds": 60,
+  "source_window_batch_rows": 4096
 }

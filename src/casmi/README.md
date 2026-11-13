@@ -9,16 +9,17 @@ To use another module, add the import and re-run that command. Notebooks written
 then carry an embedded copy (whole-package, or only their imports from 2026-10-25), are
 never re-stamped, and are listed below.
 
-88 modules, 19,834 lines.
+89 modules, 20,027 lines.
 
 | module | lines | what it is for |
 |---|---:|---|
 | `analog.py` | 240 | Experiment 014: train-only modified-cosine analog propagation (ideas 041, 043, 044) |
 | `analog_pool.py` | 172 | exp_032: analog propagation against the external union pool, on the honest CV (2026-10-20) |
 | `audited_experiments.py` | 344 | Thin notebook stages for exp_017 v3, exp_020 v2 and exp_021 v3 |
-| `baseline_audit.py` | 431 | Instrumented visible-data baseline execution; original source remains unchanged |
-| `baseline_audit_runner.py` | 57 | Diagnostic subprocess adapter for the unmodified frozen engine cells (Author: J) |
+| `baseline_audit.py` | 471 | Instrumented visible-data baseline execution; original source remains unchanged |
+| `baseline_audit_runner.py` | 62 | Diagnostic subprocess adapter for the unmodified frozen engine cells (Author: J) |
 | `baseline_diagnostics.py` | 309 | Molecule-level diagnostics for the attributed 0.481 baseline (Author: J) |
+| `baseline_engine2.py` | 117 | Diagnostic Engine2 completeness: distinguish an attempted empty slate from failure |
 | `baseline_replay.py` | 170 | Replay original outer layers from cached evidence, with control fidelity checks |
 | `c3_novelty.py` | 169 | CASMI26 pseudo-C3 novel-structure proposal diagnostics (idea_069/070/097) |
 | `census.py` | 104 | Positive-pair census for the contrastive encoder (idea_037, exp_008; recount in idea_039/exp_012) |
@@ -32,7 +33,7 @@ never re-stamped, and are listed below.
 | `coverage_census.py` | 201 | Full-population coverage census: the honest-CV reach term at n=274,186 (idea_101, 2026-10-21) |
 | `dreams_channel.py` | 457 | exp_060: DreaMS self-supervised embeddings as a second spectral engine (idea_010 / idea_121) |
 | `dupcheck.py` | 114 | Train/test spectrum-duplication checks (idea_038, exp_009) |
-| `edit_pilot.py` | 373 | Package and apply exp_101 edits to the reproduced baseline (exp_112/113) |
+| `edit_pilot.py` | 375 | Package and apply exp_101 edits to the reproduced baseline (exp_112/113) |
 | `encoder.py` | 228 | Contrastive spectrum-structure encoder (idea_015 / idea_009, run by exp_013) |
 | `evidence_ranker.py` | 427 | exp_059 (rebuild step 1, docs/REBUILD_PLAN.md): a learned evidence ranker over a deeper slate |
 | `exp019_audit.py` | 84 | exp_106: one-day, model-free lessons audit of the retired exp_019 decoder (Author: J) |
@@ -60,7 +61,7 @@ never re-stamped, and are listed below.
 | `paths.py` | 38 | Single source of truth for paths |
 | `pool_cv.py` | 192 | Honest pool CV: a C2 estimate that can see a candidate-pool coverage failure (2026-10-18) |
 | `pool_dilution.py` | 198 | exp_048: what a denser candidate pool costs before we build one (idea_115) |
-| `post079_data.py` | 190 | Hard benchmark and truth-free candidate union for exp_087–097 (Author: J) |
+| `post079_data.py` | 219 | Hard benchmark and truth-free candidate union for exp_087–097 (Author: J) |
 | `post079_inference.py` | 137 | Full-cohort offline inference and enforced model/fusion participation records |
 | `post079_models.py` | 102 | Matched numeric encoders and candidate-aware compact/pretrained Qwen scorers |
 | `post079_selection.py` | 117 | Frozen calibration selection, paired report evidence and production refit |

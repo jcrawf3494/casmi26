@@ -19,7 +19,7 @@ from . import baseline_diagnostics as bd
 from .metric import smiles_to_inchikey14
 
 REFERENCE=Path(__file__).parent/'resources'/'gold_apex_supplied.ipynb'
-REVISION=1
+REVISION=2
 
 
 class PackedSmiles:
@@ -161,7 +161,7 @@ def observe(scope,index,out):
 
 
 def source_windows(scope,out):
-    """Mass-indexed source witnesses and operational neighborhoods; truth rows are tagged."""
+    """Stream source witnesses to disk; retain only one molecule/source window in RAM."""
     from tqdm.auto import tqdm
     out=Path(out);cfg=io.read_json(out/'audit_config.json')
     labels=pd.read_parquet(out/'labels.parquet');queries=pd.read_parquet(out/'queries.parquet')
@@ -184,45 +184,60 @@ def source_windows(scope,out):
         except (FileNotFoundError,ValueError):unavailable.append(prefix)
     lotus=sorted(Path('/kaggle/input').rglob('candidates_lotus.parquet'))
     if lotus:
-        frame=pd.read_parquet(lotus[0]).sort_values('monoisotopic_mass',kind='stable')
+        frame=pd.read_parquet(lotus[0],columns=['monoisotopic_mass','smiles']).sort_values('monoisotopic_mass',kind='stable')
         sources['lotus']=(frame.monoisotopic_mass.to_numpy(),frame.smiles.to_numpy())
     else:unavailable.append('lotus')
-    records=[];members=[]
-    for q in tqdm(labels.itertuples(index=False),total=len(labels),desc='Audit source neighborhoods',miniters=5,maxinterval=20):
-        spectra=queries[queries.molecule_id.eq(q.molecule_id)]
-        centers=[]
-        observed=[bd.neutral_mass(r.precursor_mz,r.adduct) for r in spectra.itertuples()]
-        observed=[m for m in observed if np.isfinite(m) and m>0]
-        if observed:centers.append(float(np.median(observed)))
-        for r in spectra.itertuples():
-            for adduct in list(dict.fromkeys([r.adduct]+cfg['alternative_adducts'])):
-                if (adduct.endswith('+') and str(r.ionization_mode)!='positive') or (adduct.endswith('-') and str(r.ionization_mode)!='negative'):continue
-                mass=bd.neutral_mass(r.precursor_mz,adduct)
-                if np.isfinite(mass) and mass>0:centers.append(mass)
-        for source,(masses,smiles) in sources.items():
-            if len(masses)!=len(smiles):raise ValueError('Source mass/structure alignment differs')
-            selected={};present=False;identity_complete=True;resolved={}
-            budget=cfg.get('identity_budget_per_source_query',64)
-            for center,truth in [(q.exact_mass,True)]+[(m,False) for m in sorted(set(centers))]:
-                tol=center*cfg['capture_ppm']*1e-6
-                lo=np.searchsorted(masses,center-tol,'left');hi=np.searchsorted(masses,center+tol,'right')
-                for i in range(lo,hi):
-                    value=smiles[i];text=value.decode('ascii') if isinstance(value,(bytes,np.bytes_)) else str(value);known=False
-                    if text==q.answer_smiles:key=q.answer_key;known=True
-                    elif text in resolved:key=resolved[text];known=True
-                    elif len(resolved)<budget:
-                        key=smiles_to_inchikey14(text);resolved[text]=key;known=True
-                    else:key=None
-                    if known and not key:continue
-                    if truth and not known:identity_complete=False
-                    if truth and key==q.answer_key:present=True
-                    if i not in selected or not truth:
-                        selected[i]=dict(molecule_id=q.molecule_id,source=source,source_row=int(i),candidate_key=key,
-                            smiles=text,mass=float(masses[i]),truth_only=truth,identity_known=known)
-            records.extend(selected.values());members.append(dict(molecule_id=q.molecule_id,source=source,
-                available=identity_complete or present,answer_present=present if identity_complete or present else None))
-        members.extend(dict(molecule_id=q.molecule_id,source=s,available=False,answer_present=None) for s in unavailable)
-    io.write_frame(out/'source_windows.parquet',pd.DataFrame(records,columns=['molecule_id','source','source_row','candidate_key','smiles','mass','truth_only','identity_known']))
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+    from itertools import islice
+    schema=pa.schema([('molecule_id',pa.string()),('source',pa.string()),
+        ('source_row',pa.int64()),('candidate_key',pa.string()),('smiles',pa.string()),
+        ('mass',pa.float64()),('truth_only',pa.bool_()),('identity_known',pa.bool_())])
+    batch_rows=int(cfg.get('source_window_batch_rows',4096))
+    if batch_rows<1:raise ValueError('source_window_batch_rows must be positive')
+    pending=out/'source_windows.pending.parquet'
+    members=[]
+    with pq.ParquetWriter(pending,schema) as writer:
+        for q in tqdm(labels.itertuples(index=False),total=len(labels),desc='Audit source neighborhoods',miniters=5,maxinterval=20):
+            spectra=queries[queries.molecule_id.eq(q.molecule_id)]
+            centers=[]
+            observed=[bd.neutral_mass(r.precursor_mz,r.adduct) for r in spectra.itertuples()]
+            observed=[m for m in observed if np.isfinite(m) and m>0]
+            if observed:centers.append(float(np.median(observed)))
+            for r in spectra.itertuples():
+                for adduct in list(dict.fromkeys([r.adduct]+cfg['alternative_adducts'])):
+                    if (adduct.endswith('+') and str(r.ionization_mode)!='positive') or (adduct.endswith('-') and str(r.ionization_mode)!='negative'):continue
+                    mass=bd.neutral_mass(r.precursor_mz,adduct)
+                    if np.isfinite(mass) and mass>0:centers.append(mass)
+            for source,(masses,smiles) in sources.items():
+                if len(masses)!=len(smiles):raise ValueError('Source mass/structure alignment differs')
+                selected={};present=False;identity_complete=True;resolved={}
+                budget=cfg.get('identity_budget_per_source_query',64)
+                for center,truth in [(q.exact_mass,True)]+[(m,False) for m in sorted(set(centers))]:
+                    tol=center*cfg['capture_ppm']*1e-6
+                    lo=np.searchsorted(masses,center-tol,'left');hi=np.searchsorted(masses,center+tol,'right')
+                    for i in range(lo,hi):
+                        value=smiles[i];text=value.decode('ascii') if isinstance(value,(bytes,np.bytes_)) else str(value);known=False
+                        if text==q.answer_smiles:key=q.answer_key;known=True
+                        elif text in resolved:key=resolved[text];known=True
+                        elif len(resolved)<budget:
+                            key=smiles_to_inchikey14(text);resolved[text]=key;known=True
+                        else:key=None
+                        if known and not key:continue
+                        if truth and not known:identity_complete=False
+                        if truth and key==q.answer_key:present=True
+                        if i not in selected or not truth:
+                            selected[i]=dict(molecule_id=q.molecule_id,source=source,source_row=int(i),candidate_key=key,
+                                smiles=text,mass=float(masses[i]),truth_only=truth,identity_known=known)
+                values=iter(selected.values())
+                while True:
+                    chunk=list(islice(values,batch_rows))
+                    if not chunk:break
+                    writer.write_table(pa.Table.from_pylist(chunk,schema=schema))
+                members.append(dict(molecule_id=q.molecule_id,source=source,
+                    available=identity_complete or present,answer_present=present if identity_complete or present else None))
+            members.extend(dict(molecule_id=q.molecule_id,source=s,available=False,answer_present=None) for s in unavailable)
+    pending.replace(out/'source_windows.parquet')
     io.write_frame(out/'source_membership.parquet',pd.DataFrame(members))
 
 
@@ -289,6 +304,12 @@ def run(cfg,out,input_root,work):
                 for log in work.glob('*.log'):shutil.copy2(log,out/log.name)
         capture(out,work,ns,cfg)
         io.write_json(out/'captured.json',{k:ns[k] for k in ['PUB_BUNDLE','OURS_BUNDLE']})
+    except BaseException as exc:
+        try:
+            archive_failure(out, work, exc)
+        except Exception as archive_exc:
+            print('Failure archive unavailable:',type(archive_exc).__name__,'; original run files remain in',out,flush=True)
+        raise
     finally:
         for key,value in old_env.items():
             if value is None:os.environ.pop(key,None)
@@ -296,6 +317,25 @@ def run(cfg,out,input_root,work):
     # GPU evidence is saved per molecule/model, allowing a restart in the same live session.
     spectrum_scores(out,ns,cfg)
     return finalize(out,work,cfg,started)
+
+
+def archive_failure(out, work, exc):
+    """Retain partial evidence as explicitly incomplete; never a resumable success ZIP."""
+    out=Path(out);work=Path(work)
+    io.write_json(out/'failure.json',dict(complete=False,error_type=type(exc).__name__,message=str(exc),
+        note='Partial diagnostic evidence only. Do not feed to089 as a completed baseline.'))
+    package=work/'exp088_failed_evidence.zip'
+    extra=['eng_lists.json','submission_pipeline.log','submission.csv','baseline_submission.csv',
+           'ice_work/ice_out.json','ice_work/ice_out.json.meta.json',
+           'gl_work/gl_out.json','gl_work/gl_out.json.meta.json']
+    with zipfile.ZipFile(package,'w',zipfile.ZIP_DEFLATED) as archive:
+        for p in sorted(out.rglob('*')):
+            if p.is_file() and 'input' not in p.relative_to(out).parts:
+                archive.write(p,Path('audit')/p.relative_to(out))
+        for name in extra:
+            if (work/name).is_file():archive.write(work/name,Path('work')/name)
+    print('Failure preserved:',package,'; incomplete evidence, not an089 input or restart checkpoint.',flush=True)
+    return package
 
 
 def finalize(out,work,cfg,started):

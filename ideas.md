@@ -437,3 +437,9 @@ Prioritize verified integration and hard validation before model scaling. Propos
 | ID | Idea | Added | Status | Valid? | Why | Revisit when |
 |---|---|---|---|---|---|---|
 | idea_177 | Add single-edit proposals to the reproduced baseline using a fixed leader and order-preserving tail insertion | 2026-11-13 | built → exp112/113, unexecuted | unknown | Native101 report +.022997 CI[.009508,.038917]; combined102 +.022829 and no added recall gate pass. Native gains are against neural judge, not public baseline; production policy differs and package requires a replay. | Complete112 replay/package, then113 full offline runtime and pilot LB; do not infer LB from native proxy gain |
+
+## Diagnostic completeness — 2026-11-13
+
+| ID | Idea | Added | Status | Valid? | Why | Revisit when |
+|---|---|---|---|---|---|---|
+| idea_178 | Distinguish an attempted empty candidate slate from missing model execution and validate completion immediately | 2026-11-13 | built → exp088v4 | yes for contract repair; benchmark effect unknown | V3 completed509 engine lists but final assertion expected512; source intentionally skipped empty slates. Explicit reasoned empties retain ranking behavior without hiding nonempty scoring failures. | Full512 v4 run and per-molecule coverage receipt before further training |
