@@ -338,7 +338,7 @@ def infer(cfg, paths, out, package_folder=None):
     try:
         bc = dict(cfg, asset_manifest=str(manifests[0]), baseline_mode='reproduce', force_full_visible=True)
         bresult = baseline.run(bc, out / 'baseline', input_root, paths.WORK)
-        if bresult['verdict'] not in ('READY_FOR_SCORING', 'VISIBLE_SMOKE_ONLY'):
+        if bresult['verdict'] not in ('READY_FOR_SCORING', 'FULL_VISIBLE_READY', 'VISIBLE_SMOKE_ONLY'):
             raise RuntimeError('Baseline did not complete full inference')
         control = out / 'baseline_current.csv'; shutil.move(submission, control)
         frame = pd.read_csv(control, dtype=str); comp = baseline.resolve_competition(input_root)
