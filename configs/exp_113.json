@@ -1,0 +1,21 @@
+{
+  "exp_id": "exp_113",
+  "revision": "v1",
+  "runs_on": "kaggle",
+  "seed": 42,
+  "tier": "Best",
+  "resume_run": null,
+  "external_data": true,
+  "external_assets": [
+    "public_baseline",
+    "coconut"
+  ],
+  "cpu_threads": 2,
+  "package_dataset": "casmi26-edit-pilot-v1",
+  "predicted_lb": 0.481,
+  "device": "cuda:0",
+  "pool_batch": 16384,
+  "maximum_seconds": 28800,
+  "baseline_mode": "reproduce",
+  "force_full_visible": true
+}

@@ -431,3 +431,9 @@ Prioritize verified integration and hard validation before model scaling. Propos
 | idea_174 | exp_109_mz-offset | BUILT, unexecuted; see docs/CLASS3_GENERATOR_RUNBOOK.md | Gate 1 (exp_107) decides; no leaderboard gain claimed |
 | idea_175 | exp_110_isotope-satellites | BUILT, unexecuted; see docs/CLASS3_GENERATOR_RUNBOOK.md | Gate 1 (exp_107) decides; no leaderboard gain claimed |
 | idea_176 | exp_111_off-database-structures | BUILT, unexecuted; see docs/CLASS3_GENERATOR_RUNBOOK.md | Gate 1 (exp_107) decides; no leaderboard gain claimed |
+
+## exp101 submission pilot — 2026-11-13
+
+| ID | Idea | Added | Status | Valid? | Why | Revisit when |
+|---|---|---|---|---|---|---|
+| idea_177 | Add single-edit proposals to the reproduced baseline using a fixed leader and order-preserving tail insertion | 2026-11-13 | built → exp112/113, unexecuted | unknown | Native101 report +.022997 CI[.009508,.038917]; combined102 +.022829 and no added recall gate pass. Native gains are against neural judge, not public baseline; production policy differs and package requires a replay. | Complete112 replay/package, then113 full offline runtime and pilot LB; do not infer LB from native proxy gain |

@@ -1,0 +1,40 @@
+{
+  "exp_id": "exp_112",
+  "revision": "v1",
+  "runs_on": "colab",
+  "seed": 42,
+  "tier": "Best",
+  "resume_run": null,
+  "external_data": true,
+  "external_assets": [
+    "coconut"
+  ],
+  "cpu_threads": 2,
+  "benchmark_run": null,
+  "judge_run": "ckpts/exp_100/v1/20261112-1852",
+  "edits_run": "ckpts/exp_101/v1/20261113-0508",
+  "policy": {
+    "seeds": 20,
+    "ppm": 10.0,
+    "limit": 1000,
+    "relative_band_da": 150.0,
+    "delta": 1.0,
+    "lam": 1.0,
+    "formula_floor": -10.0,
+    "protect_leader": true
+  },
+  "publish": true,
+  "package_dataset": "casmi26-edit-pilot-v1",
+  "predicted_lb": 0.481,
+  "kaggle_python": "3.13",
+  "linux_platforms": [
+    "manylinux2014_x86_64",
+    "manylinux_2_28_x86_64"
+  ],
+  "wheel_requirements": [
+    "rdkit==2026.03.3",
+    "transformers==4.57.3",
+    "tqdm==4.67.1",
+    "nbformat==5.10.4"
+  ]
+}

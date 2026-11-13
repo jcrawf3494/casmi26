@@ -104,3 +104,7 @@ J reports0.481, matching073 at supplied precision; prediction0.481. Supplied exp
 ## Post079 suite087–098 — built, unscored
 
 Twelve new notebooks implement benchmark, baseline replay, union rescoring, evidence controls, attention/multispectrum training, compact and actual pretrained-Qwen ranking, frozen selection, refit and verified offline inference. No new leaderboard score;0.481 remains the reproduced control. Qwen weight provenance is pending; metadata registration is not clearance. See docs/POST079_EXPERIMENT_RUNBOOK.md.
+
+## November13 edit pilot prepared, not submitted
+
+Exp112 packages the evaluated exp101 judge/edit assets; exp113 adds an order-preserving leader-protected tail insertion to the reproduced baseline. Predicted LB0.481 is a planning reference. Integrated C1/C2/C3/all CV unavailable. No Kaggle run, submission receipt, tag, dataset-version claim or new LB exists. Create the actual submission row only after the successful version is submitted. See docs/EDIT_SUBMISSION_RUNBOOK.md.
