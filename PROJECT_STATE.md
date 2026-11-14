@@ -1,5 +1,12 @@
 # CASMI 2026 — PROJECT STATE
 
+## exp113 v2 `AssertionError: runner.py` fixed — 2026-11-14
+
+- J's Kaggle run of exp_113 v2 stopped in supplied cell 14 (`materialise_sources`): our full-visible patch rewrote `MODULES['runner.py']`, and the supplied notebook verifies each helper module against its pinned copy before running it.
+- Fix in `sprint_baseline.run`: leave the supplied modules untouched; after cell 5 records the real run mode, set `KAGGLE_IS_COMPETITION_RERUN=1` in the parent environment (restored afterwards). The supplied `run_stage` copies `os.environ` into each child, so the frozen pipeline takes its full path. Receipt and 25-slot checks unchanged. Also covers exp_114 (`post079_inference`).
+- New test reproduces the old failure and passes with the fix. Rerun exp_113 v2 unchanged after the PR merges and `casmi26-code` republishes.
+- Known separate issue: `tests/test_class3.py::test_end_to_end_benchmark_judge_proposers_gate` fails in this environment on main too (edit proposals empty on synthetic data); not touched here.
+
 ## exp114 pre-fusion submission built — 2026-11-13
 
 - Published for J review as [PR183](https://github.com/jcrawf3494/casmi26/pull/183). Not merged; casmi26-code publication awaits merge. Download copy: notebooks_ready_20261113/exp_114_prefusion-submission.ipynb in the main workspace. Refresh code attachment after publication; no further testing run.
