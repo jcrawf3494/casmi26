@@ -1,0 +1,15 @@
+# exp114 pre-fusion submission
+
+Author: J. Built, not executed on Kaggle and not submitted.
+
+Use notebooks/exp_114_prefusion-submission.ipynb. Merge the accompanying shared-code change and refresh casmi26-code before running: the old dataset cannot load prefusion/prefusion_runner. Fresh Kaggle session, two T4s, internet OFF, Save Version / Save & Run All; submit the successful version. Both visible and hidden runs compute every current molecule. No087/088 evidence attachment is needed.
+
+Use the same baseline attachments as088 except casmi26-hard-benchmark-v1. The notebook header and loader list all12 inputs, including the mixed-case competition name. Keep baseline asset versions from the successful088 run and resolved_assets.json; only casmi26-code changes. Extra original neural/LOTUS attachments remain listed for a simple existing-input handoff, though the post43 scorers are not executed. No additional model or database dataset is required.
+
+The original frozen pipeline executes through core43. Engine2 candidate generation stays because its structures feed upstream spectrum simulators; its later fusion does not run. All later neural consensus, rank2 insertion, physical/documentation/mass overlays are skipped. Original metric-unique candidate order and valid leaders are preserved; nearest observed-mass pool entries append only to vacant slots, using stable pool order for unknown neutral mass. Tail guesses are format completion, not inferred confidence. Invalid structures/incomplete runs stop rather than silently publish. No benchmark truth, cached predictions or query-label columns are consumed.
+
+Output: /kaggle/working/submission.csv; ckpts/exp_114/v1/<timestamp>/prefusion_raw.csv, validated_predictions.csv, completion_audit.parquet, execution_receipt.json, input_record.json, stages.json, forward_health.json, prefusion_pipeline.log, submission_manifest.json, config/code_version and results. Engine2 explicit-empty receipt is also saved. The prefix audit makes preservation reviewable. On a fresh attempted run, failures remove intermediate submission.csv; an already-used session is refused without deleting its prior output. No resume/cache acceptance.
+
+Runtime estimate4–6.5h around512molecules on twoT4s, unmeasured for actual submission; eight-hour limit. Source's computational prefix and inherited isolated simulator environment remain unchanged. Original asset eligibility/v9 working assumption persists. Prior088 core43C2/all.947064 on512 exposed proxies is diagnostic only; C1/C3 absent. New notebook CV and hidden gain unknown; predictedLB.481 is the control reference.
+
+Checks completed before handoff: final11new tests;7Engine2 contract tests;109policy/loader tests passed,2skipped; notebook static/loader checks0errors/0warnings (2duplicate import notes); metric self-test passes. Tests include real core43 merge execution on synthetic inputs, namespace isolation in a child process, current-input coverage, preserved ordering, full25 completion, failures and timeout. No full Kaggle inference performed. J requested no further testing; additional testing stopped.

@@ -119,3 +119,8 @@ Closest earlier experiments:002library-only LB.127/.149;028ranker-first LB.215 v
 Historical score recovered from commit46f6b55:053's.248 result was omitted from later scoreboard text; the earlier statement that053was never submitted is superseded by the recorded November4submission below. Restored as history, not a new submission or independently verified receipt.
 
 | sub-1104-2 | 11-04 | Own 046-final + 050 forward evidence replacing ranker-b | exp_053 | exp_053_forward-comparison-submission_v3__20261104-1531.ipynb | casmi26-forward-comparison-v1 v1; casmi26-wheels v1 | NP C1/C2/C3 .685/.366/0 (dev proxy) | 0.27 | 0.248 | | | = exp_061 within noise from a different scorer; 0.58 h T4 |
+
+
+## exp114 pre-fusion comparison prepared — 2026-11-13
+
+Built exp_114_prefusion-submission.ipynb; not executed/submitted, no submission tag or score. It preserves core43 main/PubChem ranking before Engine2 fusion/later overlays, with official-key dedupe and append-only full25 completion. Fresh inference on actual current inputs in both visible/hidden modes. PredictedLB.481 is the control reference, not extrapolated from exposed088.947064. Code publication and full Kaggle run pending. Exact versions/receipt to be recorded on submission.

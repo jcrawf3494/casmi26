@@ -1,5 +1,13 @@
 # CASMI 2026 — PROJECT STATE
 
+## exp114 pre-fusion submission built — 2026-11-13
+
+- J requests a scored notebook preserving the earlier ranking. Built notebooks/exp_114_prefusion-submission.ipynb, config, prefusion/prefusion_runner shared helpers, tests and docs/PREFUSION_SUBMISSION_RUNBOOK.md on codex/exp114-prefusion-submission. Executes original frozen prefix through43; retains Engine2 upstream candidate computation for simulator fidelity, then stops before45fusion and all later overlays. No073/079changes, newtraining or newexternal assets.
+- Fresh current-input full visible/hidden inference, no087/088truth or prediction inputs. Compile/preflight and query schema checks precede expensive work. Own/foreign casmi namespace isolated; prior Engine2 explicit-empty contract reused. Save raw list, preserve valid leaders/metric-unique prefix, append nearest-mass pool candidates to25 (stable pool order for unavailable mass). Main/model/channel failures fail closed, publication requires matching current-input receipt; timeout kills child group, failed fresh runs remove intermediate submission.csv. Existing nonfresh outputs are preserved and run refused.
+- Baseline attachments same as088 minus hard-benchmark. Refresh casmi26-code after merge/publication; old code lacks new helpers. Fresh2T4,internetOFF,Save&RunAll then submit successful version.4–6.5h around512molecules is an estimate;8hguard, realruntime unmeasured. Original eligibility/v9 assumption retained. Prior088.947064 is exposedC2diagnostic, not newCV or forecast; predictedLB.481 is control reference. No Kaggle run/publication/submission performed.
+- Validation before J requested less testing:11finalnewtests,7Engine2contracts,109policy/loader tests passed,2skipped; static/loader0errors/0warnings (2duplicateimport notes), metricselftestOK. No fullGPUrun. Additional testing stopped at J's request; remaining work packaging/history only.
+
+
 ## Current pre-fusion submission history checked — 2026-11-13
 
 - User asks whether the earlier correct leaders were ever submitted unchanged. Search covered8scoreboards,876notebook source copies acrossworkspace/worktrees/archives,23historical scoreboard revisions acrossall locally available refs, and experiment/results/source records. No recorded scored current core43-only submission found.073.481 runs fullsource;079.481 adds challenger fusion. Older002library-only.127/.149 and028ranker-first.215 are different systems;028still alternated candidates. This does not inspect liveKaggle or establish that an unrecorded submission never occurred.
