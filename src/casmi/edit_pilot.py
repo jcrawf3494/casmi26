@@ -258,14 +258,48 @@ class LiveJudge:
         return pool.frame.smiles.iloc[ids].tolist()
 
 
-def apply_to_baseline(folder, baseline, test, cfg, out):
-    """Compute only molecule-local edits; every model/spectrum group is accounted for."""
-    import torch
-    from tqdm.auto import tqdm
+def _edit_one(mid, original, judge, model, fcfg, policy, cfg, generated):
+    """Edits for one molecule. Returns (final list, record updates); may raise."""
     from .class3_bench import formula_hypotheses
     from .parallel_avenues import mass_filtered_edits
-    from .formula_model import scorer_model, feature_width
     from .metric import smiles_to_inchikey14
+    from .sprint_data import chemistry
+    if mid not in judge.view.groups: return original, dict(status='NO_ACCEPTED_SPECTRA')
+    rows = judge.view.groups[mid]; update = dict(accepted_spectra=len(rows))
+    masses = pd.to_numeric(judge.view.spec.loc[rows, 'neutral_mass'], errors='coerce').dropna()
+    mass = float(masses.median()) if len(masses) else np.nan
+    if not np.isfinite(mass): return original, dict(update, status='NO_NEUTRAL_MASS')
+    if len(original) < 2: return original, dict(update, status='SHORT_BASELINE')
+    z = judge.encode(mid); update['models_completed'] = len(MODELS)
+    seeds = judge.relatives(z, mass, policy)
+    edits = mass_filtered_edits(seeds, mass, policy['ppm'], policy['limit'])
+    h = formula_hypotheses(model, judge.view, {mid:rows}, {mid:mass}, fcfg, cfg['device'])
+    prior = h.set_index('formula').log_prior
+    p = pd.DataFrame([dict(molecule_id=mid, smiles=s, candidate_key=smiles_to_inchikey14(s),
+        log_prior=float(prior.get(chemistry(s)[3], policy['formula_floor']))) for _, s in edits],
+        columns=['molecule_id', 'smiles', 'candidate_key', 'log_prior'])
+    # A generated string the official metric cannot read is dropped, not fatal.
+    invalid = int(p.candidate_key.isna().sum()); p = p[p.candidate_key.notna()].drop_duplicates('candidate_key')
+    p['judge_score'] = judge.score(z, p.smiles.tolist())
+    b = pd.DataFrame(dict(molecule_id=mid, smiles=original, candidate_key=[smiles_to_inchikey14(s) for s in original], score=judge.score(z, original)))
+    ranked = insert_edits(b, p, policy['delta'], policy['lam'], policy['formula_floor'])
+    generated.append(p)
+    return ranked.smiles.tolist(), dict(update, status='COMPLETE', proposals=len(p), invalid_proposals=invalid,
+                                        inserted=int(ranked.origin.eq('edit').sum()))
+
+
+def apply_to_baseline(folder, baseline, test, cfg, out, deadline=None):
+    """Compute only molecule-local edits; every model/spectrum group is accounted for.
+
+    Any molecule whose edit step fails, or that would break a list invariant, keeps
+    its baseline list (status records why). Past `deadline` (time.monotonic seconds)
+    the remaining molecules keep their baseline lists. The baseline lists arrive
+    already metric-deduped by sprint_baseline.repair_lists.
+    """
+    import torch
+    from tqdm.auto import tqdm
+    from .formula_model import scorer_model, feature_width
+    from .metric import smiles_to_inchikey14, dedupe_candidates
     started = time.monotonic(); policy = validate_package(folder)['policy']
     judge = LiveJudge(folder, test, cfg['device'], cfg['pool_batch'])
     fcfg = io.read_json(folder / 'formula_config.json')
@@ -274,31 +308,22 @@ def apply_to_baseline(folder, baseline, test, cfg, out):
     results, records, generated = [], [], []
     base = baseline.set_index('molecule_id')
     for mid in tqdm(sorted(base.index), desc='exp101 edit pilot per molecule', miniters=5, maxinterval=20):
-        before = time.monotonic(); original = base.at[mid, 'smiles'].split(';'); final = original
-        record = dict(molecule_id=mid, models_completed=0, accepted_spectra=0, status='NO_ACCEPTED_SPECTRA', proposals=0, inserted=0)
-        if mid in judge.view.groups:
-            rows = judge.view.groups[mid]; record['accepted_spectra'] = len(rows)
-            masses = pd.to_numeric(judge.view.spec.loc[rows, 'neutral_mass'], errors='coerce').dropna()
-            mass = float(masses.median()) if len(masses) else np.nan
-            if np.isfinite(mass):
-                z = judge.encode(mid); record['models_completed'] = len(MODELS)
-                seeds = judge.relatives(z, mass, policy)
-                edits = mass_filtered_edits(seeds, mass, policy['ppm'], policy['limit'])
-                h = formula_hypotheses(model, judge.view, {mid:rows}, {mid:mass}, fcfg, cfg['device'])
-                prior = h.set_index('formula').log_prior
-                from .sprint_data import chemistry
-                p = pd.DataFrame([dict(molecule_id=mid, smiles=s, candidate_key=smiles_to_inchikey14(s),
-                    log_prior=float(prior.get(chemistry(s)[3], policy['formula_floor']))) for _, s in edits],
-                    columns=['molecule_id', 'smiles', 'candidate_key', 'log_prior'])
-                if p.candidate_key.isna().any(): raise ValueError('Invalid generated candidate')
-                p = p.drop_duplicates('candidate_key'); p['judge_score'] = judge.score(z, p.smiles.tolist())
-                b = pd.DataFrame(dict(molecule_id=mid, smiles=original, candidate_key=[smiles_to_inchikey14(s) for s in original], score=judge.score(z, original)))
-                ranked = insert_edits(b, p, policy['delta'], policy['lam'], policy['formula_floor'])
-                final = ranked.smiles.tolist(); record.update(status='COMPLETE', proposals=len(p), inserted=int(ranked.origin.eq('edit').sum()))
-                generated.append(p)
-            else: record['status'] = 'NO_NEUTRAL_MASS'
-        if final[0] != original[0]: raise AssertionError('Protected baseline leader changed')
-        if len(final) != 25 or len(set(map(smiles_to_inchikey14, final))) != 25: raise ValueError('Final list is not full/unique')
+        before = time.monotonic()
+        original = dedupe_candidates(base.at[mid, 'smiles'].split(';')) or base.at[mid, 'smiles'].split(';')[:1]
+        final = original
+        record = dict(molecule_id=mid, models_completed=0, accepted_spectra=0, status='NO_ACCEPTED_SPECTRA',
+                      proposals=0, invalid_proposals=0, inserted=0, error='')
+        if deadline is not None and before > deadline:
+            record['status'] = 'TIME_BUDGET'
+        else:
+            try:
+                final, update = _edit_one(mid, original, judge, model, fcfg, policy, cfg, generated); record.update(update)
+            except Exception as exc:
+                final = original; record.update(status=f'ERROR_{type(exc).__name__}', error=str(exc)[:300], inserted=0)
+        keys = [smiles_to_inchikey14(s) for s in final]
+        if final[0] != original[0] or len(final) != len(original) or None in keys or len(set(keys)) != len(final):
+            # Leader protection or list completeness would be broken; keep the baseline list.
+            final = original; record.update(status='FALLBACK_INVARIANT', inserted=0)
         record.update(list_changed=final != original, leader_changed=False, seconds=time.monotonic()-before)
         records.append(record); results.append(dict(molecule_id=mid, smiles=';'.join(final)))
         # Permanent Kaggle working outputs, flushed after each expensive molecule.
@@ -315,7 +340,12 @@ def apply_to_baseline(folder, baseline, test, cfg, out):
 
 
 def infer(cfg, paths, out, package_folder=None):
-    """Full baseline and edit inference in BOTH visible and hidden runs; never SETUP_ONLY."""
+    """Full baseline and edit inference in BOTH visible and hidden runs; never SETUP_ONLY.
+
+    Visible run: any edit-stage failure raises, so problems show before submitting.
+    Hidden scoring rerun: an edit-stage failure installs the validated baseline lists
+    instead (verdict BASELINE_FALLBACK_HIDDEN) rather than throwing away a scored run.
+    """
     import torch
     from . import sprint_baseline as baseline
     from .submission import validate
@@ -335,24 +365,36 @@ def infer(cfg, paths, out, package_folder=None):
     # Remove stale selectable outputs before starting; the baseline creates its own CSV.
     submission = Path(paths.WORK) / 'submission.csv'
     if submission.exists(): submission.unlink()
+    # Kaggle stops at 9 h; edits stop early enough to leave writing time inside cfg's budget.
+    deadline = started + float(cfg.get('maximum_seconds', 28800)) - float(cfg.get('reserve_seconds', 600))
     try:
         bc = dict(cfg, asset_manifest=str(manifests[0]), baseline_mode='reproduce', force_full_visible=True)
         bresult = baseline.run(bc, out / 'baseline', input_root, paths.WORK)
         if bresult['verdict'] not in ('READY_FOR_SCORING', 'FULL_VISIBLE_READY', 'VISIBLE_SMOKE_ONLY'):
             raise RuntimeError('Baseline did not complete full inference')
+        hidden = bool(bresult.get('hidden_rerun'))
         control = out / 'baseline_current.csv'; shutil.move(submission, control)
-        frame = pd.read_csv(control, dtype=str); comp = baseline.resolve_competition(input_root)
+        comp = baseline.resolve_competition(input_root)
         test = pd.read_parquet(comp / 'test.parquet'); test.molecule_id = test.molecule_id.astype(str)
-        validate(str(control), set(test.molecule_id))
-        if not frame.smiles.str.split(';').map(len).eq(25).all(): raise ValueError('Baseline needs full25 lists')
+        expected = set(test.molecule_id)
+        validate(str(control), expected)
+        frame = pd.read_csv(control, dtype=str, keep_default_na=False)
         gc.collect(); torch.cuda.empty_cache()
-        final, report = apply_to_baseline(folder, frame, test, cfg, out)
-        pending = out / 'submission.pending.csv'; final.to_csv(pending, index=False)
-        validate(str(pending), set(test.molecule_id))
-        if time.monotonic()-started > cfg['maximum_seconds']: raise RuntimeError('Runtime budget exceeded')
-        result = dict(verdict='EDIT_PILOT_FULL_INFERENCE', hidden_rerun=bresult['hidden_rerun'],
-            baseline=bresult, edits=report, seconds=time.monotonic()-started, predicted_lb=cfg['predicted_lb'],
+        result = dict(hidden_rerun=hidden, baseline=bresult, predicted_lb=cfg['predicted_lb'],
             validation='Research development replay only; hidden labels unavailable.', input_paths=[str(p) for p in roots])
+        try:
+            if time.monotonic() > deadline: raise TimeoutError('No time budget left for the edit stage')
+            final, report = apply_to_baseline(folder, frame, test, cfg, out, deadline=deadline)
+            pending = out / 'submission.pending.csv'; final.to_csv(pending, index=False)
+            validate(str(pending), expected)
+            result.update(verdict='EDIT_PILOT_FULL_INFERENCE', edits=report)
+        except Exception as exc:
+            if not hidden: raise
+            # Hidden rerun: keep the scored run alive with the validated baseline lists.
+            import traceback; traceback.print_exc()
+            pending = control
+            result.update(verdict='BASELINE_FALLBACK_HIDDEN', edits=dict(error=f'{type(exc).__name__}: {str(exc)[:500]}'))
+        result['seconds'] = time.monotonic()-started
         io.write_json(out / 'submission_manifest.json', result)
         shutil.copy2(pending, submission)
         return result

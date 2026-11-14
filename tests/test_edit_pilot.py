@@ -146,8 +146,9 @@ def test_real_four_model_scoring_all_spectra_and_full25_inference(tmp_path):
     assert execution.at['bad','models_completed']==0
 
 
+@pytest.mark.parametrize('hidden',[False,True])
 @pytest.mark.parametrize('mode',['complete','model_failure','budget_failure'])
-def test_final_csv_only_installed_after_complete_valid_inference(tmp_path,monkeypatch,mode):
+def test_final_csv_only_installed_after_complete_valid_inference(tmp_path,monkeypatch,mode,hidden):
     import torch,sys
     from casmi import sprint_baseline as baseline
     work=tmp_path/'working';work.mkdir();inputs=tmp_path/'input';inputs.mkdir()
@@ -160,22 +161,62 @@ def test_final_csv_only_installed_after_complete_valid_inference(tmp_path,monkey
     monkeypatch.setattr(pilot,'validate_package',lambda _: {})
     def run(*args):
         frame.to_csv(work/'submission.csv',index=False)
-        return dict(verdict='READY_FOR_SCORING',hidden_rerun=True)
+        return dict(verdict='READY_FOR_SCORING' if hidden else 'FULL_VISIBLE_READY',hidden_rerun=hidden)
     monkeypatch.setattr(baseline,'run',run);monkeypatch.setattr(baseline,'resolve_competition',lambda _:comp)
-    def apply(*args):
+    edited=frame.assign(smiles=';'.join(['C','CO']+base().smiles.tolist()[1:24]))
+    def apply(*args,**kw):
         if mode=='model_failure':raise RuntimeError('model failed')
-        return frame,dict(changed_lists=0)
+        return edited,dict(changed_lists=1)
     monkeypatch.setattr(pilot,'apply_to_baseline',apply)
     out=tmp_path/'out';out.mkdir()
-    cfg=dict(package_dataset=folder.name,predicted_lb=.481,maximum_seconds=-1 if mode=='budget_failure' else 100.)
+    cfg=dict(package_dataset=folder.name,predicted_lb=.481,maximum_seconds=-1 if mode=='budget_failure' else 10000.)
     if mode=='complete':
         result=pilot.infer(cfg,SimpleNamespace(WORK=work),out,folder)
-        assert result['hidden_rerun'] and (out/'baseline_current.csv').exists()
-        assert pd.read_csv(work/'submission.csv').equals(frame)
+        assert result['verdict']=='EDIT_PILOT_FULL_INFERENCE' and result['hidden_rerun']==hidden
+        assert (out/'baseline_current.csv').exists()
+        assert pd.read_csv(work/'submission.csv').equals(edited)
         assert (out/'submission_manifest.json').exists()
+    elif hidden:
+        # The scored rerun never throws away a validated baseline over an edit-stage problem.
+        result=pilot.infer(cfg,SimpleNamespace(WORK=work),out,folder)
+        assert result['verdict']=='BASELINE_FALLBACK_HIDDEN' and result['edits']['error']
+        assert pd.read_csv(work/'submission.csv').equals(frame)
     else:
-        with pytest.raises(RuntimeError):pilot.infer(cfg,SimpleNamespace(WORK=work),out,folder)
+        with pytest.raises((RuntimeError,TimeoutError)):pilot.infer(cfg,SimpleNamespace(WORK=work),out,folder)
         assert (out/'baseline_current.csv').exists() and not (work/'submission.csv').exists()
+
+
+def test_per_molecule_failures_keep_baseline_list(tmp_path,monkeypatch):
+    """Hidden chemistry: an edit error, a short list or a tautomer duplicate must not raise."""
+    torch=pytest.importorskip('torch');torch.set_num_threads(1);folder=tiny_package(tmp_path)
+    good=dict(molecule_id='m',precursor_mz=45.069876,adduct='[M+H]+',instrument_type='timsTOF',collision_energy_ev=[20.],
+        ms2_mzs=[15.,20.,30.],ms2_normalized_intensities=[1.,.8,.5])
+    test=pd.DataFrame([good,dict(good,molecule_id='short'),dict(good,molecule_id='boom')])
+    full=base().smiles.tolist()
+    # 'Oc1ccccn1' and 'O=c1cccc[nH]1' are one tautomer-canonical key: the second is dropped.
+    baseline=pd.DataFrame([dict(molecule_id='m',smiles=';'.join(full)),dict(molecule_id='short',smiles='C'),
+        dict(molecule_id='boom',smiles=';'.join(['Oc1ccccn1','O=c1cccc[nH]1']+full[1:24]))])
+    real=pilot._edit_one
+    def flaky(mid,*a,**k):
+        if mid=='boom':raise KeyError('hidden-only failure')
+        return real(mid,*a,**k)
+    monkeypatch.setattr(pilot,'_edit_one',flaky)
+    out=tmp_path/'out';out.mkdir()
+    final,record=pilot.apply_to_baseline(folder,baseline,test,dict(device='cpu',pool_batch=16),out)
+    final=final.set_index('molecule_id').smiles.str.split(';')
+    assert final['short']==['C'] and len(final['m'])==25
+    assert final['boom']==['Oc1ccccn1']+full[1:24]
+    assert record['fallback_counts']=={'SHORT_BASELINE':1,'ERROR_KeyError':1}
+    timed,rec=pilot.apply_to_baseline(folder,baseline,test,dict(device='cpu',pool_batch=16),out,deadline=0.)
+    assert rec['fallback_counts']=={'TIME_BUDGET':3}
+
+
+def test_repair_lists_dedupes_metric_keys_in_order():
+    from casmi.sprint_baseline import repair_lists
+    frame=pd.DataFrame(dict(molecule_id=['a','b','c'],smiles=['CCO;OCC;C','Oc1ccccn1;O=c1cccc[nH]1;not_smiles;CC','bad1;bad2']))
+    fixed,report=repair_lists(frame)
+    assert fixed.smiles.tolist()==['CCO;C','Oc1ccccn1;CC','C']
+    assert report['rows_changed']==3 and report['rows_emptied']==1
 
 
 def test_replay_exact_native_control_then_live_score_insertion(tmp_path):
