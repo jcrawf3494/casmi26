@@ -99,6 +99,7 @@ def run(cfg,out,input_root,work):
     force_full_visible=bool(cfg.get('force_full_visible'))
     rerun_env='KAGGLE_IS_COMPETITION_RERUN'
     previous_rerun_env=os.environ.get(rerun_env)
+    forced=False
     try:
         for index,cell in enumerate(tqdm(nb['cells'],desc='Supplied baseline cells',miniters=5,maxinterval=20)):
             if cell['cell_type']!='code':continue
@@ -107,8 +108,12 @@ def run(cfg,out,input_root,work):
             if cfg['baseline_mode']=='smoke' and "COMMIT_MODE = 'fast'" in source:
                 source=source.replace("COMMIT_MODE = 'fast'","COMMIT_MODE = 'smoke'",1)
             ast.parse(source);before=time.monotonic();exec(compile(source,f'upstream_cell_{index}','exec'),ns)
-            if index==5 and force_full_visible:
-                ns['_CASMI_ACTUAL_RERUN']=bool(ns.get('IS_RERUN'))
+            # Kaggle's scoring rerun already runs the supplied pipeline in full on the hidden
+            # test, so forcing is a VISIBLE-run device only. Mutating a real rerun's namespace
+            # and environment is an unnecessary deviation on the scored path (exp_113 v3).
+            if index==5 and force_full_visible and not bool(ns.get('IS_RERUN')):
+                forced=True
+                ns['_CASMI_ACTUAL_RERUN']=False
                 ns.update(IS_RERUN=True,RUN_PIPELINE=True,SHOW=False)
                 # The frozen pipeline runs in a child process and repeats the run-mode check
                 # from KAGGLE_IS_COMPETITION_RERUN, so the outer flag alone leaves it on the
@@ -137,23 +142,38 @@ def run(cfg,out,input_root,work):
         if result.exists():shutil.copy2(result,work/'setup_placeholder_preview.csv')
         return dict(verdict='SETUP_ONLY',hidden_rerun=hidden,source_score='reported 0.481; not our score')
     receipt_path=work/'execution_receipt.json'
-    if force_full_visible:
+    receipt=sio.read_json(receipt_path) if receipt_path.is_file() else {}
+    processed=int(receipt.get('processed_molecules',-1))
+    if forced:
+        # The v1 regression: the child runner stayed on its 12-molecule fast path while the
+        # outer namespace said otherwise. Only the forced visible run needs this receipt proof.
         if not receipt_path.is_file():raise RuntimeError('Baseline runner did not write execution_receipt.json')
-        receipt=sio.read_json(receipt_path)
-        processed=int(receipt.get('processed_molecules',-1))
         if processed!=len(expected):
             raise RuntimeError(f'Full-visible baseline stopped early: processed {processed} of {len(expected)} test molecules; '
                                'do not continue to edit scoring or use this CSV')
-    validate(str(result),expected)
     frame=pd.read_csv(result,dtype=str,keep_default_na=False)
+    if list(frame.columns)!=['molecule_id','smiles']:raise ValueError(f'Baseline CSV columns: {list(frame.columns)}')
+    if not frame.molecule_id.is_unique:raise ValueError('Baseline CSV repeats a molecule_id')
+    if set(frame.molecule_id)!=expected:
+        raise ValueError(f'Baseline CSV covers {len(set(frame.molecule_id))} molecules against {len(expected)} test molecules')
     lengths=frame.smiles.str.split(';').map(len)
-    if not lengths.eq(25).all():
+    short=int((~lengths.eq(25)).sum())
+    if short:
         bad=frame.loc[~lengths.eq(25),['molecule_id']].copy();bad['slots']=lengths[~lengths.eq(25)].to_numpy()
-        raise ValueError(f'Baseline output has incomplete lists: {len(bad)}/{len(frame)} rows; '
-                         f'length_counts={lengths.value_counts().sort_index().to_dict()}; '
-                         f'first_bad={bad.head(8).to_dict("records")}')
-    verdict='READY_FOR_SCORING' if hidden else ('FULL_VISIBLE_READY' if force_full_visible else 'VISIBLE_SMOKE_ONLY')
+        detail=(f'{short}/{len(frame)} rows; length_counts={lengths.value_counts().sort_index().to_dict()}; '
+                f'first_bad={bad.head(8).to_dict("records")}')
+        # A hidden-test molecule can legitimately leave the supplied pipeline short of
+        # candidates; the visible format example never does. Record it on the scored path
+        # instead of throwing away a real submission, and never pad the list (exp_113 v3).
+        if not hidden:raise ValueError(f'Baseline output has incomplete lists: {detail}')
+        print('Baseline short lists on the scored rerun:',detail,flush=True)
+    if not hidden:
+        # Strict per-row validation belongs to the visible run, where the format example's
+        # chemistry is known. The caller audits and repairs the scored rerun's own CSV.
+        validate(str(result),expected)
+    verdict='READY_FOR_SCORING' if hidden else ('FULL_VISIBLE_READY' if forced else 'VISIBLE_SMOKE_ONLY')
     return dict(verdict=verdict,hidden_rerun=hidden,processed_molecules=int(len(expected)),
+        receipt_processed=processed,full_visible_forced=forced,short_lists=short,
         source_score='reported 0.481; score this version on Kaggle',seconds=time.monotonic()-t0)
 
 
