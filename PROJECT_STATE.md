@@ -1,5 +1,13 @@
 # CASMI 2026 — PROJECT STATE
 
+## exp113 v2 hidden-rerun "Notebook Threw Exception" — v3 built — 2026-11-14
+
+- J's exp_113 v2 completed the visible run on Kaggle (400 molecules, 25 slots each, ~169 min; log in the thread) and then failed in the hidden scoring rerun with "Notebook Threw Exception". Kaggle gives no hidden log, so the exact line is not known; the cause is one of several checks that only the visible copies of train spectra are guaranteed to pass.
+- Visible-only assumptions found in our wrapper (the supplied notebook itself allows 1-25 entries and only string-level uniqueness): `submission.validate` requires official (tautomer-canonical) InChIKey14 uniqueness and parseable SMILES on the supplied baseline CSV; `sprint_baseline.run` required 25 entries in every list and an exact receipt count; `edit_pilot.infer` required 25 entries again; `apply_to_baseline` raised on any invalid generated candidate, any duplicate/short baseline list, any per-molecule model error, or a broken invariant; `infer` raised after all work if total time exceeded `maximum_seconds`, and every raise deleted `submission.csv`.
+- Fix: `sprint_baseline.repair_lists` dedupes every baseline list by official key in order and drops unparseable SMILES before validation (no-op on the clean visible lists). Receipt and 25-slot checks still stop the visible run, and only warn in the hidden rerun. Edits run per molecule under try/except with a deadline (`maximum_seconds` minus `reserve_seconds`, default 600); a failing molecule keeps its baseline list and its status is counted in `fallback_counts`. In the hidden rerun only, an edit-stage failure installs the validated baseline lists (verdict `BASELINE_FALLBACK_HIDDEN`); the visible run still raises so problems show before submitting.
+- Caveat for reading the LB: a score of exactly the baseline 0.481 is consistent with the hidden fallback having fired. `sprint_baseline` is shared with exp_114, which gains the same hidden-rerun tolerance.
+- Notebook `exp_113_edit-pilot-submission_v3.ipynb` (cells unchanged apart from revision). Rerun after the PR merges and `casmi26-code` republishes; attach the new code version.
+
 ## exp113 v2 `AssertionError: runner.py` fixed — 2026-11-14
 
 - J's Kaggle run of exp_113 v2 stopped in supplied cell 14 (`materialise_sources`): our full-visible patch rewrote `MODULES['runner.py']`, and the supplied notebook verifies each helper module against its pinned copy before running it.
