@@ -1,5 +1,13 @@
 # CASMI 2026 — PROJECT STATE
 
+## exp088 v4 evidence: ranking regression localized — 2026-11-13
+
+- New baseline_audit_evidence (1).zip matches run20261113-1633/code89c0cefd1d39;complete=true,512molecules/4996spectra,reference exclusion4996rows/512keys. All512C2 proxies;C1/C3 n0/null. Final MRR.7477838161,307top1,503recall25;196answers ranks2–25,9missing. Report128 MRR.7571090368,81top1,126recall; calibration128MRR.7870768229. Saved trace agrees with JSON. No newLB.
+- Recorded core43→45 (Engine2 fusion plus forward rescoring) MRR.9470641121→.7509338155,470→291top1;185correct leaders lost/6gained,202RR worse/9better. Does not isolate fusion from rescoring. Automatic rank2 overlay delta-.012188; combined later documentation/mass/tail block-.015621; final mass-lead adjustment+.005859 overall/report0. Prioritize controlled component ablation using saved evidence and inherited-reference exposure audit; do not deploy a report-selected winner or forecast0.947LB.
+- All9misses have observed structure-source witnesses, not proof of query-mass retrieval;2were in earlier baseline lists then lost. No missing-universe/class3 inference. Engine2 explicit empties:2unknown neutral masses and1empty window. Two final lists only2guesses (JXTHNDFMNIQAHM,NUYUOVYMORENER);510have25. Fix project full25 completion before production; completed audit does not certify full25.
+- Evidence review now supplies requested interpretation; no more input files or088rerun needed. Existing ZIP can feed089; generation track remains a separate benchmark. Selected archive data inspected without executing bundled code;2.16GBsource_windows not scanned. Code/weights/submission unchanged, original asset eligibility/exposure assumptions retained. Details: executed_experiments/exp_088/results.md.
+
+
 ## exp088 v4 completed; result artifact review pending — 2026-11-13
 
 - Supplied v4-exp-088-hard-baseline-replay.ipynb completes all five ordered code cells and LOG & PERSIST, AUDIT_COMPLETE, no exceptions. Run20261113-1633,code89c0cefd1d39,RDKit2026.03.3; offline Kaggle.27,018.662873s (7h30m19s), within7–9h plan. Preserved executed v4 and concise results in executed_experiments/exp_088. Prior failure notes below remain history, not current run status.
