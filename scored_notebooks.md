@@ -108,3 +108,14 @@ Twelve new notebooks implement benchmark, baseline replay, union rescoring, evid
 ## November13 edit pilot prepared, not submitted
 
 Exp112 packages the evaluated exp101 judge/edit assets; exp113 adds an order-preserving leader-protected tail insertion to the reproduced baseline. Predicted LB0.481 is a planning reference. Integrated C1/C2/C3/all CV unavailable. No Kaggle run, submission receipt, tag, dataset-version claim or new LB exists. Create the actual submission row only after the successful version is submitted. See docs/EDIT_SUBMISSION_RUNBOOK.md.
+
+
+## Full-repository submission-history check — 2026-11-13
+
+Checked8workspace scoreboards,876notebook source copies (including archived/worktree copies),23historical scoreboard revisions across locally available Git refs, experiment/results records and current073runner. No recorded scored submission preserves the current baseline core43 main/PubChem ordering while bypassing Engine2 fusion/forward rescoring and subsequent overlays. This is a repository-evidence finding, not a claim of inspecting the live Kaggle account.
+
+Closest earlier experiments:002library-only LB.127/.149;028ranker-first LB.215 versus its different library-leading blend.237 (still alternated candidates);073fullbaseline user-reported.481;079fullbaseline/challenger blend user-reported.481. Neither current.481 run tests core43-only. Earlier list is already model-ranked and PubChem-merged, not raw database order.088 is diagnostic, not scored.
+
+Historical score recovered from commit46f6b55:053's.248 result was omitted from later scoreboard text; the earlier statement that053was never submitted is superseded by the recorded November4submission below. Restored as history, not a new submission or independently verified receipt.
+
+| sub-1104-2 | 11-04 | Own 046-final + 050 forward evidence replacing ranker-b | exp_053 | exp_053_forward-comparison-submission_v3__20261104-1531.ipynb | casmi26-forward-comparison-v1 v1; casmi26-wheels v1 | NP C1/C2/C3 .685/.366/0 (dev proxy) | 0.27 | 0.248 | | | = exp_061 within noise from a different scorer; 0.58 h T4 |

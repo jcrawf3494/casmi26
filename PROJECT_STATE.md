@@ -1,5 +1,11 @@
 # CASMI 2026 — PROJECT STATE
 
+## Current pre-fusion submission history checked — 2026-11-13
+
+- User asks whether the earlier correct leaders were ever submitted unchanged. Search covered8scoreboards,876notebook source copies acrossworkspace/worktrees/archives,23historical scoreboard revisions acrossall locally available refs, and experiment/results/source records. No recorded scored current core43-only submission found.073.481 runs fullsource;079.481 adds challenger fusion. Older002library-only.127/.149 and028ranker-first.215 are different systems;028still alternated candidates. This does not inspect liveKaggle or establish that an unrecorded submission never occurred.
+- Recovered historical053LB.248 (sub-1104-2,Nov4) from46f6b55 and restored its scoreboard row with provenance; later built-only053notes were stale. No newscore/submission/code change. Current core43 is model-ranked main/PubChem output, not an arbitrary first database entry. A controlled scored comparison preserving that list remains unrecorded. See scored_notebooks.md.
+
+
 ## exp088 v4 evidence: ranking regression localized — 2026-11-13
 
 - New baseline_audit_evidence (1).zip matches run20261113-1633/code89c0cefd1d39;complete=true,512molecules/4996spectra,reference exclusion4996rows/512keys. All512C2 proxies;C1/C3 n0/null. Final MRR.7477838161,307top1,503recall25;196answers ranks2–25,9missing. Report128 MRR.7571090368,81top1,126recall; calibration128MRR.7870768229. Saved trace agrees with JSON. No newLB.
