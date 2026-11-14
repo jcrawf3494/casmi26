@@ -402,7 +402,7 @@ Prioritize verified integration and hard validation before model scaling. Propos
 | ID | Experiment | Status | Decision |
 |---|---|---|---|
 | idea_152 | exp_087_hard-benchmark | BUILT, unexecuted; see runbook | Matched coverage/ranking/runtime evidence; no leaderboard gain claimed |
-| idea_153 | exp_088_hard-baseline-replay | BUILT, unexecuted; see runbook | Matched coverage/ranking/runtime evidence; no leaderboard gain claimed |
+| idea_153 | exp_088_hard-baseline-replay | EXECUTED v4 AUDIT_COMPLETE; reviewed2026-11-13 | Full512 replay in7h30m19s;173 library-hit flags. Saved evidence announced; exact MRR and error interpretation pending new088 ZIP. No LB gain claimed. See executed_experiments/exp_088/results.md |
 | idea_154 | exp_089_candidate-union-rescoring | BUILT, unexecuted; see runbook | Matched coverage/ranking/runtime evidence; no leaderboard gain claimed |
 | idea_155 | exp_090_learned-evidence-control | BUILT, unexecuted; see runbook | Matched coverage/ranking/runtime evidence; no leaderboard gain claimed |
 | idea_156 | exp_091_attention-multispectrum-controls | BUILT, unexecuted; see runbook | Matched coverage/ranking/runtime evidence; no leaderboard gain claimed |

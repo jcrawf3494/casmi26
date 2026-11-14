@@ -1,5 +1,12 @@
 # CASMI 2026 — PROJECT STATE
 
+## exp088 v4 completed; result artifact review pending — 2026-11-13
+
+- Supplied v4-exp-088-hard-baseline-replay.ipynb completes all five ordered code cells and LOG & PERSIST, AUDIT_COMPLETE, no exceptions. Run20261113-1633,code89c0cefd1d39,RDKit2026.03.3; offline Kaggle.27,018.662873s (7h30m19s), within7–9h plan. Preserved executed v4 and concise results in executed_experiments/exp_088. Prior failure notes below remain history, not current run status.
+- Full512molecules/4,996spectra; Engine2 returns512 responses per model (explicit empties possible), PubChem512; public/v80 per-spectrum widgets each512/512. Library-hit flags173/512 vs prior081128/128; not correct-identification counts. Rank2 overlay339insertions; PARALLAX180rows/6leaders; documentation prior508lists; final mass lead10moves. Stage changes are not measured gains and are not additive.
+- New /kaggle/working/baseline_audit_evidence.zip announced after successful finalization. Exact final MRR/top1/recall25 and C1/C2/C3 are saved, not printed. Request that new ZIP, or evidence.json from ckpts/exp_088/v4/20261113-1633 first. Existing Downloads ZIP independently identified as old081128-molecule evidence; do not reuse it as088. No rerun indicated; no hidden-score/C3-generation claim. Imported model/library exposure and original asset assumption remain.
+
+
 ## exp088 v3 late coverage failure; v4 repair — 2026-11-13
 
 - Supplied512-molecule/4,996-spectrum v3 notebook and full logs fail at inner48 after~23,309.7s (6h28m30s): Engine2 returned509 lists, completeness assertion expects512. Main512-row output and ICE/GL/N1 stages completed; no final benchmark MRR, complete088 ZIP or LB. This is a distinct failure after earlier schema/memory repairs. Executed notebook/log preserved in executed_experiments/exp_088; intermediate files not supplied, so no resume is established.

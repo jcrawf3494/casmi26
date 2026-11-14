@@ -105,3 +105,8 @@ These local experiment numbers are separate from GitHub's existing 046–048. Se
 | exp_085 report | mass_summary.parquet | Selected5ppm report62/64 confirmed,63/64 upper;10ppm confirms63/64 | none | Report reviewed; no production change or rerun |
 
 | exp_079 v2 | exp-079-winning-offline-inference.ipynb | Visible2-molecule smoke only; no integratedCV | 0.481 (J reported) | No demonstrated lift vs073; hidden-run diagnostics pending |
+
+
+## exp_088 v4 — 2026-11-13
+
+AUDIT_COMPLETE:512molecules/4,996spectra in7h30m19s; code89c0cefd1d39. Library-hit flags173, not accuracy. Exact MRR/C1/C2/C3 and stage gains pending new evidence ZIP; no LB or rerun indicated. [Execution record](executed_experiments/exp_088/results.md).
