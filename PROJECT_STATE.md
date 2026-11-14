@@ -1,5 +1,10 @@
 # CASMI 2026 — PROJECT STATE
 
+## exp114 completion verified; selective leader decision remains open — 2026-11-14
+
+- Supplied audit/receipt match400IDs, all400leaders/prefixes preserved,0duplicates removed;375lists already25,25short lists append257candidates to reach25. Receipt complete/stop43, PubChem missing0; fusion/later overlays false. Tail completion does not displace original answers. No correctness labels or candidate scores supplied; hidden score-run linkage remains unverified. Archived alongside exp114 review.
+- J correctly notes0.376 beats earlier own0.244/0.248 systems. Blanket replacement of0.481 failed, while selective preservation remains an untested option. Need paired labeled earlier/final lists and evidence to learn when a change improves expectedMRR; score margins, library evidence and multispectrum agreement are hypotheses, not chosen thresholds. Aggregate scores do not prove complementary errors. Retain0.481 control; no new run or code change.
+
 ## exp114 scored0.376; retain full0.481 baseline — 2026-11-14
 
 - J reports publicLB0.376 for exp114, -0.105 (~21.8%) versus reported073/0790.481. The pre-fusion replacement hypothesis fails this comparison. Earlier512-C2 exposed088 core43 diagnostic0.947064 did not transfer; do not infer all later stages hurt or convert diagnostic MRR into an LB forecast.
