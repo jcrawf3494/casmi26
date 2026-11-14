@@ -115,3 +115,6 @@ AUDIT_COMPLETE:512molecules/4,996spectra in7h30m19s; code89c0cefd1d39. Library-h
 ## exp_088 v4 evidence — 2026-11-13
 
 C2/all MRR0.7477838161;307top1/503recall25 of512;C1/C3 absent. Fusion/forward-rescore block reduces recorded MRR0.947064→0.750934 (185leaders lost/6gained). All9final misses have source witnesses. Two lists have2slots. Diagnostic only; prioritize block ablation and full25 repair, no LB claim. [Details](executed_experiments/exp_088/results.md).
+
+
+| exp_114 v1 | exp114-hard-baseline-replay.ipynb | C1/C2/C3/all unavailable | LB0.376 (J reported), vs0.481 control | Replacement rejected; saved run400/full25/prefixes preserved,2h29m03s. [Review](executed_experiments/exp_114/results.md) |

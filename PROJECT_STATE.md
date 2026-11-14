@@ -1,5 +1,12 @@
 # CASMI 2026 — PROJECT STATE
 
+## exp114 scored0.376; retain full0.481 baseline — 2026-11-14
+
+- J reports publicLB0.376 for exp114, -0.105 (~21.8%) versus reported073/0790.481. The pre-fusion replacement hypothesis fails this comparison. Earlier512-C2 exposed088 core43 diagnostic0.947064 did not transfer; do not infer all later stages hurt or convert diagnostic MRR into an LB forecast.
+- Supplied exp114-hard-baseline-replay.ipynb matches all authored cell sources; ordered counts1–5, no errors, final READY_FOR_SCORING. Saved run400molecules,25slots each,prefixes preserved,8942.609645s (2h29m03s), InternetOFF,RDKit2026.03.3; codefc74ad95f95e359c04663bf1eb9b3ed02f35817a built2026-11-14T04:37Z. Exact code Dataset integer not printed. T4 accelerator/isGpuEnabled=false metadata conflict leaves hardware count unresolved. Hidden scoring runtime/receipt not supplied; no independent hidden-output verification.
+- Preserve0.481 control. Inspect completion_audit/execution_receipt/raw/validated predictions and same-run assets before attributing loss to ranking versus coverage or scheduling another long run. Score cannot isolate fusion from forward rescoring/later overlays or estimateClass3. No new experiment, training, external asset or Kaggle action. Existing v9 eligibility/exposure assumptions retained.
+- Archived supplied notebook unchanged with [review](executed_experiments/exp_114/results.md); updated ideas/scoreboard/experiment/result ledgers. Artifact directory announced /kaggle/working/ckpts/exp_114/v1/20261114-0516; outputs and exact submission version/receipt remain to be recovered.
+
 ## exp114 pre-fusion submission built — 2026-11-13
 
 - Published for J review as [PR183](https://github.com/jcrawf3494/casmi26/pull/183). Not merged; casmi26-code publication awaits merge. Download copy: notebooks_ready_20261113/exp_114_prefusion-submission.ipynb in the main workspace. Refresh code attachment after publication; no further testing run.
