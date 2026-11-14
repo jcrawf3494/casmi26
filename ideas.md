@@ -402,7 +402,7 @@ Prioritize verified integration and hard validation before model scaling. Propos
 | ID | Experiment | Status | Decision |
 |---|---|---|---|
 | idea_152 | exp_087_hard-benchmark | BUILT, unexecuted; see runbook | Matched coverage/ranking/runtime evidence; no leaderboard gain claimed |
-| idea_153 | exp_088_hard-baseline-replay | BUILT, unexecuted; see runbook | Matched coverage/ranking/runtime evidence; no leaderboard gain claimed |
+| idea_153 | exp_088_hard-baseline-replay | EXECUTED v4; evidence reviewed2026-11-13; SUPPORTED diagnostic | C2/all MRR.747784;307top1/503recall of512;C1/C3 absent. Fusion+forward-rescore block loses185correct leaders/gains6; isolate components and check inherited exposure before production.9misses have source witnesses; two lists need full25 repair. No LB forecast. |
 | idea_154 | exp_089_candidate-union-rescoring | BUILT, unexecuted; see runbook | Matched coverage/ranking/runtime evidence; no leaderboard gain claimed |
 | idea_155 | exp_090_learned-evidence-control | BUILT, unexecuted; see runbook | Matched coverage/ranking/runtime evidence; no leaderboard gain claimed |
 | idea_156 | exp_091_attention-multispectrum-controls | BUILT, unexecuted; see runbook | Matched coverage/ranking/runtime evidence; no leaderboard gain claimed |
@@ -442,4 +442,11 @@ Prioritize verified integration and hard validation before model scaling. Propos
 
 | ID | Idea | Added | Status | Valid? | Why | Revisit when |
 |---|---|---|---|---|---|---|
-| idea_178 | Distinguish an attempted empty candidate slate from missing model execution and validate completion immediately | 2026-11-13 | built → exp088v4 | yes for contract repair; benchmark effect unknown | V3 completed509 engine lists but final assertion expected512; source intentionally skipped empty slates. Explicit reasoned empties retain ranking behavior without hiding nonempty scoring failures. | Full512 v4 run and per-molecule coverage receipt before further training |
+| idea_178 | Distinguish an attempted empty candidate slate from missing model execution and validate completion immediately | 2026-11-13 | executed → exp088v4 | yes for contract repair | Receipt confirms512attempted/509scored/3explicit empties:2unknown neutral masses,1empty window. Full audit completes; empty-model response does not guarantee full25 final output. | Completion established; repair final-list padding separately |
+
+
+## Pre-fusion scored comparison — 2026-11-13
+
+| ID | Idea | Added | Status | Valid? | Why | Revisit when |
+|---|---|---|---|---|---|---|
+| idea_179 | Preserve current core43 ranking before Engine2 fusion and later overlays; only fill vacant slots | 2026-11-13 | built → exp114; unexecuted | unknown for hidden gain | 088 core43.947064→core45.750934;185correct leaders displaced/6gained, with upstream exposure unknown. No recorded scored core43-only comparison; new notebook computes fresh queries and retains upstream simulator candidate inputs. | Merge/publish code, full Kaggle run and scored comparison against073.481; no CV-to-LB extrapolation |

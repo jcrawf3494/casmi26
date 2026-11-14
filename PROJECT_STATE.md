@@ -1,5 +1,35 @@
 # CASMI 2026 — PROJECT STATE
 
+## exp114 pre-fusion submission built — 2026-11-13
+
+- Published for J review as [PR183](https://github.com/jcrawf3494/casmi26/pull/183). Not merged; casmi26-code publication awaits merge. Download copy: notebooks_ready_20261113/exp_114_prefusion-submission.ipynb in the main workspace. Refresh code attachment after publication; no further testing run.
+
+- J requests a scored notebook preserving the earlier ranking. Built notebooks/exp_114_prefusion-submission.ipynb, config, prefusion/prefusion_runner shared helpers, tests and docs/PREFUSION_SUBMISSION_RUNBOOK.md on codex/exp114-prefusion-submission. Executes original frozen prefix through43; retains Engine2 upstream candidate computation for simulator fidelity, then stops before45fusion and all later overlays. No073/079changes, newtraining or newexternal assets.
+- Fresh current-input full visible/hidden inference, no087/088truth or prediction inputs. Compile/preflight and query schema checks precede expensive work. Own/foreign casmi namespace isolated; prior Engine2 explicit-empty contract reused. Save raw list, preserve valid leaders/metric-unique prefix, append nearest-mass pool candidates to25 (stable pool order for unavailable mass). Main/model/channel failures fail closed, publication requires matching current-input receipt; timeout kills child group, failed fresh runs remove intermediate submission.csv. Existing nonfresh outputs are preserved and run refused.
+- Baseline attachments same as088 minus hard-benchmark. Refresh casmi26-code after merge/publication; old code lacks new helpers. Fresh2T4,internetOFF,Save&RunAll then submit successful version.4–6.5h around512molecules is an estimate;8hguard, realruntime unmeasured. Original eligibility/v9 assumption retained. Prior088.947064 is exposedC2diagnostic, not newCV or forecast; predictedLB.481 is control reference. No Kaggle run/publication/submission performed.
+- Validation before J requested less testing:11finalnewtests,7Engine2contracts,109policy/loader tests passed,2skipped; static/loader0errors/0warnings (2duplicateimport notes), metricselftestOK. No fullGPUrun. Additional testing stopped at J's request; remaining work packaging/history only.
+
+
+## Current pre-fusion submission history checked — 2026-11-13
+
+- User asks whether the earlier correct leaders were ever submitted unchanged. Search covered8scoreboards,876notebook source copies acrossworkspace/worktrees/archives,23historical scoreboard revisions acrossall locally available refs, and experiment/results/source records. No recorded scored current core43-only submission found.073.481 runs fullsource;079.481 adds challenger fusion. Older002library-only.127/.149 and028ranker-first.215 are different systems;028still alternated candidates. This does not inspect liveKaggle or establish that an unrecorded submission never occurred.
+- Recovered historical053LB.248 (sub-1104-2,Nov4) from46f6b55 and restored its scoreboard row with provenance; later built-only053notes were stale. No newscore/submission/code change. Current core43 is model-ranked main/PubChem output, not an arbitrary first database entry. A controlled scored comparison preserving that list remains unrecorded. See scored_notebooks.md.
+
+
+## exp088 v4 evidence: ranking regression localized — 2026-11-13
+
+- New baseline_audit_evidence (1).zip matches run20261113-1633/code89c0cefd1d39;complete=true,512molecules/4996spectra,reference exclusion4996rows/512keys. All512C2 proxies;C1/C3 n0/null. Final MRR.7477838161,307top1,503recall25;196answers ranks2–25,9missing. Report128 MRR.7571090368,81top1,126recall; calibration128MRR.7870768229. Saved trace agrees with JSON. No newLB.
+- Recorded core43→45 (Engine2 fusion plus forward rescoring) MRR.9470641121→.7509338155,470→291top1;185correct leaders lost/6gained,202RR worse/9better. Does not isolate fusion from rescoring. Automatic rank2 overlay delta-.012188; combined later documentation/mass/tail block-.015621; final mass-lead adjustment+.005859 overall/report0. Prioritize controlled component ablation using saved evidence and inherited-reference exposure audit; do not deploy a report-selected winner or forecast0.947LB.
+- All9misses have observed structure-source witnesses, not proof of query-mass retrieval;2were in earlier baseline lists then lost. No missing-universe/class3 inference. Engine2 explicit empties:2unknown neutral masses and1empty window. Two final lists only2guesses (JXTHNDFMNIQAHM,NUYUOVYMORENER);510have25. Fix project full25 completion before production; completed audit does not certify full25.
+- Evidence review now supplies requested interpretation; no more input files or088rerun needed. Existing ZIP can feed089; generation track remains a separate benchmark. Selected archive data inspected without executing bundled code;2.16GBsource_windows not scanned. Code/weights/submission unchanged, original asset eligibility/exposure assumptions retained. Details: executed_experiments/exp_088/results.md.
+
+
+## exp088 v4 completed; result artifact review pending — 2026-11-13
+
+- Supplied v4-exp-088-hard-baseline-replay.ipynb completes all five ordered code cells and LOG & PERSIST, AUDIT_COMPLETE, no exceptions. Run20261113-1633,code89c0cefd1d39,RDKit2026.03.3; offline Kaggle.27,018.662873s (7h30m19s), within7–9h plan. Preserved executed v4 and concise results in executed_experiments/exp_088. Prior failure notes below remain history, not current run status.
+- Full512molecules/4,996spectra; Engine2 returns512 responses per model (explicit empties possible), PubChem512; public/v80 per-spectrum widgets each512/512. Library-hit flags173/512 vs prior081128/128; not correct-identification counts. Rank2 overlay339insertions; PARALLAX180rows/6leaders; documentation prior508lists; final mass lead10moves. Stage changes are not measured gains and are not additive.
+- New /kaggle/working/baseline_audit_evidence.zip announced after successful finalization. Exact final MRR/top1/recall25 and C1/C2/C3 are saved, not printed. Request that new ZIP, or evidence.json from ckpts/exp_088/v4/20261113-1633 first. Existing Downloads ZIP independently identified as old081128-molecule evidence; do not reuse it as088. No rerun indicated; no hidden-score/C3-generation claim. Imported model/library exposure and original asset assumption remain.
+
 ## exp113 v1 full-visible run failed; v2 repair — 2026-11-13
 
 - J's executed exp113 v1 reached baseline inference with code commit `89c0cefd`; it ran ~20 minutes and wrote400 output rows, but only12 rows had25 candidates. The strict baseline validation correctly stopped before edit scoring. The supplied failed notebook is preserved at `executed_experiments/exp_113/exp_113_v1_failed__20261113.ipynb`. No submission-ready CSV, pilot result, or leaderboard result was produced.

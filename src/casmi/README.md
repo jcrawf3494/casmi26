@@ -9,7 +9,7 @@ To use another module, add the import and re-run that command. Notebooks written
 then carry an embedded copy (whole-package, or only their imports from 2026-10-25), are
 never re-stamped, and are listed below.
 
-89 modules, 20,027 lines.
+91 modules, 20,351 lines.
 
 | module | lines | what it is for |
 |---|---:|---|
@@ -67,6 +67,8 @@ never re-stamped, and are listed below.
 | `post079_selection.py` | 117 | Frozen calibration selection, paired report evidence and production refit |
 | `post079_train.py` | 193 | Resumable molecule-level ranking; calibration selects checkpoints, report never does |
 | `post079_workflow.py` | 244 | Notebook stages for candidate union, evidence ranking and controlled training |
+| `prefusion.py` | 244 | Fresh offline core43 inference; preserve its order and only complete short tails |
+| `prefusion_runner.py` | 80 | Child process for exp114: execute the frozen baseline through core43 only |
 | `pubchem_slice.py` | 372 | PubChem natural-product slice (exp_033, idea_081 / idea_073): a filtered PubChem for fixed slots |
 | `query_profile.py` | 411 | idea_099: the query is a variable, and so far we have treated it as a constant |
 | `qwen_generator.py` | 226 | exp_105: Qwen3-0.6B + LoRA structure generator conditioned on fingerprint, formula and a relative (Author: J) |
