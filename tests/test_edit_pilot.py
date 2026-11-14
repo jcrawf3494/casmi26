@@ -1,6 +1,7 @@
 """Production insertion, official identity, packaging and completion contracts."""
 from pathlib import Path
 from types import SimpleNamespace
+import time
 import zipfile
 import json
 import numpy as np
@@ -146,7 +147,7 @@ def test_real_four_model_scoring_all_spectra_and_full25_inference(tmp_path):
     assert execution.at['bad','models_completed']==0
 
 
-@pytest.mark.parametrize('mode',['complete','model_failure','budget_failure'])
+@pytest.mark.parametrize('mode',['complete','model_failure','budget_pressure'])
 def test_final_csv_only_installed_after_complete_valid_inference(tmp_path,monkeypatch,mode):
     import torch,sys
     from casmi import sprint_baseline as baseline
@@ -162,20 +163,28 @@ def test_final_csv_only_installed_after_complete_valid_inference(tmp_path,monkey
         frame.to_csv(work/'submission.csv',index=False)
         return dict(verdict='READY_FOR_SCORING',hidden_rerun=True)
     monkeypatch.setattr(baseline,'run',run);monkeypatch.setattr(baseline,'resolve_competition',lambda _:comp)
+    seen={}
     def apply(*args):
         if mode=='model_failure':raise RuntimeError('model failed')
-        return frame,dict(changed_lists=0)
+        seen['deadline']=args[5]
+        return frame,dict(changed_lists=0,molecules=1,edited_molecules=1)
     monkeypatch.setattr(pilot,'apply_to_baseline',apply)
     out=tmp_path/'out';out.mkdir()
-    cfg=dict(package_dataset=folder.name,predicted_lb=.481,maximum_seconds=-1 if mode=='budget_failure' else 100.)
-    if mode=='complete':
-        result=pilot.infer(cfg,SimpleNamespace(WORK=work),out,folder)
-        assert result['hidden_rerun'] and (out/'baseline_current.csv').exists()
-        assert pd.read_csv(work/'submission.csv').equals(frame)
-        assert (out/'submission_manifest.json').exists()
-    else:
+    cfg=dict(package_dataset=folder.name,predicted_lb=.481,maximum_seconds=-1 if mode=='budget_pressure' else 100.)
+    if mode=='model_failure':
         with pytest.raises(RuntimeError):pilot.infer(cfg,SimpleNamespace(WORK=work),out,folder)
         assert (out/'baseline_current.csv').exists() and not (work/'submission.csv').exists()
+        return
+    result=pilot.infer(cfg,SimpleNamespace(WORK=work),out,folder)
+    assert result['hidden_rerun'] and (out/'baseline_current.csv').exists()
+    assert pd.read_csv(work/'submission.csv').equals(frame)
+    assert (out/'submission_manifest.json').exists()
+    assert result['verdict']=='EDIT_PILOT_FULL_INFERENCE'
+    assert result['submission_audit']['full25']==1 and result['baseline_audit']['rows']==1
+    # The budget is a deadline handed to the edit loop, never a late exception that
+    # throws away a finished submission (exp_113 v3).
+    assert seen['deadline']<=__import__('time').monotonic()+float(cfg['maximum_seconds'])
+    assert result['budget_exceeded'] is (mode=='budget_pressure')
 
 
 def test_replay_exact_native_control_then_live_score_insertion(tmp_path):
@@ -201,3 +210,168 @@ def test_replay_exact_native_control_then_live_score_insertion(tmp_path):
     assert result['insertion']['paired']['n']==2
     assert result['insertion']['rank1_lost']==0
     assert len(pd.read_parquet(out/'replay_per_query.parquet'))==2
+
+
+def test_full_visible_leaves_supplied_modules_intact_and_marks_child_env(tmp_path, monkeypatch):
+    """exp_113 v2 failed when MODULES['runner.py'] was edited: the supplied source check rejected it."""
+    import json, os, subprocess, sys
+    from casmi import sprint_baseline as sb
+    monkeypatch.delenv('KAGGLE_IS_COMPETITION_RERUN', raising=False)
+    original = "import os,sys,json,hashlib\nfrom pathlib import Path\nprint('runner')\n"
+    cells = [f"x{i} = {i}" for i in range(5)]
+    cells.append("import os\nIS_RERUN = bool(os.getenv('KAGGLE_IS_COMPETITION_RERUN'))\nRUN_PIPELINE = SHOW = False")
+    cells.append(f"MODULES = {{'runner.py': {original!r}}}")
+    cells.append(f"assert MODULES['runner.py'] == {original!r}, 'runner.py'\n"
+                 "import subprocess, sys\n"
+                 "CHILD = subprocess.run([sys.executable, '-c', \"import os; print(os.getenv('KAGGLE_IS_COMPETITION_RERUN'))\"],"
+                 " env={**os.environ}, capture_output=True, text=True).stdout.strip()")
+    nb = dict(cells=[dict(cell_type='code', source=c) for c in cells])
+    ref = tmp_path / 'ref.ipynb'; ref.write_text(json.dumps(nb))
+    seen = {}
+    real_exec = exec
+
+    def spy(code, ns):
+        real_exec(code, ns); seen.update(ns)
+    monkeypatch.setattr(sb, 'REFERENCE', ref)
+    monkeypatch.setattr(sb.sio, 'read_json', lambda p: {})
+    monkeypatch.setattr(sb.sio, 'require_assets', lambda m: None)
+    monkeypatch.setattr(sb, 'input_inventory', lambda root: {'config_used.json': ['x']})
+    monkeypatch.setattr(sb, 'resolve_competition', lambda root: (_ for _ in ()).throw(RuntimeError('stop after cells')))
+    monkeypatch.setattr(sb, 'exec', spy, raising=False)
+    import pytest
+    with pytest.raises(RuntimeError, match='stop after cells'):
+        sb.run(dict(asset_manifest='m', baseline_mode='reproduce', force_full_visible=True), tmp_path / 'out', tmp_path, tmp_path / 'work')
+    assert seen['CHILD'] == '1'
+    assert seen['_CASMI_ACTUAL_RERUN'] is False and seen['IS_RERUN'] is True
+    assert 'KAGGLE_IS_COMPETITION_RERUN' not in os.environ
+
+
+def hidden_rerun_fixture(tmp_path):
+    """Two molecules: one with a tautomer-duplicate pair and only 24 entries, one unusable."""
+    from casmi.metric import dedupe_candidates
+    good=dict(molecule_id='m',precursor_mz=45.069876,adduct='[M+H]+',instrument_type='timsTOF',
+        collision_energy_ev=[20.],ms2_mzs=[15.,20.,30.],ms2_normalized_intensities=[1.,.8,.5])
+    test=pd.DataFrame([good,dict(good,ms2_mzs=[16.,21.,29.]),
+        dict(good,molecule_id='bad',ms2_mzs=[],ms2_normalized_intensities=[])])
+    # 'CC(=O)CC' and 'CC(O)=CC' are one tautomer pair: distinct SMILES, one official key.
+    short=base().smiles.tolist()[:23]+['CC(=O)CC','CC(O)=CC']
+    assert len(dedupe_candidates(short))==24
+    baseline=pd.DataFrame([dict(molecule_id=m,smiles=';'.join(short)) for m in ['m','bad']])
+    return test,baseline,short
+
+
+def test_short_and_metric_duplicate_baseline_lists_survive_the_hidden_rerun(tmp_path):
+    """The visible format example never produces these; unseen chemistry can (exp_113 v3)."""
+    import torch
+    torch.set_num_threads(1);folder=tiny_package(tmp_path)
+    test,baseline,short=hidden_rerun_fixture(tmp_path)
+    out=tmp_path/'out';out.mkdir()
+    final,report=pilot.apply_to_baseline(folder,baseline,test,dict(device='cpu',pool_batch=16),out)
+    assert set(final.molecule_id)=={'m','bad'}
+    for text in final.smiles:
+        items=text.split(';')
+        keys=[smiles_to_inchikey14(s) for s in items]
+        assert len(items)<=25 and len(set(keys))==len(items)
+        assert items[0]==short[0]
+    execution=pd.read_parquet(out/'edit_execution.parquet').set_index('molecule_id')
+    assert execution.at['m','status']=='COMPLETE'
+    assert execution.at['bad','status']=='NO_ACCEPTED_SPECTRA'
+    assert execution.at['m','control_slots']==24 and execution.at['m','baseline_slots']==25
+    assert report['short_control_lists']==2 and report['dropped_leaders']==0
+
+
+def test_one_molecule_edit_failure_keeps_its_baseline_list(tmp_path,monkeypatch):
+    import torch
+    from casmi import parallel_avenues
+    torch.set_num_threads(1);folder=tiny_package(tmp_path)
+    test,baseline,short=hidden_rerun_fixture(tmp_path)
+    def explode(*args,**kwargs):raise ValueError('unseen chemistry')
+    monkeypatch.setattr(parallel_avenues,'mass_filtered_edits',explode)
+    out=tmp_path/'out';out.mkdir()
+    final,report=pilot.apply_to_baseline(folder,baseline,test,dict(device='cpu',pool_batch=16),out)
+    assert len(final)==2
+    execution=pd.read_parquet(out/'edit_execution.parquet').set_index('molecule_id')
+    assert execution.at['m','status']=='EDIT_ERROR'
+    assert 'unseen chemistry' in execution.at['m','detail']
+    assert report['edited_molecules']==0 and report['fallback_counts']['EDIT_ERROR']==1
+    assert final.set_index('molecule_id').at['m','smiles'].split(';')[0]==short[0]
+
+
+def test_budget_deadline_answers_every_molecule_from_the_baseline(tmp_path):
+    import torch
+    torch.set_num_threads(1);folder=tiny_package(tmp_path)
+    test,baseline,short=hidden_rerun_fixture(tmp_path)
+    out=tmp_path/'out';out.mkdir()
+    final,report=pilot.apply_to_baseline(folder,baseline,test,dict(device='cpu',pool_batch=16),out,
+                                         time.monotonic()-1)
+    assert report['budget_stopped']==2 and report['inserted_edits']==0
+    assert len(final)==2 and final.smiles.str.split(';').map(len).eq(24).all()
+
+
+def test_submittable_reports_soft_problems_and_refuses_real_ones():
+    frame=pd.DataFrame([dict(molecule_id='m',smiles=';'.join(base().smiles)),
+                        dict(molecule_id='n',smiles='CO;not-a-smiles')])
+    report=pilot.submittable(frame,{'m','n'})
+    assert report['rows']==2 and report['full25']==1 and report['unparseable']==1
+    assert report['short_rows']==1 and report['min_slots']==2
+    with pytest.raises(ValueError,match='covers'):pilot.submittable(frame,{'m','n','o'})
+    waste=pd.DataFrame([dict(molecule_id='m',smiles='CC(=O)CC;CC(O)=CC')])
+    with pytest.raises(ValueError,match='duplicates'):pilot.submittable(waste,{'m'})
+
+
+def supplied_fixture(tmp_path, work, rows, slots):
+    """A stand-in for the supplied reference: records the run mode, then writes a CSV."""
+    cells = [f'x{i} = {i}' for i in range(5)]
+    cells.append("import os\nIS_RERUN = bool(os.getenv('KAGGLE_IS_COMPETITION_RERUN'))\n"
+                 'RUN_PIPELINE = SHOW = False\nPIPELINE_DONE = True')
+    cells.append(f'import pandas as pd\npd.DataFrame({rows!r}).to_csv({str(work/"submission.csv")!r}, index=False)')
+    nb = dict(cells=[dict(cell_type='code', source=c) for c in cells])
+    ref = tmp_path / 'ref.ipynb'; ref.write_text(json.dumps(nb))
+    return ref
+
+
+@pytest.mark.parametrize('rerun', [False, True])
+def test_scoring_rerun_runs_unforced_and_keeps_a_short_hidden_list(tmp_path, monkeypatch, rerun):
+    """V2 threw on the hidden rerun's short lists; V3 records them and keeps the run (exp_113 v3)."""
+    import os
+    from casmi import sprint_baseline as sb
+    work = tmp_path / 'work'; work.mkdir()
+    comp = tmp_path / 'comp'; comp.mkdir()
+    pd.DataFrame({'molecule_id': ['m', 'n']}).to_parquet(comp / 'test.parquet')
+    full = ';'.join(base().smiles)
+    rows = [dict(molecule_id='m', smiles=full), dict(molecule_id='n', smiles=';'.join(base().smiles[:20]))]
+    ref = supplied_fixture(tmp_path, work, rows, 20)
+    if rerun:
+        monkeypatch.setenv('KAGGLE_IS_COMPETITION_RERUN', '1')
+    else:
+        monkeypatch.delenv('KAGGLE_IS_COMPETITION_RERUN', raising=False)
+    (work / 'execution_receipt.json').write_text(json.dumps(dict(processed_molecules=2, is_full_run=True)))
+    monkeypatch.setattr(sb, 'REFERENCE', ref)
+    monkeypatch.setattr(sb.sio, 'read_json', lambda p: json.loads(Path(p).read_text()) if Path(p).is_file() else {})
+    monkeypatch.setattr(sb.sio, 'require_assets', lambda m: None)
+    monkeypatch.setattr(sb, 'input_inventory', lambda root: {'config_used.json': ['x']})
+    monkeypatch.setattr(sb, 'resolve_competition', lambda root: comp)
+    (tmp_path / 'manifest.json').write_text('{}')
+    cfg = dict(asset_manifest=str(tmp_path / 'manifest.json'), baseline_mode='reproduce', force_full_visible=True)
+    if not rerun:
+        # The visible run must still refuse an incomplete list: that was the v1 regression.
+        with pytest.raises(ValueError, match='incomplete lists'):
+            sb.run(cfg, tmp_path / 'out', tmp_path, work)
+        return
+    result = sb.run(cfg, tmp_path / 'out', tmp_path, work)
+    assert result['verdict'] == 'READY_FOR_SCORING' and result['hidden_rerun'] is True
+    assert result['short_lists'] == 1 and result['full_visible_forced'] is False
+    assert os.environ['KAGGLE_IS_COMPETITION_RERUN'] == '1'
+
+
+def test_an_empty_supplied_row_keeps_the_other_molecules_answers(tmp_path):
+    import torch
+    torch.set_num_threads(1);folder=tiny_package(tmp_path)
+    test,_,short=hidden_rerun_fixture(tmp_path)
+    baseline=pd.DataFrame([dict(molecule_id='m',smiles=';'.join(short)),dict(molecule_id='bad',smiles='')])
+    out=tmp_path/'out';out.mkdir()
+    final,report=pilot.apply_to_baseline(folder,baseline,test,dict(device='cpu',pool_batch=16),out)
+    assert set(final.molecule_id)=={'m','bad'}
+    execution=pd.read_parquet(out/'edit_execution.parquet').set_index('molecule_id')
+    assert execution.at['bad','status']=='BASELINE_TOO_SHORT'
+    assert execution.at['m','status']=='COMPLETE'
