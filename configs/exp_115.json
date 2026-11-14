@@ -1,0 +1,31 @@
+{
+  "exp_id": "exp_115",
+  "revision": "v1",
+  "runs_on": "colab",
+  "seed": 42,
+  "tier": "Best",
+  "resume_run": null,
+  "external_data": true,
+  "external_assets": [
+    "public_baseline"
+  ],
+  "evidence": "workflow/exp088_baseline_audit_evidence.zip",
+  "expected_evidence_exp_id": "exp_088",
+  "bootstrap_draws": 2000,
+  "library_gate": 0.9,
+  "minimum_source_votes": 2,
+  "margin_gates": [
+    0.0,
+    0.25,
+    0.5
+  ],
+  "spectrum_gates": [
+    0.67,
+    0.8
+  ],
+  "minimum_spectra": 2,
+  "minimum_calibration_changes": 5,
+  "maximum_calibration_leader_losses": 0,
+  "minimum_report_delta": 0.005,
+  "maximum_report_leader_losses": 0
+}

@@ -1,5 +1,12 @@
 # CASMI 2026 — PROJECT STATE
 
+## exp115 selective leader test built for repo review — 2026-11-14
+
+- J asks how to test retaining earlier first guesses selectively and to push the work. Built notebooks/exp_115_selective-leader-gate.ipynb, config, leader_gate helper and docs/LEADER_GATE_RUNBOOK.md. ColabCPU, completed088v4 ZIP only; reads small named data files directly without unpacking1.6GB or reexecuting foreign code. Provisional5–30min; actual experiment not run. No training or baseline rerun.
+- Compare full final leader, always promoting core43 leader into the same final tail, and a fixed small evidence-rule family. Absent earlier leaders explicitly add a candidate/drop tail; source membership tracked. Select only on128calibration with scaffold-disjoint128report;256train roles never select. Missing evidence defaults final, ties final; minimum5calibration interventions/zero correct leader losses. Report paired scaffold-bootstrapMRR/CI, leaders gained/lost, C1/C2/C3nulls and per-molecule disagreements; declared development gate delta>=.005,lower95CI>0,zero lost correct leaders.
+- Inputs contain molecule-level library_max, not candidate-specific library proof. Rules combine context with main-top1/neural evidence; other gates use paired public/v80 margins, source votes, paired simulators or full multispectrum scores. Feature function receives no labels; frozen policy is saved before report effects. Existing088 is previously inspected/exposure-unknown C2development; even a positive verdict stays deployable=false and needs fresh confirmation. No LB forecast or new asset clearance.
+- Focused validation5tests passed, including end-to-end synthetic cache and report-selection isolation; notebook static0errors/0warnings (3duplicateimport notes), generated loader check clean; actual088 experiment unexecuted. Original archive shape/roles/scaffold separation preflight inspected only. Updated114score/receipt records travel in this branch; existing113v3 work from main preserved.
+
 ## exp114 completion verified; selective leader decision remains open — 2026-11-14
 
 - Supplied audit/receipt match400IDs, all400leaders/prefixes preserved,0duplicates removed;375lists already25,25short lists append257candidates to reach25. Receipt complete/stop43, PubChem missing0; fusion/later overlays false. Tail completion does not displace original answers. No correctness labels or candidate scores supplied; hidden score-run linkage remains unverified. Archived alongside exp114 review.

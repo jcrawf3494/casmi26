@@ -133,3 +133,8 @@ Built exp_114_prefusion-submission.ipynb; not executed/submitted, no submission 
 | not supplied | reported11-14 | Preserve core43 order before fusion and later overlays | exp_114 v1 | exp114-hard-baseline-replay.ipynb | Declared original baseline set; codefc74ad95, integer version/slug-to-version mapping unconfirmed | unavailable/unavailable/unavailable/unavailable | 0.481 (control reference) | **0.376** | | No | J-reported score; -.105 vs073/079.481. Saved run400molecules, full25, prefixes preserved,2h29m03s. Hidden receipt/version and paired dataset parity unverified. See executed_experiments/exp_114/results.md. |
 
 Calibration: the0.481 reference exceeded the observed0.376 by0.105; exposed088 core43 MRR0.947064 does not predict this scored performance. Keep0.481 as the control. This combined removal does not identify which later stage helps. No submission tag or exact receipt invented.
+
+
+## exp115 selective leader analysis built — 2026-11-14
+
+CPU cached-evidence experiment, not a submitted notebook. No new LB or forecast. Compares full baseline, always earlier leader and calibration-selected leader promotion on fixed final tails. Previously inspected088C2 cohort is development evidence; even a passing report stays undeployable pending fresh confirmation. See docs/LEADER_GATE_RUNBOOK.md.
