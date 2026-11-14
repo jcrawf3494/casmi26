@@ -97,9 +97,8 @@ def run(cfg,out,input_root,work):
     nb=json.loads(REFERENCE.read_text(encoding='utf-8'));ns={'__name__':'__main__'}
     stage=[];t0=time.monotonic()
     force_full_visible=bool(cfg.get('force_full_visible'))
-    force_env='CASMI_FORCE_FULL_VISIBLE'
-    previous_force_env=os.environ.get(force_env)
-    if force_full_visible:os.environ[force_env]='1'
+    rerun_env='KAGGLE_IS_COMPETITION_RERUN'
+    previous_rerun_env=os.environ.get(rerun_env)
     try:
         for index,cell in enumerate(tqdm(nb['cells'],desc='Supplied baseline cells',miniters=5,maxinterval=20)):
             if cell['cell_type']!='code':continue
@@ -108,29 +107,20 @@ def run(cfg,out,input_root,work):
             if cfg['baseline_mode']=='smoke' and "COMMIT_MODE = 'fast'" in source:
                 source=source.replace("COMMIT_MODE = 'fast'","COMMIT_MODE = 'smoke'",1)
             ast.parse(source);before=time.monotonic();exec(compile(source,f'upstream_cell_{index}','exec'),ns)
-            # The outer notebook's runner launches the frozen baseline in a child
-            # process. Its run-mode check happens again there, so the outer flag
-            # alone still leaves the frozen pipeline on its 12-molecule fast path.
-            # Set the competition rerun marker only inside that child runner when
-            # the caller explicitly requires a complete visible pass.
-            if force_full_visible and isinstance(ns.get('MODULES'),dict):
-                modules=ns['MODULES'];runner=modules.get('runner.py')
-                if isinstance(runner,str) and 'CASMI_FORCE_FULL_VISIBLE' not in runner:
-                    header="import os,sys,json,hashlib\nfrom pathlib import Path\n"
-                    if header not in runner:
-                        raise RuntimeError('Cannot safely enable full visible baseline mode: generated runner header changed')
-                    replacement=(header+
-                        "if os.environ.get('CASMI_FORCE_FULL_VISIBLE') == '1':\n"
-                        "    os.environ['KAGGLE_IS_COMPETITION_RERUN'] = '1'\n")
-                    modules['runner.py']=runner.replace(header,replacement,1)
             if index==5 and force_full_visible:
                 ns['_CASMI_ACTUAL_RERUN']=bool(ns.get('IS_RERUN'))
                 ns.update(IS_RERUN=True,RUN_PIPELINE=True,SHOW=False)
+                # The frozen pipeline runs in a child process and repeats the run-mode check
+                # from KAGGLE_IS_COMPETITION_RERUN, so the outer flag alone leaves it on the
+                # 12-molecule fast path. The supplied run_stage copies os.environ into every
+                # child, so set the marker here, after cell 5 recorded the real mode. Editing
+                # MODULES['runner.py'] instead breaks the supplied source check (exp_113 v2).
+                os.environ[rerun_env]='1'
             stage.append(dict(cell=index,seconds=time.monotonic()-before))
             sio.write_json(out/'stages.json',stage)
     finally:
-        if previous_force_env is None:os.environ.pop(force_env,None)
-        else:os.environ[force_env]=previous_force_env
+        if previous_rerun_env is None:os.environ.pop(rerun_env,None)
+        else:os.environ[rerun_env]=previous_rerun_env
         sio.write_json(out/'elapsed.json',dict(seconds=time.monotonic()-t0))
     real=bool(ns.get('PIPELINE_DONE'));hidden=bool(ns.get('_CASMI_ACTUAL_RERUN',ns.get('IS_RERUN')))
     for name in ['merge_report.json','spectral_parallax_report.json','provenance_tournament_report.json',

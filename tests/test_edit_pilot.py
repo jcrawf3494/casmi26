@@ -201,3 +201,37 @@ def test_replay_exact_native_control_then_live_score_insertion(tmp_path):
     assert result['insertion']['paired']['n']==2
     assert result['insertion']['rank1_lost']==0
     assert len(pd.read_parquet(out/'replay_per_query.parquet'))==2
+
+
+def test_full_visible_leaves_supplied_modules_intact_and_marks_child_env(tmp_path, monkeypatch):
+    """exp_113 v2 failed when MODULES['runner.py'] was edited: the supplied source check rejected it."""
+    import json, os, subprocess, sys
+    from casmi import sprint_baseline as sb
+    monkeypatch.delenv('KAGGLE_IS_COMPETITION_RERUN', raising=False)
+    original = "import os,sys,json,hashlib\nfrom pathlib import Path\nprint('runner')\n"
+    cells = [f"x{i} = {i}" for i in range(5)]
+    cells.append("import os\nIS_RERUN = bool(os.getenv('KAGGLE_IS_COMPETITION_RERUN'))\nRUN_PIPELINE = SHOW = False")
+    cells.append(f"MODULES = {{'runner.py': {original!r}}}")
+    cells.append(f"assert MODULES['runner.py'] == {original!r}, 'runner.py'\n"
+                 "import subprocess, sys\n"
+                 "CHILD = subprocess.run([sys.executable, '-c', \"import os; print(os.getenv('KAGGLE_IS_COMPETITION_RERUN'))\"],"
+                 " env={**os.environ}, capture_output=True, text=True).stdout.strip()")
+    nb = dict(cells=[dict(cell_type='code', source=c) for c in cells])
+    ref = tmp_path / 'ref.ipynb'; ref.write_text(json.dumps(nb))
+    seen = {}
+    real_exec = exec
+
+    def spy(code, ns):
+        real_exec(code, ns); seen.update(ns)
+    monkeypatch.setattr(sb, 'REFERENCE', ref)
+    monkeypatch.setattr(sb.sio, 'read_json', lambda p: {})
+    monkeypatch.setattr(sb.sio, 'require_assets', lambda m: None)
+    monkeypatch.setattr(sb, 'input_inventory', lambda root: {'config_used.json': ['x']})
+    monkeypatch.setattr(sb, 'resolve_competition', lambda root: (_ for _ in ()).throw(RuntimeError('stop after cells')))
+    monkeypatch.setattr(sb, 'exec', spy, raising=False)
+    import pytest
+    with pytest.raises(RuntimeError, match='stop after cells'):
+        sb.run(dict(asset_manifest='m', baseline_mode='reproduce', force_full_visible=True), tmp_path / 'out', tmp_path, tmp_path / 'work')
+    assert seen['CHILD'] == '1'
+    assert seen['_CASMI_ACTUAL_RERUN'] is False and seen['IS_RERUN'] is True
+    assert 'KAGGLE_IS_COMPETITION_RERUN' not in os.environ
