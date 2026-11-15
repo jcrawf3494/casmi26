@@ -277,6 +277,39 @@ J explicitly extends this scoped reuse and the recorded v9 working assumption to
    the 1b.4 multipliers by more than ~2×, update our own measured ratios in
    PROJECT_STATE.md so every future estimate gets sharper.
 
+## 1c. Output artifact names — experiment prefix (J, 2026-11-15)
+1. **New experiment output filenames MUST identify the producing experiment.** Use
+   `expNNN_<description>.<extension>`, with at least three zero-padded digits and the
+   experiment number from CONFIG (`exp_088` → `exp088`). Examples:
+   `exp088_baseline_audit_evidence.zip`, `exp089_candidate_scores.parquet`,
+   `exp115_metrics.json`, `exp115_results.md`, `exp115_pipeline.log`,
+   `exp115_execution_receipt.json`, and `exp115_best.pt`. Revision/timestamp suffixes
+   may follow the description when needed.
+2. **Applies to every saved experiment artifact**, including reports, tables, metrics,
+   configuration/provenance records, logs, checkpoints, predictions, exports, downloadable
+   bundles and project-controlled files inside those bundles. An experiment-named parent
+   directory does not replace the filename prefix. Keep the existing
+   `ckpts/exp_NNN/<revision>/<timestamp>` run-directory convention. Source and archived
+   notebooks retain their established `exp_NNN_...ipynb` naming, which already identifies
+   the experiment.
+3. **Forward only.** Applies to newly authored experiments and newly designed output
+   artifacts from this decision onward. Do not rename existing artifacts, revise already-made
+   notebooks, migrate old runs, or break their readers just to adopt this rule. When adding
+   a new producer/consumer pair, use the same prefixed filename in both; headers, CONFIG,
+   runbooks and printed download instructions must agree. New callers of shared helpers
+   must arrange prefixed outputs rather than silently inherit generic output defaults.
+4. **Technical exceptions are allowed and must be documented.** A name required by Kaggle
+   or another consuming tool/format can stay fixed, for example `submission.csv` or required
+   model-package metadata. Record the exact filename, consumer and reason in the notebook
+   header or output manifest/runbook. Use an experiment-prefixed export/bundle or directory
+   around such files where the interface permits it. Convenience alone is not an exception.
+   Unmodified upstream input files keep their original names and provenance.
+5. **Shared repository records keep their canonical names:** `PROJECT_STATE.md`,
+   `ideas.md`, `scored_notebooks.md`, `experiments/experiments.csv`, and the root `results.md`
+   index span many experiments. Older generic output examples elsewhere in these rules or
+   templates (`metrics.json`, per-experiment `results.md`, etc.) must be interpreted with
+   the prefix above for new outputs, unless a documented technical exception applies.
+
 ## 2. Every cell MUST produce output
 1. Every code cell ends with a visible output. If a cell has nothing meaningful to show,
    its last line is still a print, minimum: `print("ran cell 07")`.
@@ -296,7 +329,9 @@ J explicitly extends this scoped reuse and the recorded v9 working assumption to
 ## 3. End-of-experiment protocol (runs after EVERY experiment)
 When an experiment notebook finishes, items 1–3 are the final cell's job; items 4–6 happen
 when the executed notebook is reviewed:
-1. **Write `results.md`** to `executed_experiments/<exp_id>/results.md` containing:
+1. **Write the experiment-prefixed results report** (e.g. `exp115_results.md`) to
+   `executed_experiments/<exp_id>/` for new outputs under §1c. Existing notebooks/runs keep
+   their original `results.md`. The report contains:
    - the **notebook file name** (the executed copy's exact name)
    - date/time and CONFIG summary
    - the hypothesis (copied from cell 1) and the **results**: MRR@25 per novelty-class

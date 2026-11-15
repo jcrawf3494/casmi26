@@ -28,6 +28,7 @@ This workspace is the CASMI 2026 Kaggle project for molecule identification from
 - Treat notebooks as the primary deliverable for experiments and submission work.
 - Keep logic in [src/casmi](src/casmi) and keep notebooks thin orchestration layers.
 - Every notebook should follow the project notebook conventions: hypothesis header first, CONFIG block, setup block, progress prints, and a final logging/archive cell.
+- New output artifacts must use `expNNN_<description>.<extension>` filenames, even inside experiment-specific directories or bundles (rules.md §1c). Existing notebooks/artifacts stay unchanged. Document technical exceptions such as Kaggle's `submission.csv`; shared repository ledgers keep their canonical names.
 - End-of-session work should update [PROJECT_STATE.md](PROJECT_STATE.md), then commit the repo state.
 
 ## Common validation commands

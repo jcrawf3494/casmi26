@@ -49,6 +49,14 @@ the rest looks.
 
 ## Part 2 — Semantic pass (what static analysis can't see)
 Read the notebook top to bottom as if executing it fresh, and check:
+For newly authored experiments/new output designs, also verify rules.md §1c: saved artifact
+filenames use `expNNN_<description>.<extension>`, including bundle contents, and producer,
+reader, CONFIG, header and download instructions agree. Fixed names such as `submission.csv`
+need a documented consumer and technical reason. This is a semantic review requirement;
+the deterministic checker does not enforce these filenames. Do not fail or rename already-made
+notebooks/artifacts solely for their legacy output names. Shared repository ledgers and the
+established `exp_NNN_...ipynb` notebook names are retained.
+
 1. **Right name, wrong variable.** Defined-but-wrong references: using `df` where `df_test`
    was meant, `result` overwritten in a loop then used as if per-item, stale variables
    reused after their meaning changed.

@@ -64,6 +64,12 @@ Key ledgers: `ideas.md` (§3b), `scored_notebooks.md` (§7), `resources_index.md
   a config in `configs/`, outputs under the Drive root `casmi26/ckpts/exp_NNN/`.
 - Commits: `exp_NNN: <what changed>`. Tag every leaderboard submission `sub-MMDD-N`.
 - Report CV per novelty class (C1/C2/C3) plus overall, never overall alone.
+- **New output filenames identify their experiment** (rules.md §1c, J 2026-11-15):
+  `expNNN_<description>.<extension>`, e.g. `exp088_baseline_audit_evidence.zip` or
+  `exp089_candidate_scores.parquet`. Applies to saved reports, logs, metrics, receipts,
+  checkpoints and bundle contents, even under an experiment directory. Leave existing
+  notebooks/artifacts unchanged. Document required-name exceptions such as `submission.csv`;
+  shared repository ledgers and the established `exp_NNN_...ipynb` notebook names remain.
 
 ## Workflow
 1. Author in VS Code; use Git only for local version history and repo state, not for runtime setup in notebooks.

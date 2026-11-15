@@ -1,5 +1,11 @@
 # CASMI 2026 — PROJECT STATE
 
+## New output filenames must identify the experiment — 2026-11-15
+
+- J requests a binding forward-only naming rule and a PR for approval. New experiment output filenames use expNNN_<description>.<extension>, e.g. exp088_baseline_audit_evidence.zip and exp089_candidate_scores.parquet. Applies to reports, metrics, logs, receipts, checkpoints, predictions, exports and project-controlled archive members even inside experiment-specific directories. Existing notebooks/artifacts, published interfaces and old readers are not renamed.
+- rules.md §1c is authoritative; synchronized AGENTS.md, CLAUDE.md and notebook-authoring/precheck/submission skill guidance. Kaggle submission.csv and other names required by a consuming tool/format are documented technical exceptions. Shared repository ledgers retain canonical filenames; source/archived notebooks retain established exp_NNN names and run-directory layout stays unchanged. New generic report examples resolve to expNNN_results.md.
+- Documentation-only policy change: no notebook, template, shared runtime helper, old output, Dataset or competition run changed. Reviewed diff and whitespace; no tests needed for the prose change. Pending PR handoff below.
+
 ## exp115 selective leader test built for repo review — 2026-11-14
 
 - Pushed codex/selective-leader-gate and opened [PR187](https://github.com/jcrawf3494/casmi26/pull/187). Await J merge and automatic casmi26-code publication before Colab execution; no integer version guessed.

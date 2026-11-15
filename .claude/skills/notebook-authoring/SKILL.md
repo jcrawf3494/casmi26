@@ -14,6 +14,15 @@ with them, flag the conflict instead of silently breaking the rules.
 - `NNN` = next free ID in `experiments/experiments.csv`. Never reuse an ID.
 - Exploratory scratch work goes in `notebooks/scratch/` and is exempt from logging,
   but still uses the setup cell and seed.
+- **New output artifacts:** follow rules.md §1c. Filenames start with the producing
+  experiment's compact ID: `expNNN_<description>.<extension>` (e.g.
+  `exp088_baseline_audit_evidence.zip`, `exp089_candidate_scores.parquet`,
+  `exp115_metrics.json`, `exp115_results.md`). This includes logs, receipts, checkpoints
+  and project-controlled bundle contents; the parent directory alone is insufficient.
+  Keep producer paths, readers, headers and download instructions consistent. Generic
+  output names in older templates/examples must receive the prefix for new outputs.
+  Leave existing notebooks/artifacts unchanged. Document technical fixed-name exceptions
+  such as `submission.csv`; shared repository ledgers keep their canonical names.
 
 ## Versioning an updated notebook (bump on every material change)
 When you change an existing notebook (a bug fix, a tier change, new cells — anything more
@@ -82,7 +91,7 @@ request, nowhere inside the notebook. Existing notebooks are not retrofitted.
    and import it.
 5. **Evaluation.** Report MRR@25 overall AND per novelty-class proxy (C1/C2/C3) using
    `casmi.metric`. Never report a single blended number alone.
-6. **Log & persist (last cell).** Write `results.md` to
+6. **Log & persist (last cell).** Write `expNNN_results.md` for new outputs (§1c) to
    `DRIVE_ROOT/executed_experiments/exp_NNN/`; save artifacts to
    `DRIVE_ROOT/ckpts/exp_NNN/` (never into another experiment's directory); print a
    3-line summary; remind the user to download the executed notebook for review.
