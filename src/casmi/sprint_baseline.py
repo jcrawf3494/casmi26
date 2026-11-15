@@ -82,6 +82,23 @@ def resolve_competition(root):
     return choices[0]
 
 
+def core43_stage(original,snapshot):
+    """Opt-in (exp_116): route the frozen child through our runner, which copies the cell-43 list.
+
+    The supplied stage machinery is otherwise untouched: same arguments, same process, same
+    logging. Our runner executes every frozen cell unchanged and additionally copies the
+    pre-fusion predictions aside, so one run yields both the earlier and the final leader.
+    """
+    runner=Path(__file__).with_name('leader_runner.py')
+    def staged(args,log,name,quiet=None):
+        args=list(args)
+        if len(args)>1 and Path(str(args[1])).name=='runner.py':
+            args[1]=str(runner);args=args+[str(snapshot)]
+        return original(args,log,name,quiet)
+    staged.casmi_core43=True
+    return staged
+
+
 def run(cfg,out,input_root,work):
     """Execute supplied cells with their original hidden-rerun decision intact."""
     from tqdm.auto import tqdm
@@ -108,6 +125,10 @@ def run(cfg,out,input_root,work):
             if cfg['baseline_mode']=='smoke' and "COMMIT_MODE = 'fast'" in source:
                 source=source.replace("COMMIT_MODE = 'fast'","COMMIT_MODE = 'smoke'",1)
             ast.parse(source);before=time.monotonic();exec(compile(source,f'upstream_cell_{index}','exec'),ns)
+            # exp_116 only: wrap the supplied stage runner as soon as it is defined, so the
+            # frozen child also copies its cell-43 list aside. Absent this key nothing changes.
+            if cfg.get('core43_snapshot') and callable(ns.get('run_stage')) and not getattr(ns['run_stage'],'casmi_core43',False):
+                ns['run_stage']=core43_stage(ns['run_stage'],cfg['core43_snapshot'])
             # Kaggle's scoring rerun already runs the supplied pipeline in full on the hidden
             # test, so forcing is a VISIBLE-run device only. Mutating a real rerun's namespace
             # and environment is an unnecessary deviation on the scored path (exp_113 v3).

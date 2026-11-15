@@ -9,7 +9,7 @@ To use another module, add the import and re-run that command. Notebooks written
 then carry an embedded copy (whole-package, or only their imports from 2026-10-25), are
 never re-stamped, and are listed below.
 
-92 modules, 20,757 lines.
+94 modules, 21,109 lines.
 
 | module | lines | what it is for |
 |---|---:|---|
@@ -51,6 +51,8 @@ never re-stamped, and are listed below.
 | `ladder.py` | 114 | Experiment 016 (idea_051): one shared query set and one shared candidate slate, scored by |
 | `layer_a.py` | 344 | Layer A: precursor-filtered spectral library matching against the train spectra |
 | `leader_gate.py` | 268 | Cached core43 versus final leader decisions; development evidence only (Author: J) |
+| `leader_runner.py` | 60 | Frozen-pipeline child process for exp_116: the supplied run, plus a core43 snapshot |
+| `leader_submission.py` | 271 | exp_116: apply the frozen exp_115 leader rule to the scored baseline (Author: J) |
 | `masked_peak.py` | 309 | exp_026 (idea_064): masked-peak self-supervised pretraining on competition spectra only |
 | `metadata_pilot.py` | 251 | exp_045: paired from-scratch CE/adduct conditioning pilot on eligible data |
 | `metric.py` | 104 | MRR@25 metric replicating the competition scoring |
@@ -86,7 +88,7 @@ never re-stamped, and are listed below.
 | `source_prior.py` | 181 | idea_085: the ranker's provenance discount, made explicit and tunable — without retraining |
 | `spectra_augment.py` | 99 | exp_066: fixed-split MassSpecGym extra-real-spectrum ablation helpers |
 | `sprint_assets.py` | 301 | CPU-only source preparation for exp_072; no model loading or bulk asset downloads |
-| `sprint_baseline.py` | 205 | Run the supplied public reference with preserved attribution and stage evidence |
+| `sprint_baseline.py` | 226 | Run the supplied public reference with preserved attribution and stage evidence |
 | `sprint_data.py` | 232 | Float32 spectral cache, disjoint identities and truth-free mass retrieval |
 | `sprint_existing.py` | 83 | Score our archived exp_046 finals and exp_050 forward model on the common windows |
 | `sprint_fusion.py` | 132 | Candidate comparison, provenance-aware calibration, selection and packaging |
