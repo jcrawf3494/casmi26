@@ -12,9 +12,15 @@ from .metric import smiles_to_inchikey14
 
 def union(cfg,paths,out):
     from . import baseline_diagnostics as bd
-    b=data.upstream(cfg,paths,'benchmark');view=data.View(b)
+    # Preflight: every input this stage needs is resolved and checked before the first
+    # expensive read, so a wrong path or an ambiguous run fails in seconds, not hours.
+    b=data.require_files(data.upstream(cfg,paths,'benchmark'),
+        ('benchmark.json','queries.parquet','molecules.parquet'),'benchmark_run')
+    evidence_archive=data.require_input(paths.WORK,cfg['baseline_evidence'],'baseline_evidence','*.zip')
+    pair=data.development_pair(cfg,paths,cfg['existing_models'])
+    view=data.View(b)
     q=pd.read_parquet(b/'queries.parquet');pool=sd.Pool(view.record['pool'])
-    root,labels=bd.evidence(data.locate(paths.WORK,cfg['baseline_evidence']))
+    root,labels=bd.evidence(evidence_archive)
     if set(labels.molecule_id)!=set(q.molecule_id):raise ValueError('088 evidence is from a different frozen benchmark')
     baseline=pd.read_csv(root/'final.csv',dtype=str)
     slates=data.candidate_union(q,pool,baseline,cfg)
@@ -23,11 +29,6 @@ def union(cfg,paths,out):
     shutil.copy2(root/'final.csv',Path(out)/'baseline.csv')
     io.write_frame(Path(out)/'slates.parquet',slates)
     tables={};scopes={};runtime=[]
-    pair=data.locate(paths.WORK,cfg['pair_run']) if cfg.get('pair_run') else None
-    if pair is None:
-        candidates=sorted(Path(paths.CKPTS).glob('exp_076/*/*/pair_results.json'))
-        if len(candidates)!=1:raise ValueError('Set pair_run to the completed 076 development run; production 078 weights are ineligible')
-        pair=candidates[0].parent
     import torch,time
     from .post079_train import tensors
     for name in cfg['existing_models']:
@@ -93,10 +94,14 @@ def feature_matrix(frame,columns):
 
 def evidence_ranker(cfg,paths,out):
     import lightgbm as lgb
-    root=data.upstream(cfg,paths,'union');q=pd.read_parquet(root/'queries.parquet');f=pd.read_parquet(root/'features.parquet')
+    root=data.require_files(data.upstream(cfg,paths,'union'),
+        ('queries.parquet','features.parquet','inputs.json'),'union_run')
+    q=pd.read_parquet(root/'queries.parquet');f=pd.read_parquet(root/'features.parquet')
     legacy_columns=[]
     if cfg.get('include_legacy'):
-        legacy=data.upstream(cfg,paths,'legacy')
+        # 098 must have completed; set include_legacy=False to conclude without it (runbook).
+        legacy=data.require_files(data.upstream(cfg,paths,'legacy'),
+            ('inputs.json','final046.parquet','forward050.parquet','fragment_coverage.parquet'),'legacy_run')
         if Path(io.read_json(legacy/'inputs.json')['union']).resolve()!=root.resolve():raise ValueError('Legacy evidence belongs to another candidate benchmark')
         for name in ['final046','forward050','fragment_coverage']:
             t=pd.read_parquet(legacy/(name+'.parquet'))
@@ -134,15 +139,19 @@ def evidence_ranker(cfg,paths,out):
 def legacy_evidence(cfg,paths,out):
     from types import SimpleNamespace
     from .sprint_existing import forward_inverse
-    root=data.upstream(cfg,paths,'union');inputs=io.read_json(root/'inputs.json');view=data.View(inputs['benchmark'])
+    root=data.require_files(data.upstream(cfg,paths,'union'),
+        ('inputs.json','queries.parquet','features.parquet'),'union_run')
+    # Resolve the forward/inverse package BEFORE the multi-GiB cache preload: an unset or
+    # ambiguous package used to surface only after the expensive load.
+    value=cfg.get('forward_package')
+    if value:
+        package=data.require_input(paths.WORK,value,'forward_package')
+    else:
+        package=data.single_run(paths.WORK,'**/comparison_meta.json','forward_package',
+            'It is the completed own exp052/053 deployment package containing comparison_meta.json.')
+    inputs=io.read_json(root/'inputs.json');view=data.View(inputs['benchmark'])
     if cfg.get('preload_cache_gib'):view.base.preload(cfg['preload_cache_gib'])
     q=pd.read_parquet(root/'queries.parquet');slates=shortlist(pd.read_parquet(root/'features.parquet'),cfg['rerank_candidates'])
-    value=cfg.get('forward_package')
-    if value:package=data.locate(paths.WORK,value)
-    else:
-        choices=sorted(Path(paths.WORK).rglob('comparison_meta.json'))
-        if len(choices)!=1:raise ValueError('Set forward_package to the completed own exp052/053 deployment package containing comparison_meta.json')
-        package=choices[0].parent
     unique=slates[['candidate_key','smiles']].drop_duplicates('candidate_key').sort_values('candidate_key').reset_index(drop=True)
     index={k:i for i,k in enumerate(unique.candidate_key)}
     ids={mid:np.array([index[k] for k in g.candidate_key]) for mid,g in slates.groupby('molecule_id',sort=True)}
@@ -159,14 +168,18 @@ def legacy_evidence(cfg,paths,out):
 
 def train_suite(cfg,paths,out):
     from . import post079_train as training
-    root=data.upstream(cfg,paths,'union');inputs=io.read_json(root/'inputs.json');view=data.View(inputs['benchmark'])
-    if cfg.get('preload_cache_gib'):view.base.preload(cfg['preload_cache_gib'])
-    q=pd.read_parquet(root/'queries.parquet');slates=shortlist(pd.read_parquet(root/'features.parquet'),cfg['model']['rerank_candidates']);results={}
+    root=data.require_files(data.upstream(cfg,paths,'union'),
+        ('inputs.json','queries.parquet','features.parquet'),'union_run')
+    # The 093 asset gate is checked before the preload and the first training step.
     asset=None
     if cfg['stage']=='pretrained':
-        asset_run=data.upstream(cfg,paths,'assets');record=io.read_json(asset_run/'asset.json')
+        asset_run=data.require_files(data.upstream(cfg,paths,'assets'),('asset.json',),'assets_run')
+        record=io.read_json(asset_run/'asset.json')
         if record.get('ready') is not True:raise ValueError('093 asset review/preparation is incomplete; read asset.json')
-        asset=asset_run/'model'
+        asset=data.require_files(asset_run/'model',('config.json',),'assets_run')
+    inputs=io.read_json(root/'inputs.json');view=data.View(inputs['benchmark'])
+    if cfg.get('preload_cache_gib'):view.base.preload(cfg['preload_cache_gib'])
+    q=pd.read_parquet(root/'queries.parquet');slates=shortlist(pd.read_parquet(root/'features.parquet'),cfg['model']['rerank_candidates']);results={}
     for arm in cfg['arms']:
         for seed in cfg['seeds']:
             model_cfg=dict(cfg['model'],seed=seed,**arm.get('settings',{}));name=f"{arm['name']}_{seed}"

@@ -170,7 +170,11 @@ def ladder(cfg, paths, out):
     device = 'cuda' if torch.cuda.is_available() else 'cpu'
     if cfg['require_gpu'] and device != 'cuda':
         raise RuntimeError('exp_105 needs a GPU runtime (A100 recommended)')
-    bench = Bench(upstream(cfg, paths, 'benchmark')); folder = upstream(cfg, paths, 'judge'); judge = Judge(folder, device)
+    from .class3_bench import BENCH_FILES, JUDGE_FILES, require_stages
+    # Both upstream runs, and the judge tables the reporting tail reads, are checked here.
+    runs = require_stages(cfg, paths, {'benchmark': BENCH_FILES,
+        'judge': JUDGE_FILES + ('adaptation.parquet', 'relatives.parquet')})
+    bench = Bench(runs['benchmark']); folder = runs['judge']; judge = Judge(folder, device)
     adapt = pd.read_parquet(folder / 'adaptation.parquet'); bench.assert_disjoint(adapt.key, 'adaptation molecules')
     truth = np.stack([np.unpackbits(sd.chemistry(s)[-1]) for s in adapt.smiles]).astype(np.uint8)
     pred = np.stack([judge.fingerprint(m) for m in adapt.molecule_id])

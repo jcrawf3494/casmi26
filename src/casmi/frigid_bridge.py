@@ -137,8 +137,11 @@ def to_proposals(rows, tag):
 
 
 def generation(cfg, paths, out, tag, encoder_state=None):
-    from .class3_bench import Bench, upstream
-    bench = Bench(upstream(cfg, paths, 'benchmark')); answers = bench.answers(); env = environment(cfg, paths)
+    from .class3_bench import Bench, BENCH_FILES, JUDGE_FILES, require_stages
+    # The judge run is only read by the reporting tail, so check it (and the benchmark) before
+    # the FRIGID environment download and hours of generation.
+    runs = require_stages(cfg, paths, {'benchmark': BENCH_FILES, 'judge': JUDGE_FILES})
+    bench = Bench(runs['benchmark']); answers = bench.answers(); env = environment(cfg, paths)
     jobs, unsupported = benchmark_jobs(bench, answers, cfg)
     job_path = Path(out) / 'jobs.jsonl'; job_path.write_text(''.join(json.dumps(j) + '\n' for j in jobs))
     output = Path(out) / 'generated.jsonl'
@@ -181,9 +184,12 @@ def finetune_jobs(bench, cfg):
 
 
 def frigid_adapted(cfg, paths, out):
-    from .class3_bench import Bench, upstream
+    from .class3_bench import Bench, BENCH_FILES, JUDGE_FILES, require_stages
     from .class3_eval import stage_report
-    out = Path(out); bench = Bench(upstream(cfg, paths, 'benchmark')); env = environment(cfg, paths)
+    # exp_103's completed run is only read after generation; resolve it (with the benchmark and
+    # the judge) before the MIST fine-tune, which costs GPU hours.
+    runs = require_stages(cfg, paths, {'benchmark': BENCH_FILES, 'judge': JUDGE_FILES, 'frigid': ('complete.json',)})
+    out = Path(out); bench = Bench(runs['benchmark']); env = environment(cfg, paths)
     state = out / 'mist_adapted.pt'
     if not state.exists():
         train, valid = finetune_jobs(bench, cfg)
@@ -193,6 +199,6 @@ def frigid_adapted(cfg, paths, out):
             valid=str(out / 'finetune_valid.jsonl'), strategy=cfg['finetune_strategy'], lr=cfg['lr'], weight_decay=cfg['weight_decay'],
             steps=cfg['steps'], batch=cfg['batch'], validate_every=cfg['validate_every'], state_out=str(state), log_out=str(out / 'finetune_log.json')), out)
     _, proposals, info, extra = generation(cfg, paths, out, 'frigid_adapted', encoder_state=str(state))
-    unchanged = io.read_json(upstream(cfg, paths, 'frigid') / 'complete.json')['metrics']
+    unchanged = io.read_json(runs['frigid'] / 'complete.json')['metrics']
     extra.update(finetune=io.read_json(out / 'finetune_log.json'), unchanged_mist_fp_tanimoto_mean=unchanged.get('mist_fp_tanimoto_mean'))
     return stage_report(cfg, paths, out, 'frigid_adapted', proposals, info, extra)

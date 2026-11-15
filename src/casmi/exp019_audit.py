@@ -54,8 +54,9 @@ def audit_row(smiles, raw_key, formula, cfg):
 
 def run(cfg, paths, out):
     from tqdm.auto import tqdm
-    from .class3_bench import locate, completed
-    train_path = locate(paths.WORK, cfg['train_path']) if cfg.get('train_path') else paths.TRAIN_PARQUET
+    from .class3_bench import completed
+    from .track_a_checks import train_parquet
+    train_path = train_parquet(cfg, paths)   # checked before the audit loop, not during it
     frame = pd.read_parquet(train_path, columns=['normalized_smiles', 'inchikey14', 'molecular_formula']).drop_duplicates('normalized_smiles')
     frame = frame.sample(n=min(cfg['molecules'], len(frame)), random_state=cfg['seed']).reset_index(drop=True)
     rows = [audit_row(s, k, f, cfg) for s, k, f in tqdm(zip(frame.normalized_smiles, frame.inchikey14, frame.molecular_formula),

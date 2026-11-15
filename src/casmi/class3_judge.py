@@ -23,7 +23,9 @@ def development_run(cfg, paths):
         return locate(paths.WORK, cfg['pair_run'])
     found = sorted(Path(paths.CKPTS).glob('exp_076/*/*/pair_results.json'))
     if len(found) != 1:
-        raise ValueError('Set pair_run to the completed 076 development run; production 078 weights are ineligible')
+        raise ValueError(f'{len(found)} runs match exp_076/*/*/pair_results.json under {paths.CKPTS}: '
+                         f'{[str(p.parent) for p in found]}. Set CONFIG["pair_run"] to the completed '
+                         '076 development run; production 078 weights are ineligible.')
     return found[0].parent
 
 

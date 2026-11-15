@@ -27,10 +27,14 @@ def paired(table,base,q,cfg):
 
 
 def select(cfg,paths,out):
-    root=data.upstream(cfg,paths,'union');q=pd.read_parquet(root/'queries.parquet')
+    root=data.require_files(data.upstream(cfg,paths,'union'),
+        ('queries.parquet','baseline.csv','inputs.json'),'union_run')
+    # Every requested stage is resolved up front, so a missing stage fails before any scoring.
+    runs={stage:data.require_files(data.upstream(cfg,paths,stage),('inputs.json',),stage+'_run') for stage in cfg['stages']}
+    q=pd.read_parquet(root/'queries.parquet')
     base=baseline_scores(pd.read_csv(root/'baseline.csv',dtype=str));tables={};sources={};diagnostic={}
     for stage in cfg['stages']:
-        run=data.upstream(cfg,paths,stage)
+        run=runs[stage]
         folders=[run] if stage=='evidence' else sorted(p.parent for p in run.glob('*/scores.parquet'))
         if not folders:raise ValueError(f'{stage} has no completed models')
         source_inputs=io.read_json(run/'inputs.json')
@@ -73,7 +77,18 @@ def select(cfg,paths,out):
 def refit(cfg,paths,out):
     from . import post079_train as training
     from .post079_workflow import shortlist
-    selection=data.upstream(cfg,paths,'selection');record=io.read_json(selection/'selection.json')
+    selection=data.require_files(data.upstream(cfg,paths,'selection'),('selection.json',),'selection_run')
+    record=io.read_json(selection/'selection.json')
+    # The original 078 package is needed to reproduce shortlist features offline. Resolve it
+    # BEFORE the production refit, which costs GPU hours; an ambiguous match names its candidates.
+    source=None
+    if record['selected_model']!='baseline':
+        if cfg.get('transformer_package'):
+            source=data.require_input(paths.WORK,cfg['transformer_package'],'transformer_package')
+        else:
+            source=data.single_run(paths.CKPTS,'exp_078/*/*/package/package.json','transformer_package',
+                'It is the completed 078 production package folder.')
+        if not source.is_dir():raise NotADirectoryError(f'transformer_package is not a folder: {source}')
     package=Path(out)/'package';package.mkdir(exist_ok=True)
     credit=Path(__file__).parent/'resources'/'ATTRIBUTION.md'
     if credit.exists():shutil.copy2(credit,package/'BASELINE_ATTRIBUTION.md')
@@ -103,13 +118,7 @@ def refit(cfg,paths,out):
         if asset:shutil.copytree(asset,package/'pretrained',dirs_exist_ok=True)
         io.write_json(package/'inference.json',dict(model_cfg=model_cfg,kind=model_cfg['kind']))
     # Fixed own-model feature generation needs the original four production encoders.
-    source=data.locate(paths.WORK,cfg['transformer_package']) if cfg.get('transformer_package') else None
-    if record['selected_model']!='baseline':
-        if source is None:
-            choices=sorted(Path(paths.CKPTS).glob('exp_078/*/*/package/package.json'))
-            if len(choices)!=1:raise ValueError('Set transformer_package to completed 078/package; needed to reproduce shortlist features offline')
-            source=choices[0].parent
-        if not source.is_dir():raise FileNotFoundError(source)
+    if source is not None:
         shutil.copytree(source,package/'retriever',dirs_exist_ok=True)
     io.write_json(package/'post079_package.json',dict(complete=True,selection=str(selection),
         production_refit=True,validation='Use development scores only; production weights include former report identities',

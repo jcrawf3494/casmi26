@@ -351,7 +351,9 @@ def finalize(out,work,cfg,started):
     with zipfile.ZipFile(package,'w',zipfile.ZIP_DEFLATED) as archive:
         for p in sorted(out.rglob('*')):
             if p.is_file() and 'input' not in p.relative_to(out).parts:archive.write(p,p.relative_to(out))
-    print('Download',package,'and place it at Drive workflow/baseline_audit_evidence.zip for 082–086.',flush=True)
+    print('Download',package,'and place it at Drive workflow/exp088_baseline_audit_evidence.zip '
+          '(rules.md §1c): that exact name is what 089 and 115 read. The already-executed '
+          '082–086 used the old workflow/baseline_audit_evidence.zip name for the 081 archive.',flush=True)
     return report
 
 

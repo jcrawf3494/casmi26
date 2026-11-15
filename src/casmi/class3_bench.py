@@ -40,6 +40,32 @@ def upstream(cfg, paths, name):
     return Path(io.read_json(record)['run'])
 
 
+BENCH_FILES = ('benchmark.json', 'queries.parquet', 'answers.parquet', 'pool_blocked.npy',
+               'exclusions.parquet', 'formula_hypotheses.parquet')
+JUDGE_FILES = ('judge.json', 'index.parquet', 'z.npy', 'fingerprints.npy', 'baseline.parquet')
+
+
+def require_files(run, names, key):
+    """A resolved upstream run really holds the files a stage reads."""
+    run = Path(run)
+    missing = [n for n in names if not (run / n).exists()]
+    if missing:
+        present = sorted(p.name for p in run.iterdir()) if run.is_dir() else []
+        raise FileNotFoundError(f'{run} is missing {missing} (holds: {present}). '
+                                f'Point CONFIG["{key}"] at a completed run.')
+    return run
+
+
+def require_stages(cfg, paths, stages):
+    """Resolve every upstream run BEFORE the expensive work, not in the reporting tail.
+
+    ``stages`` maps a stage name to the files that stage must already hold, so a missing
+    pointer or an incomplete run fails in the first seconds of the notebook.
+    """
+    return {name: require_files(upstream(cfg, paths, name), files, name + '_run')
+            for name, files in stages.items()}
+
+
 def finite(value):
     """JSON records forbid NaN: an undefined statistic (empty group) is recorded as None."""
     if isinstance(value, dict):

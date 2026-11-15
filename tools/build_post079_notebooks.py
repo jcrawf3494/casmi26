@@ -41,7 +41,7 @@ def main():
        'Kaggle GPU, internet OFF. CPU infeasible; T4 ~3–7h per 512-molecule cohort (provisional), L4 ~2–5h, A100 ~1–3h if available. Good: 087 pilot; Better/Best: full frozen cohort with identical fidelity. Recommend GPU; do not enlarge before measuring runtime.',
        ['casmi26-code','casmi26-baseline-source','casmi26-scorer-train-v80','casmi26-hard-benchmark-v1','enveda-casmi26-molecule-id-mass-spectra']),
       (89,'candidate-union-rescoring','Existing encoders may improve candidates outside their original mass-pool shortlist when every baseline candidate is scored.',
-       dict(benchmark_run=None,pair_run=None,baseline_evidence='workflow/post079_baseline_evidence.zip',candidate_ppm=10.,existing_models=['compact_42','compact_1337','qwen_42','qwen_1337']),
+       dict(benchmark_run=None,pair_run=None,baseline_evidence='workflow/exp088_baseline_audit_evidence.zip',candidate_ppm=10.,existing_models=['compact_42','compact_1337','qwen_42','qwen_1337']),
        'from casmi import post079_workflow as experiment\nMETRICS=experiment.union(CONFIG,paths,OUT)',
        'Colab GPU + High-RAM. CPU ~8–30h; T4 ~2–8h; L4 ~1–4h; A100 ~0.5–3h, provisional. Good: frozen pilot cohort; Better/Best: complete benchmark, unchanged full candidate union. Recommend A100.',None),
       (90,'learned-evidence-control','A compact learned combination of mass, baseline and neural evidence may outperform fixed rank fusion.',
