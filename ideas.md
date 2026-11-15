@@ -449,4 +449,11 @@ Prioritize verified integration and hard validation before model scaling. Propos
 
 | ID | Idea | Added | Status | Valid? | Why | Revisit when |
 |---|---|---|---|---|---|---|
-| idea_179 | Preserve current core43 ranking before Engine2 fusion and later overlays; only fill vacant slots | 2026-11-13 | built → exp114; unexecuted | unknown for hidden gain | 088 core43.947064→core45.750934;185correct leaders displaced/6gained, with upstream exposure unknown. No recorded scored core43-only comparison; new notebook computes fresh queries and retains upstream simulator candidate inputs. | Merge/publish code, full Kaggle run and scored comparison against073.481; no CV-to-LB extrapolation |
+| idea_179 | Preserve current core43 ranking before Engine2 fusion and later overlays; only fill vacant slots | 2026-11-13 | executed → exp114 | no as replacement for0.481 | J reports0.376, -.105 versus full baseline0.481. Supplied run completes400molecules/full25/prefix preservation. Exposed088 diagnostic direction failed to transfer; individual later-stage effects and hidden execution parity unresolved. | Completion receipts now confirm400leaders preserved and25tail-only completions; evaluate selective leader protection using paired labeled evidence before another scored run |
+
+
+## Selective earlier-leader decision — 2026-11-14
+
+| ID | Idea | Added | Status | Valid? | Why | Revisit when |
+|---|---|---|---|---|---|---|
+| idea_180 | Use calibration-selected spectral evidence to retain core43 leaders within the full final ranking | 2026-11-14 | built → exp115; unexecuted | unknown | exp1140.376 exceeds old own systems but trails full0.481; no demonstrated complementary gain. CPU notebook uses completed088 cached paired scores, fixed small rule grid, scaffold-disjoint calibration/report, leader-loss and MRR checks. No full inference/training. | Run115 after code publication; any positive result remains development-only because088 was inspected and imported exposure is unknown; require fresh confirmation before submission |
