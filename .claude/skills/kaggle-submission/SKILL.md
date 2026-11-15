@@ -36,6 +36,12 @@ that skips this checklist.
    time-dependent logic.
 
 ## Packaging discipline
+- New experiment artifacts use `expNNN_<description>.<extension>` filenames, including
+  logs, reports, receipts, checkpoints and project-controlled bundle members (rules.md §1c).
+  A required name such as Kaggle's `submission.csv` may stay fixed: document the filename,
+  consumer and technical reason in the notebook header or output manifest/runbook. Apply
+  the prefix to surrounding exports/bundles where supported. Existing notebooks/artifacts,
+  shared repository records and already-published Dataset interfaces are not renamed.
 - Model weights, candidate DB parquets (COCONUT / PubChem mass-indexed), and any lookup
   tables are uploaded as VERSIONED Kaggle Datasets the same day they're built.
   Naming: `casmi26-<asset>-vN`.
