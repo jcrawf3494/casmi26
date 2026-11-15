@@ -84,7 +84,7 @@ def run(cfg,paths,out):
     test.molecule_id=test.molecule_id.astype(str);expected=set(test.molecule_id)
     if set(base.molecule_id)!=expected:raise ValueError('Baseline molecule coverage differs')
     if not base.smiles.str.split(';').map(len).eq(25).all():raise ValueError('Baseline has incomplete lists')
-    runtime=[]
+    runtime=[];fallbacks=[]
     if selection['selected_model']=='baseline':final=base.copy()
     else:
         retrieval=package/'retriever';pool=sd.Pool(retrieval/'pool')
@@ -116,9 +116,25 @@ def run(cfg,paths,out):
         io.write_frame(Path(out)/'challenger_scores.parquet',scores)
         final_scores=fusion.blend({'baseline':baseline_scores(base),'challenger':scores},
             {'baseline':1-selection['challenger_weight'],'challenger':selection['challenger_weight']})
-        final=pd.DataFrame([dict(molecule_id=mid,smiles=';'.join(dedupe_candidates(g.sort_values(['score','candidate_key'],ascending=[False,True]).smiles.tolist())))
-            for mid,g in final_scores.groupby('molecule_id',sort=True)])
+        # A thin or missing fused list for one molecule must not cost the whole scored rerun:
+        # keep that molecule's already-verified baseline 25 and record the fallback.
+        baseline_lists=base.set_index('molecule_id').smiles
+        groups={mid:g for mid,g in final_scores.groupby('molecule_id',sort=True)}
+        rows=[]
+        for mid in sorted(expected):
+            g=groups.get(mid)
+            items=dedupe_candidates(g.sort_values(['score','candidate_key'],ascending=[False,True]).smiles.tolist()) if g is not None else []
+            if len(items)!=25:
+                fallbacks.append(dict(molecule_id=mid,fused_slots=len(items),
+                    reason='NO_FUSED_SCORES' if g is None else 'FUSED_LIST_SHORT'))
+                items=str(baseline_lists[mid]).split(';')
+            rows.append(dict(molecule_id=mid,smiles=';'.join(items)))
+        final=pd.DataFrame(rows,columns=['molecule_id','smiles'])
         if set(final.molecule_id)!=expected:raise RuntimeError('Fusion omitted molecules')
+        if fallbacks:
+            name=f"{cfg.get('exp_id','exp097')}_baseline_fallbacks.parquet"   # rules.md §1c
+            io.write_frame(Path(out)/name,pd.DataFrame(fallbacks))
+            print(len(fallbacks),'molecules kept their baseline list; see',name,flush=True)
     if not final.smiles.str.split(';').map(len).eq(25).all():raise RuntimeError('Final ranking must contain 25 distinct valid metric identities')
     final.to_csv(Path(out)/'submission.pending.csv',index=False);validate(str(Path(out)/'submission.pending.csv'),expected)
     final.set_index('molecule_id').sort_index().to_csv(Path(paths.WORK)/'submission.csv')
@@ -131,6 +147,7 @@ def run(cfg,paths,out):
         fusion=dict(selected=selection['selected_model'],weight=selection['challenger_weight']),
         changed_lists=int(changes.list_changed.sum()),changed_leaders=int(changes.leader_changed.sum()),
         changed_tail_lists=int(changes.ranks_2_25_changed.sum()),seconds=time.monotonic()-started,
+        baseline_fallbacks=len(fallbacks),fallback_reasons=pd.DataFrame(fallbacks).reason.value_counts().to_dict() if fallbacks else {},
         hidden_rerun=bool(baseline_record.get('hidden_rerun',False)))
     if result['seconds']>cfg['maximum_seconds']:raise RuntimeError('Runtime budget exceeded; do not submit this package')
     io.write_json(Path(out)/'submission_manifest.json',result)

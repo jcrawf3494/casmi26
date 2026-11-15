@@ -13,6 +13,61 @@ def locate(base, value):
     return p if p.is_absolute() else Path(base) / p
 
 
+def require_input(base, value, key, pattern='*'):
+    """Resolve a configured input path in the first seconds, naming what is actually there.
+
+    A stale default filename must not surface as a FileNotFoundError hours into a run, and
+    the fix is never a guess: the message lists the sibling files so the exact path can be
+    put in CONFIG.
+    """
+    path = locate(base, value)
+    if path.exists():
+        return path
+    parent = path.parent
+    nearby = sorted(p.name for p in parent.glob(pattern) if p.name != path.name) if parent.is_dir() else []
+    detail = f'{parent} holds: {nearby}' if nearby else f'nothing matching {pattern} in {parent}'
+    raise FileNotFoundError(f'CONFIG["{key}"]={value!r} does not exist at {path} ({detail}). '
+                            f'Set CONFIG["{key}"] to the exact path of the input on Drive.')
+
+
+def require_files(run, names, key):
+    """A resolved upstream run really holds the files this stage reads."""
+    run = Path(run)
+    missing = [n for n in names if not (run / n).exists()]
+    if missing:
+        present = sorted(p.name for p in run.iterdir()) if run.is_dir() else []
+        raise FileNotFoundError(f'{run} is missing {missing} (holds: {present}). '
+                                f'Point CONFIG["{key}"] at a completed run.')
+    return run
+
+
+def single_run(root, pattern, key, hint):
+    """One auto-discovered run, or an error that names every candidate it found."""
+    found = sorted(Path(root).glob(pattern))
+    if len(found) == 1:
+        return found[0].parent
+    raise ValueError(f'{len(found)} runs match {pattern} under {root}: {[str(p.parent) for p in found]}. '
+                     f'Set CONFIG["{key}"] to the right one' + (' once it exists. ' if not found else '. ') + hint)
+
+
+def development_pair(cfg, paths, names=()):
+    """The 076 development run and its per-model folders, checked before any scoring."""
+    if cfg.get('pair_run'):
+        pair = locate(paths.WORK, cfg['pair_run'])
+        if not pair.is_dir():
+            raise FileNotFoundError(f'CONFIG["pair_run"]={cfg["pair_run"]!r} is not a folder at {pair}')
+    else:
+        pair = single_run(paths.CKPTS, 'exp_076/*/*/pair_results.json', 'pair_run',
+                          'Production 078 weights are ineligible here.')
+    missing = [n for n in names if not (pair / n / 'training_scope.json').exists()]
+    if missing:
+        present = sorted(p.name for p in pair.iterdir() if p.is_dir())
+        raise FileNotFoundError(f'{pair} has no completed model folder for {missing} '
+                                f'(folders present: {present}). Check CONFIG["pair_run"] and '
+                                f'CONFIG["existing_models"].')
+    return pair
+
+
 def original_competition(root):
     """The attached frozen benchmark also has test/sample files, but has no train file."""
     choices=sorted({p.parent.resolve() for p in Path(root).rglob('train.parquet')

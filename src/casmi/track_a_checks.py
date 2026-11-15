@@ -22,6 +22,33 @@ ISOTOPE = 1.003355
 CHARGED = ('.', '+', '-]')
 
 
+def require_path(base, value, key, pattern='*'):
+    """Check a configured input in the first seconds, naming what is actually there.
+
+    These checks are cheap; the sampling loops below are not. A wrong pool/cache/parquet path
+    must not surface at the end of a long run.
+    """
+    path = Path(value) if Path(value).is_absolute() else Path(base) / value
+    if not path.exists():
+        parent = path.parent
+        nearby = sorted(p.name for p in parent.glob(pattern)) if parent.is_dir() else []
+        detail = f'{parent} holds: {nearby}' if nearby else f'nothing matching {pattern} in {parent}'
+        raise FileNotFoundError(f'CONFIG["{key}"]={value!r} does not exist at {path} ({detail}). '
+                                f'Set CONFIG["{key}"] to the exact path on Drive.')
+    return path
+
+
+def train_parquet(cfg, paths):
+    """The labelled training parquet, checked before any sampling."""
+    if cfg.get('train_path'):
+        return require_path(paths.WORK, cfg['train_path'], 'train_path', '*.parquet')
+    path = Path(paths.TRAIN_PARQUET)
+    if not path.exists():
+        raise FileNotFoundError(f'{path} is missing. Set CONFIG["train_path"] to the training '
+                                'parquet on Drive.')
+    return path
+
+
 def clean_key(smiles):
     """Metric key after keeping the largest fragment and neutralising charges."""
     from rdkit import Chem
@@ -40,15 +67,17 @@ def clean_key(smiles):
 def pool_hygiene(cfg, paths, out):
     from tqdm.auto import tqdm
     from .class3_bench import locate, completed
-    pool = sd.Pool(locate(paths.WORK, cfg['pool'])); cache = sd.Cache(locate(paths.WORK, cfg['cache']))
+    pool_path = require_path(paths.WORK, cfg['pool'], 'pool')
+    cache_path = require_path(paths.WORK, cfg['cache'], 'cache')
+    label_path = train_parquet(cfg, paths)
+    pool = sd.Pool(pool_path); cache = sd.Cache(cache_path)
     frame = pool.frame; suspect = frame[frame.smiles.map(lambda s: any(c in s for c in CHARGED))]
     rows = [dict(key=k, smiles=s, source=src, clean_key=clean_key(s)) for k, s, src in
         tqdm(zip(suspect.key, suspect.smiles, suspect.source), total=len(suspect), desc='Pool salts/charges', miniters=50, maxinterval=20)]
     changed = pd.DataFrame(rows, columns=['key', 'smiles', 'source', 'clean_key'])
     changed = changed[changed.clean_key.notna() & changed.clean_key.ne(changed.key)]
     io.write_frame(out / 'pool_changed_keys.parquet', changed)
-    train = pd.read_parquet(locate(paths.WORK, cfg['train_path']) if cfg.get('train_path') else paths.TRAIN_PARQUET,
-        columns=['normalized_smiles']).drop_duplicates()
+    train = pd.read_parquet(label_path, columns=['normalized_smiles']).drop_duplicates()
     labels = train[train.normalized_smiles.map(lambda s: any(c in str(s) for c in CHARGED))]
     label_rows = [dict(smiles=s, clean_key=clean_key(s)) for s in tqdm(labels.normalized_smiles, desc='Label salts/charges', miniters=50, maxinterval=20)]
     label_rows = pd.DataFrame(label_rows, columns=['smiles', 'clean_key'])
@@ -143,7 +172,10 @@ def spectra_checks(cfg, paths, out, stage):
     """Shared by 109 (offset) and 110 (isotopes): one labelled sample, two readings."""
     from tqdm.auto import tqdm
     from .class3_bench import locate, completed
-    train_path = locate(paths.WORK, cfg['train_path']) if cfg.get('train_path') else paths.TRAIN_PARQUET
+    train_path = train_parquet(cfg, paths)
+    if stage == 'isotopes' and not Path(paths.TEST_PARQUET).exists():
+        # 110 reads the unlabelled test parquet only after the full training sample.
+        raise FileNotFoundError(f'{paths.TEST_PARQUET} is missing; 110 needs the competition test parquet')
     frame = sample_rows(train_path, cfg, ['ingest_lib', 'ionization_mode', 'instrument_type', 'adduct', 'precursor_mz', 'molecular_formula', 'ms2_mzs', 'ms2_normalized_intensities'])
     rows = []
     for r in tqdm(frame.itertuples(index=False), total=len(frame), desc=f'{stage}: residuals and satellites', miniters=50, maxinterval=20):
@@ -191,7 +223,7 @@ def _fetch(url, target):
 def off_database(cfg, paths, out):
     from tqdm.auto import tqdm
     from .class3_bench import locate, completed
-    pool = sd.Pool(locate(paths.WORK, cfg['pool'])); pool_keys = set(pool.keys)
+    pool = sd.Pool(require_path(paths.WORK, cfg['pool'], 'pool')); pool_keys = set(pool.keys)
     coconut = set(pool.frame.key[pool.frame.source.eq('external')])
     np_file = _fetch(cfg['npatlas_url'], locate(paths.WORK, cfg['download_dir']) / Path(cfg['npatlas_url']).name)
     table = pd.read_csv(np_file, sep='\t', dtype=str)

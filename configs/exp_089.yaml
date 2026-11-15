@@ -14,7 +14,7 @@
   "exp_id": "exp_089",
   "benchmark_run": null,
   "pair_run": null,
-  "baseline_evidence": "workflow/post079_baseline_evidence.zip",
+  "baseline_evidence": "workflow/exp088_baseline_audit_evidence.zip",
   "candidate_ppm": 10.0,
   "existing_models": [
     "compact_42",
