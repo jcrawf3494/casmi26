@@ -9,7 +9,7 @@ To use another module, add the import and re-run that command. Notebooks written
 then carry an embedded copy (whole-package, or only their imports from 2026-10-25), are
 never re-stamped, and are listed below.
 
-94 modules, 21,333 lines.
+96 modules, 22,180 lines.
 
 | module | lines | what it is for |
 |---|---:|---|
@@ -33,7 +33,7 @@ never re-stamped, and are listed below.
 | `coverage_census.py` | 201 | Full-population coverage census: the honest-CV reach term at n=274,186 (idea_101, 2026-10-21) |
 | `dreams_channel.py` | 457 | exp_060: DreaMS self-supervised embeddings as a second spectral engine (idea_010 / idea_121) |
 | `dupcheck.py` | 114 | Train/test spectrum-duplication checks (idea_038, exp_009) |
-| `edit_pilot.py` | 466 | Package and apply exp_101 edits to the reproduced baseline (exp_112/113) |
+| `edit_pilot.py` | 470 | Package and apply exp_101 edits to the reproduced baseline (exp_112/113) |
 | `encoder.py` | 228 | Contrastive spectrum-structure encoder (idea_015 / idea_009, run by exp_013) |
 | `evidence_ranker.py` | 427 | exp_059 (rebuild step 1, docs/REBUILD_PLAN.md): a learned evidence ranker over a deeper slate |
 | `exp019_audit.py` | 85 | exp_106: one-day, model-free lessons audit of the retired exp_019 decoder (Author: J) |
@@ -57,6 +57,7 @@ never re-stamped, and are listed below.
 | `metadata_pilot.py` | 251 | exp_045: paired from-scratch CE/adduct conditioning pilot on eligible data |
 | `metric.py` | 104 | MRR@25 metric replicating the competition scoring |
 | `next72.py` | 247 | Shared, auditable inputs and outputs for the 72-hour ranking/repair programme |
+| `nothing_fits.py` | 302 | exp_119 / idea_189: a "nothing fits" detector on the exp_099 benchmark (Author: J) |
 | `np_chemistry.py` | 230 | exp_054: ranking on the test's own chemistry, and the bar that chemistry implies |
 | `ownweights.py` | 407 | Competition-only multi-spectrum features, split hygiene, and trainable fingerprint heads |
 | `parallel_avenues.py` | 252 | Competition-only candidate edits, compact analog search, and fragment explanations |
@@ -75,6 +76,7 @@ never re-stamped, and are listed below.
 | `pubchem_slice.py` | 372 | PubChem natural-product slice (exp_033, idea_081 / idea_073): a filtered PubChem for fixed slots |
 | `query_profile.py` | 411 | idea_099: the query is a variable, and so far we have treated it as a constant |
 | `qwen_generator.py` | 230 | exp_105: Qwen3-0.6B + LoRA structure generator conditioned on fingerprint, formula and a relative (Author: J) |
+| `qwen_pilot.py` | 536 | exp_117/118: package the exp_105 Qwen generator and check it on the 0.481 baseline (Author: J) |
 | `qwen_rank.py` | 328 | exp_071 v3: random-initialized Qwen3 MS/MS-to-candidate ranking |
 | `qwen_spectra.py` | 305 | exp_071: newly initialized SMALL Qwen3 spectral classifier on permitted MS/MS pairs |
 | `rank_fusion.py` | 386 | exp_057 / exp_058: leader-locked reciprocal-rank fusion and gated same-formula swaps (idea_117, idea_118) |
@@ -93,7 +95,7 @@ never re-stamped, and are listed below.
 | `sprint_existing.py` | 83 | Score our archived exp_046 finals and exp_050 forward model on the common windows |
 | `sprint_fusion.py` | 132 | Candidate comparison, provenance-aware calibration, selection and packaging |
 | `sprint_inference.py` | 218 | Offline production loading, independent GPU workers and metric-key reconciliation |
-| `sprint_io.py` | 109 | Shared records for the November reproduction/transformer workflow (Author: J) |
+| `sprint_io.py` | 114 | Shared records for the November reproduction/transformer workflow (Author: J) |
 | `sprint_legacy_forward.py` | 148 | Exact trained 050 network/likelihood with a read-only saved fragment vocabulary |
 | `sprint_legacy_fragments.py` | 107 | Saved 050 fragments plus explicit, hash-free enumeration for unseen structures |
 | `sprint_legacy_inverse.py` | 209 | Frozen 046 architecture; original parameter names and graph/peak features |

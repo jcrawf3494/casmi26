@@ -37,18 +37,23 @@ def start(cfg, paths, code):
     return out
 
 
-def finish(out, cfg, metrics, code):
-    """Archive records, never invent a score or write repository experiment rows."""
-    out = Path(out); write_json(out / 'metrics.json', metrics)
+def finish(out, cfg, metrics, code, prefix=None):
+    """Archive records, never invent a score or write repository experiment rows.
+
+    ``prefix`` (e.g. ``'exp117'``) names the records ``exp117_metrics.json`` and
+    ``exp117_results.md`` for new experiments (rules.md §1c); the default keeps old names.
+    """
+    metrics_name, results_name = (f'{prefix}_metrics.json', f'{prefix}_results.md') if prefix else ('metrics.json', 'results.md')
+    out = Path(out); write_json(out / metrics_name, metrics)
     text = (f"# {cfg['exp_id']} {cfg['revision']}\n\nAuthor: J\n\n"
             f"Code: {code}\n\nInputs and settings: config.json\n\n"
             f"```json\n{json.dumps(metrics, indent=2, default=str)}\n```\n\n"
             "Credits: docs/ATTRIBUTION_REPRODUCTION_2026-11-08.md. "
             "Diagnostic validation is not public leaderboard MRR.\n")
-    (out / 'results.md').write_text(text, encoding='utf-8')
+    (out / results_name).write_text(text, encoding='utf-8')
     archive = out.parents[3] / 'executed_experiments' / cfg['exp_id'] / out.name
     archive.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(out / 'results.md', archive / 'results.md')
+    shutil.copy2(out / results_name, archive / results_name)
     try:
         import nbformat
         from IPython import get_ipython
