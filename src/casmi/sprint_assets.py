@@ -257,7 +257,10 @@ def missing_linux_dependencies(folder, requirements, python_version):
     for path in sorted(Path(folder).glob('*.whl')):
         name, version, _, _ = parse_wheel_filename(path.name)
         with zipfile.ZipFile(path) as archive:
-            entries = [n for n in archive.namelist() if n.endswith('.dist-info/METADATA')]
+            # The wheel's own metadata sits at the archive root; setuptools also ships vendored
+            # packages' .dist-info/METADATA under setuptools/_vendor/, which describe other packages.
+            entries = [n for n in archive.namelist()
+                       if n.endswith('.dist-info/METADATA') and n.count('/') == 1]
             if len(entries) != 1:
                 raise ValueError(f'Invalid wheel metadata: {path.name}')
             metadata = BytesParser().parsebytes(archive.read(entries[0]))

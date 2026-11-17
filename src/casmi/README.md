@@ -87,7 +87,7 @@ never re-stamped, and are listed below.
 | `source_bias.py` | 136 | exp_031: does the path-B ranker penalise external-pool structures? (2026-10-20) |
 | `source_prior.py` | 181 | idea_085: the ranker's provenance discount, made explicit and tunable — without retraining |
 | `spectra_augment.py` | 99 | exp_066: fixed-split MassSpecGym extra-real-spectrum ablation helpers |
-| `sprint_assets.py` | 301 | CPU-only source preparation for exp_072; no model loading or bulk asset downloads |
+| `sprint_assets.py` | 304 | CPU-only source preparation for exp_072; no model loading or bulk asset downloads |
 | `sprint_baseline.py` | 226 | Run the supplied public reference with preserved attribution and stage evidence |
 | `sprint_data.py` | 232 | Float32 spectral cache, disjoint identities and truth-free mass retrieval |
 | `sprint_existing.py` | 83 | Score our archived exp_046 finals and exp_050 forward model on the common windows |

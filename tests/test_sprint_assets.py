@@ -155,6 +155,21 @@ def test_wheels_target_kaggle_instead_of_producer_python(tmp_path, monkeypatch, 
         assert result['linux_dependencies_checked'] and len(calls)==2
 
 
+def test_vendored_dist_info_does_not_hide_the_wheels_own_metadata(tmp_path):
+    # setuptools 84.2.1 carries twelve vendored .dist-info/METADATA files under
+    # setuptools/_vendor/; only the root-level one describes the wheel (exp_093, 2026-11-16).
+    with zipfile.ZipFile(tmp_path/'setuptools-84.2.1-py3-none-any.whl', 'w') as archive:
+        archive.writestr('setuptools-84.2.1.dist-info/METADATA',
+            'Metadata-Version: 2.1\nName: setuptools\nVersion: 84.2.1\n')
+        archive.writestr('setuptools/_vendor/wheel-0.46.3.dist-info/METADATA',
+            'Metadata-Version: 2.1\nName: wheel\nVersion: 0.46.3\nRequires-Dist: not-staged>=1\n')
+    assert sa.missing_linux_dependencies(tmp_path, ['setuptools>=80'], '3.13') == []
+    with zipfile.ZipFile(tmp_path/'broken-1.0-py3-none-any.whl', 'w') as archive:
+        archive.writestr('broken/_vendor/x-1.dist-info/METADATA', 'Name: x\n')
+    with pytest.raises(ValueError, match='Invalid wheel metadata: broken'):
+        sa.missing_linux_dependencies(tmp_path, ['setuptools>=80'], '3.13')
+
+
 @pytest.mark.parametrize('exists', [False, True])
 def test_publication_uses_current_api_and_private_creation(tmp_path, exists):
     class API:
