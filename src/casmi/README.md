@@ -9,7 +9,7 @@ To use another module, add the import and re-run that command. Notebooks written
 then carry an embedded copy (whole-package, or only their imports from 2026-10-25), are
 never re-stamped, and are listed below.
 
-94 modules, 21,299 lines.
+94 modules, 21,325 lines.
 
 | module | lines | what it is for |
 |---|---:|---|
@@ -44,7 +44,7 @@ never re-stamped, and are listed below.
 | `formula_window.py` | 208 | exp_047: what a molecular formula is worth as a candidate filter (idea_114) |
 | `fp_predictor.py` | 352 | exp_046: supervised fingerprint prediction from a peak set (idea_113) |
 | `fp_ranker.py` | 103 | Experiment 015: in-window softmax spectrum->fingerprint raw-logit ranker |
-| `frigid_bridge.py` | 204 | exp_103/104: FRIGID unchanged and with an adapted MIST encoder, on the class 3 benchmark (Author: J) |
+| `frigid_bridge.py` | 230 | exp_103/104: FRIGID unchanged and with an adapted MIST encoder, on the class 3 benchmark (Author: J) |
 | `frigid_driver.py` | 153 | FRIGID/MIST driver that runs INSIDE the isolated Python 3.10 FRIGID environment (Author: J) |
 | `fusion_gate.py` | 156 | Experiment 030: calibrate the Layer A / ranker fusion gate on held-out molecules (idea_074) |
 | `glacier_ranker.py` | 289 | Offline GLACIER scoring for CASMI26 exp_065 |
