@@ -9,14 +9,14 @@ To use another module, add the import and re-run that command. Notebooks written
 then carry an embedded copy (whole-package, or only their imports from 2026-10-25), are
 never re-stamped, and are listed below.
 
-94 modules, 21,109 lines.
+94 modules, 21,279 lines.
 
 | module | lines | what it is for |
 |---|---:|---|
 | `analog.py` | 240 | Experiment 014: train-only modified-cosine analog propagation (ideas 041, 043, 044) |
 | `analog_pool.py` | 172 | exp_032: analog propagation against the external union pool, on the honest CV (2026-10-20) |
 | `audited_experiments.py` | 344 | Thin notebook stages for exp_017 v3, exp_020 v2 and exp_021 v3 |
-| `baseline_audit.py` | 471 | Instrumented visible-data baseline execution; original source remains unchanged |
+| `baseline_audit.py` | 473 | Instrumented visible-data baseline execution; original source remains unchanged |
 | `baseline_audit_runner.py` | 62 | Diagnostic subprocess adapter for the unmodified frozen engine cells (Author: J) |
 | `baseline_diagnostics.py` | 309 | Molecule-level diagnostics for the attributed 0.481 baseline (Author: J) |
 | `baseline_engine2.py` | 117 | Diagnostic Engine2 completeness: distinguish an attempted empty slate from failure |
@@ -24,10 +24,10 @@ never re-stamped, and are listed below.
 | `c3_novelty.py` | 169 | CASMI26 pseudo-C3 novel-structure proposal diagnostics (idea_069/070/097) |
 | `census.py` | 104 | Positive-pair census for the contrastive encoder (idea_037, exp_008; recount in idea_039/exp_012) |
 | `channel_mix.py` | 115 | exp_034: do the two Layer B channels fail on the same molecules? (idea_083, 2026-10-21) |
-| `class3_bench.py` | 312 | Class 3 generator benchmark for exp_099–107 (Author: J) |
+| `class3_bench.py` | 338 | Class 3 generator benchmark for exp_099–107 (Author: J) |
 | `class3_eval.py` | 178 | Shared proposal contract and the four gate measures for exp_100–107 (Author: J) |
 | `class3_gate.py` | 96 | exp_107: Gate 1 for the class 3 generators (Author: J) |
-| `class3_judge.py` | 179 | Shared judge for exp_100–107: the four 076 development models (Author: J) |
+| `class3_judge.py` | 181 | Shared judge for exp_100–107: the four 076 development models (Author: J) |
 | `class3_proposers.py` | 154 | Model-free class 3 proposers: exp_101 edit baseline and exp_102 derivative proposer (Author: J) |
 | `combined_train.py` | 235 | exp_070/071 multi-source measured/synthetic fingerprint experiments |
 | `coverage_census.py` | 201 | Full-population coverage census: the honest-CV reach term at n=274,186 (idea_101, 2026-10-21) |
@@ -36,7 +36,7 @@ never re-stamped, and are listed below.
 | `edit_pilot.py` | 466 | Package and apply exp_101 edits to the reproduced baseline (exp_112/113) |
 | `encoder.py` | 228 | Contrastive spectrum-structure encoder (idea_015 / idea_009, run by exp_013) |
 | `evidence_ranker.py` | 427 | exp_059 (rebuild step 1, docs/REBUILD_PLAN.md): a learned evidence ranker over a deeper slate |
-| `exp019_audit.py` | 84 | exp_106: one-day, model-free lessons audit of the retired exp_019 decoder (Author: J) |
+| `exp019_audit.py` | 85 | exp_106: one-day, model-free lessons audit of the retired exp_019 decoder (Author: J) |
 | `experiment_validation.py` | 280 | Shared, frozen validation contract for the repaired own-weights experiments |
 | `external_pool.py` | 326 | External candidate pool (path B, J 2026-10-18) and the external-data switch both paths obey |
 | `external_spectra.py` | 363 | exp_055: ingest an external MS/MS library as TRAINING data, not as a candidate pool |
@@ -44,7 +44,7 @@ never re-stamped, and are listed below.
 | `formula_window.py` | 208 | exp_047: what a molecular formula is worth as a candidate filter (idea_114) |
 | `fp_predictor.py` | 352 | exp_046: supervised fingerprint prediction from a peak set (idea_113) |
 | `fp_ranker.py` | 103 | Experiment 015: in-window softmax spectrum->fingerprint raw-logit ranker |
-| `frigid_bridge.py` | 198 | exp_103/104: FRIGID unchanged and with an adapted MIST encoder, on the class 3 benchmark (Author: J) |
+| `frigid_bridge.py` | 204 | exp_103/104: FRIGID unchanged and with an adapted MIST encoder, on the class 3 benchmark (Author: J) |
 | `frigid_driver.py` | 153 | FRIGID/MIST driver that runs INSIDE the isolated Python 3.10 FRIGID environment (Author: J) |
 | `fusion_gate.py` | 156 | Experiment 030: calibrate the Layer A / ranker fusion gate on held-out molecules (idea_074) |
 | `glacier_ranker.py` | 289 | Offline GLACIER scoring for CASMI26 exp_065 |
@@ -64,17 +64,17 @@ never re-stamped, and are listed below.
 | `paths.py` | 38 | Single source of truth for paths |
 | `pool_cv.py` | 192 | Honest pool CV: a C2 estimate that can see a candidate-pool coverage failure (2026-10-18) |
 | `pool_dilution.py` | 198 | exp_048: what a denser candidate pool costs before we build one (idea_115) |
-| `post079_data.py` | 219 | Hard benchmark and truth-free candidate union for exp_087–097 (Author: J) |
-| `post079_inference.py` | 137 | Full-cohort offline inference and enforced model/fusion participation records |
+| `post079_data.py` | 274 | Hard benchmark and truth-free candidate union for exp_087–097 (Author: J) |
+| `post079_inference.py` | 154 | Full-cohort offline inference and enforced model/fusion participation records |
 | `post079_models.py` | 102 | Matched numeric encoders and candidate-aware compact/pretrained Qwen scorers |
-| `post079_selection.py` | 117 | Frozen calibration selection, paired report evidence and production refit |
+| `post079_selection.py` | 126 | Frozen calibration selection, paired report evidence and production refit |
 | `post079_train.py` | 193 | Resumable molecule-level ranking; calibration selects checkpoints, report never does |
-| `post079_workflow.py` | 244 | Notebook stages for candidate union, evidence ranking and controlled training |
+| `post079_workflow.py` | 257 | Notebook stages for candidate union, evidence ranking and controlled training |
 | `prefusion.py` | 244 | Fresh offline core43 inference; preserve its order and only complete short tails |
 | `prefusion_runner.py` | 80 | Child process for exp114: execute the frozen baseline through core43 only |
 | `pubchem_slice.py` | 372 | PubChem natural-product slice (exp_033, idea_081 / idea_073): a filtered PubChem for fixed slots |
 | `query_profile.py` | 411 | idea_099: the query is a variable, and so far we have treated it as a constant |
-| `qwen_generator.py` | 226 | exp_105: Qwen3-0.6B + LoRA structure generator conditioned on fingerprint, formula and a relative (Author: J) |
+| `qwen_generator.py` | 230 | exp_105: Qwen3-0.6B + LoRA structure generator conditioned on fingerprint, formula and a relative (Author: J) |
 | `qwen_rank.py` | 328 | exp_071 v3: random-initialized Qwen3 MS/MS-to-candidate ranking |
 | `qwen_spectra.py` | 305 | exp_071: newly initialized SMALL Qwen3 spectral classifier on permitted MS/MS pairs |
 | `rank_fusion.py` | 386 | exp_057 / exp_058: leader-locked reciprocal-rank fusion and gated same-formula swaps (idea_117, idea_118) |
@@ -103,7 +103,7 @@ never re-stamped, and are listed below.
 | `sprint_train.py` | 258 | Resumable paired training, full mass-window evaluation and production refit |
 | `structure_decoder.py` | 318 | Random-init formula/fingerprint-conditioned autoregressive character-level SMILES decoder |
 | `submission.py` | 30 | Submission building + validation (see .claude/skills/kaggle-submission) |
-| `track_a_checks.py` | 222 | Track A CPU checks, exp_108–111 (Author: J) |
+| `track_a_checks.py` | 254 | Track A CPU checks, exp_108–111 (Author: J) |
 | `training_runtime.py` | 285 | Resumable own-weights training loops and molecule-level evaluation helpers |
 | `window_recall.py` | 207 | exp_024 (idea_053): what does a +-N ppm candidate window cost in true answers? |
 | `window_sweep.py` | 125 | idea_077: what does narrowing the Layer B mass window buy, with the ranker in the loop? |
