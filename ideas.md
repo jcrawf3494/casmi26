@@ -409,8 +409,8 @@ Prioritize verified integration and hard validation before model scaling. Propos
 | idea_157 | exp_092_candidate-aware-compact | executed → exp_092 (2026-11-17); Valid? no at this budget | REJECTED: report C2 MRR 0.087/0.114 vs 076 0.642–0.705 and baseline 0.757 on the same shortlist; near random after 2,000 steps × 4 molecules. Joint attention itself untested at scale (idea_190) |
 | idea_158 | exp_093_pretrained-qwen-assets | executed → exp_093 (2026-11-17); Valid? yes | SUPPORTED: Qwen3-0.6B snapshot + 60 offline wheels staged after J's 2026-11-16 provenance clearance; two wheel-checker bugs fixed in shared code. Unblocks exp_094 |
 | idea_159 | exp_094_pretrained-qwen-ranking | executed → exp_094 (2026-11-17); Valid? no at this budget | INCONCLUSIVE: best calibration MRR frozen 0.139/0.161, LoRA 0.148/0.189 vs 076 0.60–0.68 and baseline 0.787; LoRA > frozen in both seeds but every arm near random. Post079 training line stopped |
-| idea_160 | exp_095_frozen-selection | BUILT, unexecuted; see runbook | Matched coverage/ranking/runtime evidence; no leaderboard gain claimed |
-| idea_161 | exp_096_production-refit-package | BUILT, unexecuted; see runbook | Matched coverage/ranking/runtime evidence; no leaderboard gain claimed |
+| idea_160 | exp_095_frozen-selection | executed → exp_095 (2026-11-17); Valid? no | KEEP_BASELINE: no model or blend from 091/092/094 passed the calibration-then-report gate (090 skipped). Post079 line closed |
+| idea_161 | exp_096_production-refit-package | not run: exp_095 kept the baseline (2026-11-17) | Would only package the existing baseline; skipped with exp_097. Revisit only if a future selection picks a challenger |
 | idea_162 | exp_097_verified-offline-inference | BUILT, unexecuted; see runbook | Matched coverage/ranking/runtime evidence; no leaderboard gain claimed |
 | idea_163 | exp_098_legacy-forward-inverse-evidence | executed → exp_098 (2026-11-17); Valid? unknown | Ran clean (LEGACY_EVIDENCE_SCORED, ~18 min on G4); it only produces features, so complementarity is decided by exp_090 |
 
