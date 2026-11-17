@@ -29,6 +29,25 @@ def prepare_sources(cfg,out):
     return sio.read_json(Path(out)/'resolved_assets.json')['assets']
 
 
+_LEGACY_MANYLINUX={'manylinux2014':17,'manylinux2010':12,'manylinux1':5}
+
+
+def glibc_platforms(platforms):
+    """Add every older manylinux tag a manylinux_2_N target runs (PEP 600: glibc is backward
+    compatible). pip already accepts e.g. manylinux2010 wheels for a manylinux2014 target."""
+    import re
+    out=list(platforms)
+    for platform in platforms:
+        match=re.fullmatch(r'manylinux_2_(\d+)_(\w+)',platform)
+        prefix,_,arch=platform.partition('_')
+        glibc=int(match[1]) if match else _LEGACY_MANYLINUX.get(prefix)
+        if match:arch=match[2]
+        if glibc is not None:
+            out+=[f'manylinux_2_{minor}_{arch}' for minor in range(glibc,4,-1)]
+            out+=[f'{name}_{arch}' for name,minor in _LEGACY_MANYLINUX.items() if minor<=glibc]
+    return list(dict.fromkeys(out))
+
+
 def download_wheels(out,requirements,*,python_version=None,platforms=None):
     """Stage binary wheels for an explicit Kaggle Python/Linux target, independent of Colab."""
     import subprocess
@@ -54,9 +73,10 @@ def download_wheels(out,requirements,*,python_version=None,platforms=None):
     supported=None
     if python_version:
         version=tuple(int(n) for n in python_version.split('.'))
-        supported=set(cpython_tags(python_version=version,platforms=platforms))
+        target=glibc_platforms(platforms)
+        supported=set(cpython_tags(python_version=version,platforms=target))
         supported.update(compatible_tags(python_version=version,
-            interpreter='cp'+''.join(python_version.split('.')),platforms=platforms))
+            interpreter='cp'+''.join(python_version.split('.')),platforms=target))
     packages={};files=[]
     for path in sorted(folder.glob('*.whl')):
         name,version,_,tags=parse_wheel_filename(path.name)
