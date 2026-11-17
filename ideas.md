@@ -412,7 +412,7 @@ Prioritize verified integration and hard validation before model scaling. Propos
 | idea_160 | exp_095_frozen-selection | BUILT, unexecuted; see runbook | Matched coverage/ranking/runtime evidence; no leaderboard gain claimed |
 | idea_161 | exp_096_production-refit-package | BUILT, unexecuted; see runbook | Matched coverage/ranking/runtime evidence; no leaderboard gain claimed |
 | idea_162 | exp_097_verified-offline-inference | BUILT, unexecuted; see runbook | Matched coverage/ranking/runtime evidence; no leaderboard gain claimed |
-| idea_163 | exp_098_legacy-forward-inverse-evidence | BUILT, unexecuted; see runbook | Matched coverage/ranking/runtime evidence; no leaderboard gain claimed |
+| idea_163 | exp_098_legacy-forward-inverse-evidence | executed → exp_098 (2026-11-17); Valid? unknown | Ran clean (LEGACY_EVIDENCE_SCORED, ~18 min on G4); it only produces features, so complementarity is decided by exp_090 |
 
 ## Class 3 generator plan and Track A checks — 2026-11-12
 
