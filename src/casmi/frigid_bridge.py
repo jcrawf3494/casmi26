@@ -41,6 +41,14 @@ ION = {'[M+H]+': '[M+H]+', '[M+Na]+': '[M+Na]+', '[M+K]+': '[M+K]+', '[M-H2O+H]+
 VENV_FIXES = ('safe-mol==0.1.14', 'setuptools<81')
 
 
+def _child_env(**extra):
+    """Our environment for a FRIGID-venv process, with matplotlib set to the Agg backend.
+
+    Colab sets MPLBACKEND=module://matplotlib_inline.backend_inline; the venv has no
+    matplotlib_inline, so `import safe` (safe/viz.py imports pyplot) fails without this."""
+    return {**os.environ, 'MPLBACKEND': 'Agg', **extra}
+
+
 def _run(command, **kw):
     """Run a child process and relay its output, so the child's own error shows in the notebook.
 
@@ -89,7 +97,7 @@ def environment(cfg, paths):
     # Importing safe here makes a broken environment fail at setup, with its error shown.
     probe = subprocess.run([str(py), '-c', 'import sys,importlib.metadata as m,torch,numpy,rdkit,safe;'
         "print(sys.version.split()[0],torch.__version__,numpy.__version__,rdkit.__version__,m.version('safe-mol'),m.version('transformers'))"],
-        capture_output=True, text=True)
+        capture_output=True, text=True, env=_child_env())
     if probe.returncode:
         raise RuntimeError(f'FRIGID environment check failed:\n{probe.stderr[-6000:]}')
     versions = probe.stdout.strip().splitlines()[-1].split()
@@ -147,7 +155,7 @@ def settings_for(env, cfg, work, **extra):
 def driver(env, mode, settings, out):
     path = Path(out) / f'{mode}_settings.json'; io.write_json(path, settings)
     script = Path(__file__).with_name('frigid_driver.py')
-    _run([env['python'], script, mode, path], cwd=env['src'], env={**os.environ, 'PYTHONPATH': str(Path(env['src']) / 'src')})
+    _run([env['python'], script, mode, path], cwd=env['src'], env=_child_env(PYTHONPATH=str(Path(env['src']) / 'src')))
 
 
 def to_proposals(rows, tag):
