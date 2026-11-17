@@ -185,12 +185,16 @@ def validate_package(folder):
     return manifest
 
 
-def unpack_pilot(source, work):
-    """Normalize extracted/dir_mode=zip Kaggle layouts, including rooted ZIPs."""
+def unpack_pilot(source, work, manifest='edit_pilot.json', folder='edit_pilot_input'):
+    """Normalize extracted/dir_mode=zip Kaggle layouts, including rooted ZIPs.
+
+    ``manifest`` names the one file that marks the package root; exp_118 reuses this for the
+    exp_117 Qwen package. The defaults are the exp_112 edit pilot's, unchanged.
+    """
     import zipfile
     import stat
     from pathlib import PurePosixPath
-    source = Path(source); target = Path(work) / 'edit_pilot_input'
+    source = Path(source); target = Path(work) / folder
     target.mkdir(parents=True, exist_ok=True)
     for p in source.rglob('*'):
         if p.is_file() and p.suffix != '.zip':
@@ -203,11 +207,11 @@ def unpack_pilot(source, work):
             if any(stat.S_ISLNK(i.external_attr >> 16) for i in members): raise ValueError('Package symlink not supported')
             parent = target / archive.parent.relative_to(source)
             rooted = any(p.parts and p.parts[0] == archive.stem for p in parts)
-            whole = any(p.name == 'edit_pilot.json' for p in parts)
+            whole = any(p.name == manifest for p in parts)
             dest = parent if rooted or whole else parent / archive.stem
             z.extractall(dest)
-    manifests = list(target.rglob('edit_pilot.json'))
-    if len(manifests) != 1: raise ValueError('Need exactly one edit pilot package')
+    manifests = list(target.rglob(manifest))
+    if len(manifests) != 1: raise ValueError(f'Need exactly one package holding {manifest}')
     return manifests[0].parent
 
 

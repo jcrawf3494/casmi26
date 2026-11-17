@@ -1,0 +1,44 @@
+{
+  "exp_id": "exp_119",
+  "runs_on": "colab",
+  "revision": "v1",
+  "seed": 42,
+  "tier": "Best",
+  "resume_run": null,
+  "external_data": true,
+  "cpu_threads": 2,
+  "external_assets": [
+    "coconut",
+    "qwen3_06b"
+  ],
+  "benchmark_run": null,
+  "judge_run": null,
+  "edits_run": null,
+  "derivatives_run": null,
+  "qwen_run": "ckpts/exp_105/v1/20261117-1534",
+  "proposers": {
+    "edits": "edit020",
+    "derivatives": "derivative",
+    "qwen": "qwen_L3"
+  },
+  "allow_missing_stages": true,
+  "l2_grid": [
+    0.01,
+    0.1,
+    1.0,
+    10.0
+  ],
+  "folds": 5,
+  "thresholds": [
+    0.5,
+    0.6,
+    0.7,
+    0.8,
+    0.9
+  ],
+  "slots": [
+    1,
+    2
+  ],
+  "bootstrap_draws": 2000
+}

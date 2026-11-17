@@ -1,0 +1,29 @@
+{
+  "exp_id": "exp_117",
+  "runs_on": "colab",
+  "revision": "v1",
+  "seed": 42,
+  "tier": "Best",
+  "resume_run": null,
+  "external_data": true,
+  "cpu_threads": 2,
+  "external_assets": [
+    "coconut",
+    "qwen3_06b"
+  ],
+  "benchmark_run": null,
+  "judge_run": null,
+  "qwen_run": "ckpts/exp_105/v1/20261117-1534",
+  "formula_floor": -10.0,
+  "bootstrap_draws": 2000,
+  "qwen_dtype": "float32",
+  "smoke_molecules": 6,
+  "publish": true,
+  "package_dataset": "casmi26-qwen-generator-v1",
+  "predicted_lb": 0.481,
+  "kaggle_python": "3.13",
+  "wheel_requirements": [
+    "peft==0.17.1",
+    "accelerate==1.10.1"
+  ]
+}
