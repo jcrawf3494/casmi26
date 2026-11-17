@@ -118,3 +118,7 @@ C2/all MRR0.7477838161;307top1/503recall25 of512;C1/C3 absent. Fusion/forward-re
 
 
 | exp_114 v1 | exp114-hard-baseline-replay.ipynb | C1/C2/C3/all unavailable | LB0.376 (J reported), vs0.481 control | Replacement rejected; saved run400/full25/prefixes preserved,2h29m03s. [Review](executed_experiments/exp_114/results.md) |
+
+| exp_092 v1 | exp_092_candidate-aware-compact (Drive `ckpts/exp_092/v1/20261117-0326`) | Report C2/all MRR 0.0869 / 0.1141 (seeds 42/1337); C1/C3 n0; baseline 0.7571, 076 0.642–0.705 on the same shortlist | none | REJECTED at this budget; near random, no rerun. [Review](executed_experiments/exp_092/results.md) |
+| exp_093 v1 | exp_093_pretrained-qwen-assets (Drive `ckpts/exp_093/v1/20261117-0402`) | n/a (asset staging) | none | SUPPORTED: Qwen3-0.6B snapshot + 60 offline wheels staged after J's 2026-11-16 clearance; wheel-checker bugs fixed in shared code. [Review](executed_experiments/exp_093/results.md) |
+| exp_091 v1 | exp_091_attention-multispectrum-controls (Drive `ckpts/exp_091/v1/20261117-0328`) | Best calibration C2 MRR 0.134–0.157 across 12 arm×seed runs; C1/C3 n0; random 0.084, 076 0.60–0.68, baseline 0.787 | none | INCONCLUSIVE: every contrast within seed noise at 1/480 of 076's budget. [Review](executed_experiments/exp_091/results.md) |
