@@ -16,6 +16,7 @@ Final keys are recomputed in OUR environment with RDKit 2026.03.3.
 """
 from __future__ import annotations
 from pathlib import Path
+import codecs
 import json
 import os
 import subprocess
@@ -31,9 +32,27 @@ ION = {'[M+H]+': '[M+H]+', '[M+Na]+': '[M+Na]+', '[M+K]+': '[M+K]+', '[M-H2O+H]+
        '[M+NH4]+': '[M+H3N+H]+', '[M-2H2O+H]+': '[M-H4O2+H]+'}
 
 
+# FRIGID's pinned requirements do not import together (found by exp_103, 2026-11-17):
+#  - safe-mol 0.1.13 imports GPT-2 docstring constants that transformers 4.56.2 no longer has, so
+#    `import safe` in dlm/sampler.py fails. 0.1.14 changes only those docstring decorators (both
+#    wheels compared), so it is installed over the pin.
+#  - safe imports wandb 0.13.5, which needs pkg_resources; a uv venv has no setuptools.
+# With both, every FRIGID import frigid_driver.py makes succeeds in a venv built from the pins.
+VENV_FIXES = ('safe-mol==0.1.14', 'setuptools<81')
+
+
 def _run(command, **kw):
-    print('$', ' '.join(map(str, command)), flush=True)
-    subprocess.run([str(c) for c in command], check=True, **kw)
+    """Run a child process and relay its output, so the child's own error shows in the notebook.
+
+    Colab does not display what a subprocess writes straight to the kernel's stdout or stderr."""
+    command = [str(c) for c in command]
+    print('$', ' '.join(command), flush=True)
+    decode = codecs.getincrementaldecoder('utf-8')('replace'); tail = ''
+    with subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, **kw) as p:
+        while chunk := p.stdout.read1(1 << 16):
+            text = decode.decode(chunk); sys.stdout.write(text); sys.stdout.flush(); tail = (tail + text)[-6000:]
+    if p.returncode:
+        raise RuntimeError(f'exit status {p.returncode} from: {" ".join(command)[:300]}\nLast output:\n{tail}')
 
 
 def _download(url, target):
@@ -65,8 +84,15 @@ def environment(cfg, paths):
         _run([sys.executable, '-m', 'uv', 'venv', '--python', cfg['frigid_python'], root / 'venv'])
         _run([sys.executable, '-m', 'uv', 'pip', 'install', '--python', py, '-r', src / 'env' / 'requirements.txt'])
         _run([sys.executable, '-m', 'uv', 'pip', 'install', '--python', py, '--no-deps', '-e', src])
-    versions = subprocess.run([str(py), '-c', 'import sys,torch,numpy,rdkit;print(sys.version.split()[0],torch.__version__,numpy.__version__,rdkit.__version__)'],
-        capture_output=True, text=True, check=True).stdout.split()
+    # Every call, so a venv built before a fix was added is repaired too; a no-op once installed.
+    _run([sys.executable, '-m', 'uv', 'pip', 'install', '--python', py, '--no-deps', *VENV_FIXES])
+    # Importing safe here makes a broken environment fail at setup, with its error shown.
+    probe = subprocess.run([str(py), '-c', 'import sys,importlib.metadata as m,torch,numpy,rdkit,safe;'
+        "print(sys.version.split()[0],torch.__version__,numpy.__version__,rdkit.__version__,m.version('safe-mol'),m.version('transformers'))"],
+        capture_output=True, text=True)
+    if probe.returncode:
+        raise RuntimeError(f'FRIGID environment check failed:\n{probe.stderr[-6000:]}')
+    versions = probe.stdout.strip().splitlines()[-1].split()
     ckpt = locate(paths.WORK, cfg['checkpoint_dir']); ckpt.mkdir(parents=True, exist_ok=True)
     dlm = ckpt / 'DLM.ckpt'
     if not dlm.exists():
@@ -76,7 +102,7 @@ def environment(cfg, paths):
             member.name = 'DLM.ckpt'; t.extract(member, ckpt, filter='data')
     mist = _download(cfg['mist_checkpoint_url'], ckpt / Path(cfg['mist_checkpoint_url']).name)
     return dict(python=str(py), src=str(src), dlm=str(dlm), mist=str(mist),
-        versions=dict(zip(['python', 'torch', 'numpy', 'rdkit'], versions)),
+        versions=dict(zip(['python', 'torch', 'numpy', 'rdkit', 'safe-mol', 'transformers'], versions)),
         sizes={p.name: p.stat().st_size for p in (dlm, mist)})
 
 
