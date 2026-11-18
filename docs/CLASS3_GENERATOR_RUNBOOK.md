@@ -95,6 +95,14 @@ edit baseline by ≥ 0.02 absolute; calibration admits it into the list (it does
 answers lost ≤ 1%; ≤ 20 s per molecule. L1/L2 are diagnostics and never gated; the edit baseline is the reference and is not gated. A failed gate stops
 that implementation; it is not a verdict on class 3.
 
+## Round 2 (exp_120–123, Gate 1 v2) — 2026-11-18
+
+- **exp_121 mined edits** (`mined_edits.py`, stage `mined_edits`, proposer `mined_edit`): cuts every acyclic heavy-atom single bond of allowed pool structures (benchmark and blocked rows removed), pairs substituents that share a context, and counts support as distinct contexts. Hydrogen is a substituent when the H-capped context is itself a mined structure. Proposals: one step from any transformation, two steps only from the `two_step_top` most frequent, within `ppm` of the query mass. Also writes `exp121_virtual_structures.parquet`, which never contains a pool structure (blocked answers included).
+- **exp_122 timsTOF formula** (`formula_v2.py`, stage `formula_v2`): subtracts the exp_109 offset on timsTOF spectra (charge-scaled) and adds four isotope columns. Chosen on calibration timsTOF top-1 (falls back to all molecules below `min_selection_molecules`).
+- **exp_123 scaled Qwen** (`qwen_scaled.py`, stage `qwen_scaled`, proposers `qwen_scaled_L1/L2/L3`): see the notebook header for the kill check and resuming.
+- **exp_120 reach** (`class3_reach.py`): diagnostic only; writes no stage pointer.
+- **Gate 1 v2**: `stages` = edits, derivatives, mined_edits, frigid, frigid_adapted, qwen, qwen_scaled; `allow_missing_stages` True. Same rule.
+
 ## Track A checks (exp_108–111)
 
 - 108: how many pool and label keys change under LargestFragmentChooser + Uncharger.

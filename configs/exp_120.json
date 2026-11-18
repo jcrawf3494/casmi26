@@ -1,0 +1,31 @@
+{
+  "exp_id": "exp_120",
+  "runs_on": "colab",
+  "revision": "v1",
+  "seed": 42,
+  "tier": "Best",
+  "resume_run": null,
+  "external_data": true,
+  "cpu_threads": 2,
+  "external_assets": [
+    "coconut",
+    "qwen3_06b"
+  ],
+  "benchmark_run": null,
+  "judge_run": null,
+  "stages": [
+    "edits",
+    "derivatives",
+    "mined_edits",
+    "frigid",
+    "frigid_adapted",
+    "qwen",
+    "qwen_scaled"
+  ],
+  "deployable_only": true,
+  "relatives": 50,
+  "mcs_timeout": 5,
+  "relative_threshold": 0.7,
+  "small_change_atoms": 6,
+  "top_deltas": 25
+}

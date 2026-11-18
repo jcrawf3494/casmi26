@@ -1,5 +1,16 @@
 # CASMI 2026 — PROJECT STATE
 
+## Class 3 round 2 built: exp_120–123 and Gate 1 v2 — 2026-11-18
+
+- J asked for the class-3 lever plus the aggressive generator plan. Built, unexecuted, all Colab:
+  - exp_121 mined edits (idea_188, `mined_edits.py`, CPU High-RAM): learns substituent swaps from allowed pool structures (support = distinct contexts), applies them to the judge's top 20 relatives, two steps only from the 300 most frequent, and writes up to 1M virtual structures for exp_123.
+  - exp_122 timsTOF formula (idea_193, `formula_v2.py`, CPU High-RAM): five arms (recorded, retrained, offset, isotope, offset+isotope) chosen on calibration timsTOF top-1, reported once on report. Proposers read the result only with `use_formula_v2` True.
+  - exp_123 scaled Qwen (idea_196, `qwen_scaled.py`, **G4**): exp_105's model on all allowed pool structures plus the virtual ones, LoRA r64, batch 64, 30 h time budget with 30-min checkpoints (`resume_run` resumes), killed at 12 h if L1 recall on 100 calibration absent molecules is below 10%. Ladder at 256 samples.
+  - exp_120 reach (idea_195, `class3_reach.py`, CPU): buckets every absent-cohort answer by where it is lost. Label-using diagnostic.
+  - exp_107 v2 (renamed `_v2`): Gate 1 now also reads `mined_edits` and `qwen_scaled`, missing stages allowed.
+- Run order: 121 and 122 in parallel (CPU) → 123 on G4 after 121 → 120 and 107 v2 after 123 (120 can also run earlier and be rerun).
+- Tests: `tests/test_class3_round2.py` runs mining, the reach buckets, the formula arms and the stage-1 resume and kill check end to end on the tiny benchmark. `test_class3.py::test_end_to_end_benchmark_judge_proposers_gate` fails in this container before and after these changes (the derivative proposer returns nothing). Other failing tests are `transformers`-dependent; transformers is not installed here.
+
 ## Track A checks reviewed (exp_106, 108, 109, 110) — 2026-11-18
 
 - exp_109 (`ckpts/exp_109/v1/20261118-0513`, CPU 2.1 min) SUPPORTED, narrowed: median precursor residual on timsTOF is +0.707 mDa positive (n=1,850) and +0.204 negative (n=717); enveda-180 +0.718 and enveda-np-examples +0.672 positive; all other libraries −0.03 to +0.17. The host-thread report is confirmed in size but is instrument-specific, and the test is 100% timsTOF. About +2 ppm at 348 Da, so the 10 ppm candidate window is barely affected, but formula hypotheses and fragment annotation should subtract it. Fragment medians are lower bounds (nearest-subformula assignment).
