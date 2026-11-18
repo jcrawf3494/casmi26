@@ -1,5 +1,12 @@
 # CASMI 2026 — PROJECT STATE
 
+## exp_109 and exp_110 reviewed — 2026-11-18
+
+- exp_109 (`ckpts/exp_109/v1/20261118-0513`, CPU 2.1 min) SUPPORTED, narrowed: median precursor residual on timsTOF is +0.707 mDa positive (n=1,850) and +0.204 negative (n=717); enveda-180 +0.718 and enveda-np-examples +0.672 positive; all other libraries −0.03 to +0.17. The host-thread report is confirmed in size but is instrument-specific, and the test is 100% timsTOF. About +2 ppm at 348 Da, so the 10 ppm candidate window is barely affected, but formula hypotheses and fragment annotation should subtract it. Fragment medians are lower bounds (nearest-subformula assignment).
+- exp_110 (`ckpts/exp_110/v1/20261118-0511`, CPU 2.6 min) SUPPORTED on timsTOF: satellites on 0.797 of strong positive peaks at 0.90× the 1.07%×nC expectation (negative 0.535 / 0.65); test spectra 0.735 label-free. pluskal_ms2, masaryk and Orbitrap are largely deisotoped (0.02–0.06).
+- Both notebooks print only `MEASURED`; J printed `metrics.json` afterwards. 106 and 108 have the same gap, so J adds a `print(json.dumps(METRICS))` cell when running them.
+- New idea_193 (offset correction plus carbon-count term for timsTOF formula hypotheses) and idea_194 (strip satellites before spectral matching; parked).
+
 ## exp_117 and exp_119 reviewed — 2026-11-18
 
 - exp_117 (`ckpts/exp_117/v1/20261118-0219`, code v30, 18.2 min) QWEN_PACKAGED: the replay reproduced exp_105's report +0.0057 exactly; the exp_118 tail rule keeps +0.0023 [0, 0.0067] on report with the leader open or protected (identical), 0 leaders lost. fp32 smoke on the packaged weights: 33 formula-matched unique from 402 samples (exp_105 45), 9.6 s/molecule on Colab GPU, overlap with exp_105's structures 1/33, so a fresh draw proposes mostly different structures. `casmi26-qwen-generator-v1` uploaded; J runs exp_118 once Kaggle finishes processing it. exp_118 is a canary check, predicted 0.481.

@@ -428,8 +428,8 @@ Prioritize verified integration and hard validation before model scaling. Propos
 | idea_171 | exp_106_exp019-audit | BUILT, unexecuted; see docs/CLASS3_GENERATOR_RUNBOOK.md | Gate 1 (exp_107) decides; no leaderboard gain claimed |
 | idea_172 | exp_107_class3-gate1 | BUILT, unexecuted; see docs/CLASS3_GENERATOR_RUNBOOK.md | Gate 1 (exp_107) decides; no leaderboard gain claimed |
 | idea_173 | exp_108_pool-key-hygiene | BUILT, unexecuted; see docs/CLASS3_GENERATOR_RUNBOOK.md | Gate 1 (exp_107) decides; no leaderboard gain claimed |
-| idea_174 | exp_109_mz-offset | BUILT, unexecuted; see docs/CLASS3_GENERATOR_RUNBOOK.md | Gate 1 (exp_107) decides; no leaderboard gain claimed |
-| idea_175 | exp_110_isotope-satellites | BUILT, unexecuted; see docs/CLASS3_GENERATOR_RUNBOOK.md | Gate 1 (exp_107) decides; no leaderboard gain claimed |
+| idea_174 | exp_109_mz-offset | executed → exp_109 (2026-11-18); Valid? yes, narrowed | Precursor reads +0.707 mDa high in positive and +0.204 in negative on timsTOF/enveda (the test instrument); other libraries ~0. Correct test m/z where matching is tighter than a few ppm; see idea_193 |
+| idea_175 | exp_110_isotope-satellites | executed → exp_110 (2026-11-18); Valid? yes on timsTOF | timsTOF keeps +1.003 Da satellites on 80% of strong positive peaks at 0.90× the 1.07%×nC expectation; test shows 0.735; most other libraries are deisotoped. Per-spectrum precision unmeasured; see idea_193 |
 | idea_176 | exp_111_off-database-structures | DROPPED 2026-11-17 (J), not run | npatlas.org refused the scripted download (HTTP 403), and the count could not change a decision: adding pool structures was already priced out three times (exp_033/035/048 v2; PROJECT_STATE 2026-11-02), and NPAtlas (mostly microbial) says little about the hidden test |
 
 ## exp101 submission pilot — 2026-11-13
@@ -488,3 +488,12 @@ J asked whether exp_113 did the edits correctly, for a Qwen submission "just to 
 | ID | Idea | Added | Status | Valid? | Why | Revisit when |
 |---|---|---|---|---|---|---|
 | idea_192 | Qwen check on the leaderboard: insert exp_105 L3 proposals into the reproduced 0.481 lists with the judge-scored tail rule, leader open to a proposal that beats the whole list by delta=2, and refuse to publish if Qwen sampled for fewer than half the molecules | 2026-11-17 | exp_117 executed 2026-11-18 (QWEN_PACKAGED, Dataset published); exp_118 unexecuted | unknown | exp_105 L3 gave +0.0057 report MRR (C3 0→0.012) on the judge's list with no damage; nothing has measured it on the hidden set. exp_113 v3 scored 0.481 with tail-only edits and silent per-molecule fallbacks, so its score cannot show whether the edits ran; the canary closes that gap. Expected at most ~+0.004. exp_117 replay: the tail rule keeps +0.0023 [0, 0.0067] of the +0.0057 on report (leader open = protected), 0 leaders lost; smoke overlap with exp_105 only 1/33, so the improved molecules may not recur | After the score: if above 0.481, look at which molecules Qwen changed; if 0.481, the generator is not worth more submissions. exp_119 rejected detector-gated promotion, so no combination with it |
+
+## Track A checks reviewed — 2026-11-18
+
+exp_109 and exp_110 found a +0.7 mDa precursor offset and intact isotope satellites, both specific to timsTOF, the test's only instrument.
+
+| ID | Idea | Added | Status | Valid? | Why | Revisit when |
+|---|---|---|---|---|---|---|
+| idea_193 | timsTOF formula hypotheses: subtract the exp_109 offset (about 0.7 mDa positive, 0.2 mDa negative) and add a carbon-count term from +1.003 Da satellites, scored as top-1/top-5 formula accuracy on enveda train spectra | 2026-11-18 | not-executed | unknown | Formula hypotheses cost the Qwen generator about 40% of its absent recall (exp_105: L2 true formula 5.4% vs L3 our hypotheses 3.2%) and gate exp_101's edits. exp_109 shows a +2 ppm bias on the test instrument; exp_110 shows the carbon signal is present on test. Own code, competition data, CPU | Build after Gate 1 (exp_107) if a class-3 proposer survives; it is a cheap CPU check either way |
+| idea_194 | Remove +1.003 Da satellites from timsTOF query spectra before spectral matching against largely deisotoped library spectra | 2026-11-18 | not-executed | unknown | exp_110: test peaks keep satellites (0.735) while pluskal_ms2, masaryk and Orbitrap spectra are 94–98% deisotoped, so unmatched satellite intensity may lower similarity for the right library match. Check first: same-molecule cosine between enveda spectra and other libraries with and without satellite removal | Not now: the 0.481 lists come from the reproduced public pipeline, whose matching we do not change; revisit if our own Layer A is used again |
