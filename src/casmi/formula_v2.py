@@ -272,3 +272,27 @@ def override(bench, cfg, paths):
     record = io.read_json(folder / 'complete.json')['metrics']
     bench.hypotheses = pd.read_parquet(folder / record['hypotheses_file'])
     return bench, f"exp_122 {record['chosen_arm']}"
+
+
+SCORER_FILES = ('exp122_formula_scorer.pt', 'exp122_formula_config.json')
+
+
+def load_scorer(folder, device):
+    """exp_122's chosen scorer for a Kaggle run: (model, formula settings, source label).
+
+    Only arms without isotope columns are accepted, because the shared ``formula_hypotheses``
+    builds the base features only; exp_122 chose ``offset``."""
+    import torch
+    folder = Path(folder)
+    missing = [f for f in SCORER_FILES if not (folder / f).exists()]
+    if missing:
+        raise FileNotFoundError(f'{folder} is missing {missing}: attach the exp_122 formula Dataset')
+    record = io.read_json(folder / 'exp122_formula_config.json')
+    if 'isotope' in record['arm']:
+        raise ValueError(f"arm {record['arm']!r} needs isotope features; only offset/retrained are supported here")
+    saved = torch.load(folder / 'exp122_formula_scorer.pt', map_location=device, weights_only=True)
+    if len(saved['columns']) != fm.feature_width():
+        raise ValueError('scorer width differs from the base formula features')
+    model = fm.scorer_model(saved['hidden'], fm.feature_width()).to(device)
+    model.load_state_dict(saved['state']); model.eval()
+    return model, dict(record['settings']), f"exp_122 {record['arm']}"

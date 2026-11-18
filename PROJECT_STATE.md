@@ -4,7 +4,7 @@
 
 - exp_122 (`ckpts/exp_122/v1/20261118-2121`, code v31, CPU 28.2 min): arm `offset` chosen on calibration timsTOF. Report top-1 formula on timsTOF 0.568 vs 0.495 recorded (+0.073 [0.026, 0.120]), all molecules +0.047 [0.010, 0.084]; non-timsTOF unchanged. The isotope term hurt (timsTOF 0.453) and is dropped.
 - Decision: exp_123 runs with `use_formula_v2` True (J sets it in cell 01). exp_104 keeps exp_099 hypotheses so it stays comparable with exp_103 (frigid_bridge has no override). Gate 1 and exp_120 still read exp_099 hypotheses for merge features and formula rank.
-- Follow-up: package the offset scorer (`exp122_formula_scorer.pt`, `exp122_formula_config.json`) for the Kaggle generator path (exp_118 successor).
+- exp_118 v2 built (renamed `_v2`, unexecuted): the same Qwen check on the 0.481 baseline, with formula hypotheses from exp_122's `offset` scorer on timsTOF-corrected masses (`qwen_pilot.infer(..., formula_folder)`, `formula_v2.load_scorer`). J uploads `casmi26-formula-v2` (the two exp_122 files) to Kaggle first. Predicted LB 0.481–0.487, point 0.483. The 0.481 pipeline itself does not use our formulas, and exp_085 showed its mass retrieval is not where it loses answers.
 
 ## Class 3 round 2 built: exp_120–123 and Gate 1 v2 — 2026-11-18
 

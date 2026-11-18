@@ -330,12 +330,16 @@ def package(cfg, paths, out, code):
 
 # --------------------------------------------------------------------------- exp_118 (Kaggle)
 
-def apply_to_baseline(edit_folder, qwen_folder, baseline, test, cfg, out, deadline=None):
+def apply_to_baseline(edit_folder, qwen_folder, baseline, test, cfg, out, deadline=None, formula_folder=None):
     """Qwen proposals for every molecule; any failure keeps that molecule's baseline list.
 
     Status per molecule: COMPLETE (the generator sampled), or the reason it did not:
     BUDGET_STOPPED, BASELINE_TOO_SHORT, NO_ACCEPTED_SPECTRA, NO_NEUTRAL_MASS,
     NO_FORMULA_HYPOTHESIS or QWEN_ERROR.
+
+    ``formula_folder`` (exp_118 v2): a processed exp_122 formula Dataset. Its scorer replaces the
+    exp_099 one and the timsTOF precursor offset is removed from the neutral mass before
+    enumeration, exactly as exp_122 measured it. None keeps exp_118 v1's behaviour.
     """
     import torch
     from tqdm.auto import tqdm
@@ -350,6 +354,10 @@ def apply_to_baseline(edit_folder, qwen_folder, baseline, test, cfg, out, deadli
     fcfg = io.read_json(edit_folder / 'formula_config.json')
     model = scorer_model(fcfg['formula_hidden'], feature_width()).to(cfg['device'])
     model.load_state_dict(torch.load(edit_folder / 'formula_scorer.pt', map_location=cfg['device'], weights_only=True)); model.eval()
+    formula_source = 'exp_099'
+    if formula_folder is not None:
+        from .formula_v2 import load_scorer
+        model, fcfg, formula_source = load_scorer(formula_folder, cfg['device'])
     gen, manifest = load_generator(qwen_folder, cfg['qwen_device'], cfg['qwen_dtype'])
     g = manifest['generator']; policy = dict(manifest['policy'], protect_leader=bool(cfg['protect_leader']))
     loaded = time.monotonic() - started
@@ -370,8 +378,12 @@ def apply_to_baseline(edit_folder, qwen_folder, baseline, test, cfg, out, deadli
         elif mid in judge.view.groups:
             try:
                 rows = judge.view.groups[mid]; record['accepted_spectra'] = len(rows)
-                masses = pd.to_numeric(judge.view.spec.loc[rows, 'neutral_mass'], errors='coerce').dropna()
-                mass = float(masses.median()) if len(masses) else np.nan
+                if formula_folder is not None:
+                    from .formula_v2 import corrected_mass
+                    mass = corrected_mass(judge.view, rows, fcfg)
+                else:
+                    masses = pd.to_numeric(judge.view.spec.loc[rows, 'neutral_mass'], errors='coerce').dropna()
+                    mass = float(masses.median()) if len(masses) else np.nan
                 if not np.isfinite(mass):
                     record['status'] = 'NO_NEUTRAL_MASS'
                 else:
@@ -438,12 +450,12 @@ def apply_to_baseline(edit_folder, qwen_folder, baseline, test, cfg, out, deadli
                   budget_stopped=int(execution.status.eq('BUDGET_STOPPED').sum()),
                   seconds_per_generated_molecule=float(execution.loc[done, 'seconds'].mean()) if done.any() else None,
                   load_seconds=loaded, seconds=time.monotonic() - started, policy=policy, generator=g,
-                  qwen_device=cfg['qwen_device'], qwen_dtype=cfg['qwen_dtype'])
+                  qwen_device=cfg['qwen_device'], qwen_dtype=cfg['qwen_dtype'], formula_source=formula_source)
     io.write_json(out / f'{t}_qwen_participation.json', result)
     return pd.DataFrame(results), result
 
 
-def infer(cfg, paths, out, edit_folder, qwen_folder):
+def infer(cfg, paths, out, edit_folder, qwen_folder, formula_folder=None):
     """Full baseline, then Qwen, in BOTH the visible run and Kaggle's hidden rerun.
 
     Canary: if the generator sampled for fewer than ``min_generated_fraction`` of the test
@@ -485,7 +497,7 @@ def infer(cfg, paths, out, edit_folder, qwen_folder):
         expected = set(test.molecule_id)
         baseline_audit = edit_pilot.submittable(frame, expected)
         gc.collect(); torch.cuda.empty_cache()
-        final, report = apply_to_baseline(edit_folder, qwen_folder, frame, test, cfg, out, started + budget)
+        final, report = apply_to_baseline(edit_folder, qwen_folder, frame, test, cfg, out, started + budget, formula_folder)
         pending = out / f'{t}_submission.pending.csv'; final.to_csv(pending, index=False)
         submission_audit = edit_pilot.submittable(pd.read_csv(pending, dtype=str, keep_default_na=False), expected)
         if submission_audit['unparseable'] == 0 and submission_audit['min_slots'] == 25:
