@@ -1,5 +1,11 @@
 # CASMI 2026 — PROJECT STATE
 
+## exp_117 and exp_119 reviewed — 2026-11-18
+
+- exp_117 (`ckpts/exp_117/v1/20261118-0219`, code v30, 18.2 min) QWEN_PACKAGED: the replay reproduced exp_105's report +0.0057 exactly; the exp_118 tail rule keeps +0.0023 [0, 0.0067] on report with the leader open or protected (identical), 0 leaders lost. fp32 smoke on the packaged weights: 33 formula-matched unique from 402 samples (exp_105 45), 9.6 s/molecule on Colab GPU, overlap with exp_105's structures 1/33, so a fresh draw proposes mostly different structures. `casmi26-qwen-generator-v1` uploaded; J runs exp_118 once Kaggle finishes processing it. exp_118 is a canary check, predicted 0.481.
+- exp_119 (`ckpts/exp_119/v1/20261118-0224`, code v30, CPU 8.5 min): detector SUPPORTED (report AUC 0.818 [0.770, 0.867]; relative_gap alone 0.804), promotion REJECTED (tau 0.9/edit020/slot 1: +0.0050 [−0.0034, +0.0168], 1 leader lost; always-promote −0.071; oracle +0.037). exp_101's plain judge merge (+0.023) already beats gated promotion, so the gate is not deployed and idea_189 is closed.
+- Remaining run order: 118 (Kaggle) → submit; 103 → 104 → 107; 116 (Kaggle); CPU 106/108/109/110.
+
 ## Qwen check submission and the "nothing fits" detector built — 2026-11-17
 
 - J asked whether exp_113 did the edits correctly, for a Qwen submission "just to check", and for idea_189. exp_113 v3 is mechanically correct on the visible run, but its per-molecule fallbacks are silent, so its 0.481 cannot show whether the edits ran on the hidden set. The leader is protected and tail inserts can earn at most 1/2 per molecule.
@@ -8,6 +14,7 @@
 - Built exp_119 (Colab CPU), idea_189: a ridge logistic "nothing fits" detector (C3 vs C2 on exp_099) from label-free judge, formula, relative and proposer features. The penalty and the promotion rule (τ, source, slot 1/2) are chosen on out-of-fold calibration, and report is scored once with always-promote and oracle diagnostics. Judge baseline, not the 0.481 list.
 - Shared code: new `casmi.qwen_pilot` and `casmi.nothing_fits`; `edit_pilot.unpack_pilot` takes an optional manifest name (defaults unchanged); `sprint_io.finish` takes an optional `prefix` for rules.md §1c names (default unchanged). Builder `tools/build_qwen_check_notebooks.py`.
 - Run order: merge the PR → 117 on Colab L4 → wait for Kaggle to process the Dataset → 118 on Kaggle (exp_113 v3 attachment versions plus the new Dataset) → submit. 119 can run any time after the merge (CPU).
+- exp_111 DROPPED (J, 2026-11-17): its NPAtlas download returned HTTP 403 on Colab (URL never verified, as the runbook warned), and the count could not change a decision, because the pool-addition axis was already closed on 2026-11-02. Remaining run order: 117 → 118 (Kaggle), 103 → 104 → 107, 116 (Kaggle), CPU 119/106/108/109/110.
 
 ## exp_091/092/093 reviewed; Qwen3-0.6B cleared and staged — 2026-11-17
 
