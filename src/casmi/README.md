@@ -9,7 +9,7 @@ To use another module, add the import and re-run that command. Notebooks written
 then carry an embedded copy (whole-package, or only their imports from 2026-10-25), are
 never re-stamped, and are listed below.
 
-96 modules, 22,180 lines.
+100 modules, 23,313 lines.
 
 | module | lines | what it is for |
 |---|---:|---|
@@ -29,6 +29,7 @@ never re-stamped, and are listed below.
 | `class3_gate.py` | 96 | exp_107: Gate 1 for the class 3 generators (Author: J) |
 | `class3_judge.py` | 181 | Shared judge for exp_100–107: the four 076 development models (Author: J) |
 | `class3_proposers.py` | 154 | Model-free class 3 proposers: exp_101 edit baseline and exp_102 derivative proposer (Author: J) |
+| `class3_reach.py` | 176 | exp_120: where class 3 answers are lost (Author: J) |
 | `combined_train.py` | 235 | exp_070/071 multi-source measured/synthetic fingerprint experiments |
 | `coverage_census.py` | 201 | Full-population coverage census: the honest-CV reach term at n=274,186 (idea_101, 2026-10-21) |
 | `dreams_channel.py` | 457 | exp_060: DreaMS self-supervised embeddings as a second spectral engine (idea_010 / idea_121) |
@@ -41,6 +42,7 @@ never re-stamped, and are listed below.
 | `external_pool.py` | 326 | External candidate pool (path B, J 2026-10-18) and the external-data switch both paths obey |
 | `external_spectra.py` | 363 | exp_055: ingest an external MS/MS library as TRAINING data, not as a candidate pool |
 | `formula_model.py` | 405 | Own bounded molecular-formula enumeration and spectrum-conditional scoring, no SIRIUS |
+| `formula_v2.py` | 274 | exp_122 (idea_193): timsTOF-aware formula hypotheses (Author: J) |
 | `formula_window.py` | 208 | exp_047: what a molecular formula is worth as a candidate filter (idea_114) |
 | `fp_predictor.py` | 352 | exp_046: supervised fingerprint prediction from a peak set (idea_113) |
 | `fp_ranker.py` | 103 | Experiment 015: in-window softmax spectrum->fingerprint raw-logit ranker |
@@ -56,6 +58,7 @@ never re-stamped, and are listed below.
 | `masked_peak.py` | 309 | exp_026 (idea_064): masked-peak self-supervised pretraining on competition spectra only |
 | `metadata_pilot.py` | 251 | exp_045: paired from-scratch CE/adduct conditioning pilot on eligible data |
 | `metric.py` | 104 | MRR@25 metric replicating the competition scoring |
+| `mined_edits.py` | 415 | exp_121 (idea_188): a mined edit library as a class 3 proposer (Author: J) |
 | `next72.py` | 247 | Shared, auditable inputs and outputs for the 72-hour ranking/repair programme |
 | `nothing_fits.py` | 302 | exp_119 / idea_189: a "nothing fits" detector on the exp_099 benchmark (Author: J) |
 | `np_chemistry.py` | 230 | exp_054: ranking on the test's own chemistry, and the bar that chemistry implies |
@@ -78,6 +81,7 @@ never re-stamped, and are listed below.
 | `qwen_generator.py` | 230 | exp_105: Qwen3-0.6B + LoRA structure generator conditioned on fingerprint, formula and a relative (Author: J) |
 | `qwen_pilot.py` | 536 | exp_117/118: package the exp_105 Qwen generator and check it on the 0.481 baseline (Author: J) |
 | `qwen_rank.py` | 328 | exp_071 v3: random-initialized Qwen3 MS/MS-to-candidate ranking |
+| `qwen_scaled.py` | 268 | exp_123: the exp_105 Qwen generator trained at scale, with a kill check (Author: J) |
 | `qwen_spectra.py` | 305 | exp_071: newly initialized SMALL Qwen3 spectral classifier on permitted MS/MS pairs |
 | `rank_fusion.py` | 386 | exp_057 / exp_058: leader-locked reciprocal-rank fusion and gated same-formula swaps (idea_117, idea_118) |
 | `rank_profile.py` | 127 | idea_091: where in the 25 do our correct answers actually land? |

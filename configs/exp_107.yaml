@@ -1,5 +1,5 @@
 {
-  "revision": "v1",
+  "revision": "v2",
   "runs_on": "colab",
   "seed": 42,
   "tier": "Best",
@@ -18,11 +18,13 @@
   "stages": [
     "edits",
     "derivatives",
+    "mined_edits",
     "frigid",
     "frigid_adapted",
-    "qwen"
+    "qwen",
+    "qwen_scaled"
   ],
-  "allow_missing_stages": false,
+  "allow_missing_stages": true,
   "reference_proposer": "edit020",
   "min_recall_gain": 0.02,
   "max_rank1_lost_fraction": 0.01,

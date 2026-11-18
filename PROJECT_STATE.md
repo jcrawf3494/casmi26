@@ -1,5 +1,26 @@
 # CASMI 2026 — PROJECT STATE
 
+## Class 3 round 2 built: exp_120–123 and Gate 1 v2 — 2026-11-18
+
+- J asked for the class-3 lever plus the aggressive generator plan. Built, unexecuted, all Colab:
+  - exp_121 mined edits (idea_188, `mined_edits.py`, CPU High-RAM): learns substituent swaps from allowed pool structures (support = distinct contexts), applies them to the judge's top 20 relatives, two steps only from the 300 most frequent, and writes up to 1M virtual structures for exp_123.
+  - exp_122 timsTOF formula (idea_193, `formula_v2.py`, CPU High-RAM): five arms (recorded, retrained, offset, isotope, offset+isotope) chosen on calibration timsTOF top-1, reported once on report. Proposers read the result only with `use_formula_v2` True.
+  - exp_123 scaled Qwen (idea_196, `qwen_scaled.py`, **G4**): exp_105's model on all allowed pool structures plus the virtual ones, LoRA r64, batch 64, 30 h time budget with 30-min checkpoints (`resume_run` resumes), killed at 12 h if L1 recall on 100 calibration absent molecules is below 10%. Ladder at 256 samples.
+  - exp_120 reach (idea_195, `class3_reach.py`, CPU): buckets every absent-cohort answer by where it is lost. Label-using diagnostic.
+  - exp_107 v2 (renamed `_v2`): Gate 1 now also reads `mined_edits` and `qwen_scaled`, missing stages allowed.
+- Run order: 121 and 122 in parallel (CPU) → 123 on G4 after 121 → 120 and 107 v2 after 123 (120 can also run earlier and be rerun).
+- Tests: `tests/test_class3_round2.py` runs mining, the reach buckets, the formula arms and the stage-1 resume and kill check end to end on the tiny benchmark. `test_class3.py::test_end_to_end_benchmark_judge_proposers_gate` fails in this container before and after these changes (the derivative proposer returns nothing). Other failing tests are `transformers`-dependent; transformers is not installed here.
+
+## Track A checks reviewed (exp_106, 108, 109, 110) — 2026-11-18
+
+- exp_109 (`ckpts/exp_109/v1/20261118-0513`, CPU 2.1 min) SUPPORTED, narrowed: median precursor residual on timsTOF is +0.707 mDa positive (n=1,850) and +0.204 negative (n=717); enveda-180 +0.718 and enveda-np-examples +0.672 positive; all other libraries −0.03 to +0.17. The host-thread report is confirmed in size but is instrument-specific, and the test is 100% timsTOF. About +2 ppm at 348 Da, so the 10 ppm candidate window is barely affected, but formula hypotheses and fragment annotation should subtract it. Fragment medians are lower bounds (nearest-subformula assignment).
+- exp_110 (`ckpts/exp_110/v1/20261118-0511`, CPU 2.6 min) SUPPORTED on timsTOF: satellites on 0.797 of strong positive peaks at 0.90× the 1.07%×nC expectation (negative 0.535 / 0.65); test spectra 0.735 label-free. pluskal_ms2, masaryk and Orbitrap are largely deisotoped (0.02–0.06).
+- Both notebooks print only `MEASURED`; J printed `metrics.json` afterwards, as for 106 and 108 below.
+- exp_106 (`ckpts/exp_106/v1/20261118-0510`, CPU 8.2 min): exp_019's data path is CLEAN on 20,000 labels (no stereo, no tokenizer gaps, formula mask never rejects a true prefix), so exp_019 failed in the model or decoding. 6.2% of label strings are not metric-canonical; raw `inchikey14` differs from the metric key for 1.6% (as exp_004 found). Audit closed.
+- exp_108 (`ckpts/exp_108/v1/20261118-0511`, CPU 23.6 min) REJECTED as a lever: salt/charge cleanup moves 3,399 of 704,174 pool keys (0.48%, all COCONUT), matches 0 new train answers and moves 0 label keys (labels are charged but never salts). No cleanup step.
+- Remaining run order: 118 and 116 (Kaggle); 103 → 104 → 107.
+- New idea_193 (offset correction plus carbon-count term for timsTOF formula hypotheses) and idea_194 (strip satellites before spectral matching; parked).
+
 ## exp_117 and exp_119 reviewed — 2026-11-18
 
 - exp_117 (`ckpts/exp_117/v1/20261118-0219`, code v30, 18.2 min) QWEN_PACKAGED: the replay reproduced exp_105's report +0.0057 exactly; the exp_118 tail rule keeps +0.0023 [0, 0.0067] on report with the leader open or protected (identical), 0 leaders lost. fp32 smoke on the packaged weights: 33 formula-matched unique from 402 samples (exp_105 45), 9.6 s/molecule on Colab GPU, overlap with exp_105's structures 1/33, so a fresh draw proposes mostly different structures. `casmi26-qwen-generator-v1` uploaded; J runs exp_118 once Kaggle finishes processing it. exp_118 is a canary check, predicted 0.481.

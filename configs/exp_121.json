@@ -1,0 +1,51 @@
+{
+  "exp_id": "exp_121",
+  "runs_on": "colab",
+  "revision": "v1",
+  "seed": 42,
+  "tier": "Best",
+  "resume_run": null,
+  "external_data": true,
+  "cpu_threads": 2,
+  "external_assets": [
+    "coconut"
+  ],
+  "benchmark_run": null,
+  "judge_run": null,
+  "edits_run": null,
+  "mining_molecules": 250000,
+  "max_mining_smiles_chars": 120,
+  "max_sub_atoms": 12,
+  "min_context_atoms": 4,
+  "max_subs_per_context": 30,
+  "min_support": 3,
+  "workers": 8,
+  "chunk": 500,
+  "seeds": 20,
+  "ppm": 10.0,
+  "two_step_top": 300,
+  "two_step_penalty": 2.0,
+  "two_step_seeds": 5,
+  "max_products_per_seed": 2000,
+  "seed_rank_weight": 0.1,
+  "limit": 1000,
+  "propose_chunk": 10,
+  "print_top": 30,
+  "virtual_structures": 1000000,
+  "virtual_oversample": 1.6,
+  "virtual_two_step_rate": 0.3,
+  "virtual_max_smiles_chars": 160,
+  "delta_grid": [
+    0.0,
+    1.0,
+    2.0,
+    4.0,
+    8.0
+  ],
+  "lambda_grid": [
+    0.0,
+    0.5,
+    1.0
+  ],
+  "bootstrap_draws": 2000
+}
