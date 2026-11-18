@@ -1,10 +1,13 @@
 # CASMI 2026 — PROJECT STATE
 
-## exp_109 and exp_110 reviewed — 2026-11-18
+## Track A checks reviewed (exp_106, 108, 109, 110) — 2026-11-18
 
 - exp_109 (`ckpts/exp_109/v1/20261118-0513`, CPU 2.1 min) SUPPORTED, narrowed: median precursor residual on timsTOF is +0.707 mDa positive (n=1,850) and +0.204 negative (n=717); enveda-180 +0.718 and enveda-np-examples +0.672 positive; all other libraries −0.03 to +0.17. The host-thread report is confirmed in size but is instrument-specific, and the test is 100% timsTOF. About +2 ppm at 348 Da, so the 10 ppm candidate window is barely affected, but formula hypotheses and fragment annotation should subtract it. Fragment medians are lower bounds (nearest-subformula assignment).
 - exp_110 (`ckpts/exp_110/v1/20261118-0511`, CPU 2.6 min) SUPPORTED on timsTOF: satellites on 0.797 of strong positive peaks at 0.90× the 1.07%×nC expectation (negative 0.535 / 0.65); test spectra 0.735 label-free. pluskal_ms2, masaryk and Orbitrap are largely deisotoped (0.02–0.06).
-- Both notebooks print only `MEASURED`; J printed `metrics.json` afterwards. 106 and 108 have the same gap, so J adds a `print(json.dumps(METRICS))` cell when running them.
+- Both notebooks print only `MEASURED`; J printed `metrics.json` afterwards, as for 106 and 108 below.
+- exp_106 (`ckpts/exp_106/v1/20261118-0510`, CPU 8.2 min): exp_019's data path is CLEAN on 20,000 labels (no stereo, no tokenizer gaps, formula mask never rejects a true prefix), so exp_019 failed in the model or decoding. 6.2% of label strings are not metric-canonical; raw `inchikey14` differs from the metric key for 1.6% (as exp_004 found). Audit closed.
+- exp_108 (`ckpts/exp_108/v1/20261118-0511`, CPU 23.6 min) REJECTED as a lever: salt/charge cleanup moves 3,399 of 704,174 pool keys (0.48%, all COCONUT), matches 0 new train answers and moves 0 label keys (labels are charged but never salts). No cleanup step.
+- Remaining run order: 118 and 116 (Kaggle); 103 → 104 → 107.
 - New idea_193 (offset correction plus carbon-count term for timsTOF formula hypotheses) and idea_194 (strip satellites before spectral matching; parked).
 
 ## exp_117 and exp_119 reviewed — 2026-11-18

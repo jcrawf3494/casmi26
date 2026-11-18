@@ -425,9 +425,9 @@ Prioritize verified integration and hard validation before model scaling. Propos
 | idea_168 | exp_103_frigid-unchanged | BUILT, unexecuted; see docs/CLASS3_GENERATOR_RUNBOOK.md | Gate 1 (exp_107) decides; no leaderboard gain claimed |
 | idea_169 | exp_104_frigid-encoder-adaptation | BUILT, unexecuted; see docs/CLASS3_GENERATOR_RUNBOOK.md | Gate 1 (exp_107) decides; no leaderboard gain claimed |
 | idea_170 | exp_105_qwen-lora-generator | executed → exp_105 (2026-11-17); Valid? weak | Generates class-3 answers with no damage, but deployable L3 recalls 3.2% of absent answers (true-input L1 6.4%) vs exp_101's ~10%; report MRR@25 +0.0057 CI [0, 0.015]. Expected to fail Gate 1 recall; see idea_191 |
-| idea_171 | exp_106_exp019-audit | BUILT, unexecuted; see docs/CLASS3_GENERATOR_RUNBOOK.md | Gate 1 (exp_107) decides; no leaderboard gain claimed |
+| idea_171 | exp_106_exp019-audit | executed → exp_106 (2026-11-18); Valid? clean | No data-path defect: stereo, tokenizer and formula mask all sound on 20,000 labels; exp_019 failed in the model or decoding. Train any future decoder on metric-canonical targets (6.2% of label strings differ) |
 | idea_172 | exp_107_class3-gate1 | BUILT, unexecuted; see docs/CLASS3_GENERATOR_RUNBOOK.md | Gate 1 (exp_107) decides; no leaderboard gain claimed |
-| idea_173 | exp_108_pool-key-hygiene | BUILT, unexecuted; see docs/CLASS3_GENERATOR_RUNBOOK.md | Gate 1 (exp_107) decides; no leaderboard gain claimed |
+| idea_173 | exp_108_pool-key-hygiene | executed → exp_108 (2026-11-18); Valid? no | Cleanup moves 0.48% of pool keys (all COCONUT), recovers 0 train answers and moves 0 label keys. No cleanup step |
 | idea_174 | exp_109_mz-offset | executed → exp_109 (2026-11-18); Valid? yes, narrowed | Precursor reads +0.707 mDa high in positive and +0.204 in negative on timsTOF/enveda (the test instrument); other libraries ~0. Correct test m/z where matching is tighter than a few ppm; see idea_193 |
 | idea_175 | exp_110_isotope-satellites | executed → exp_110 (2026-11-18); Valid? yes on timsTOF | timsTOF keeps +1.003 Da satellites on 80% of strong positive peaks at 0.90× the 1.07%×nC expectation; test shows 0.735; most other libraries are deisotoped. Per-spectrum precision unmeasured; see idea_193 |
 | idea_176 | exp_111_off-database-structures | DROPPED 2026-11-17 (J), not run | npatlas.org refused the scripted download (HTTP 403), and the count could not change a decision: adding pool structures was already priced out three times (exp_033/035/048 v2; PROJECT_STATE 2026-11-02), and NPAtlas (mostly microbial) says little about the hidden test |
@@ -489,7 +489,7 @@ J asked whether exp_113 did the edits correctly, for a Qwen submission "just to 
 |---|---|---|---|---|---|---|
 | idea_192 | Qwen check on the leaderboard: insert exp_105 L3 proposals into the reproduced 0.481 lists with the judge-scored tail rule, leader open to a proposal that beats the whole list by delta=2, and refuse to publish if Qwen sampled for fewer than half the molecules | 2026-11-17 | exp_117 executed 2026-11-18 (QWEN_PACKAGED, Dataset published); exp_118 unexecuted | unknown | exp_105 L3 gave +0.0057 report MRR (C3 0→0.012) on the judge's list with no damage; nothing has measured it on the hidden set. exp_113 v3 scored 0.481 with tail-only edits and silent per-molecule fallbacks, so its score cannot show whether the edits ran; the canary closes that gap. Expected at most ~+0.004. exp_117 replay: the tail rule keeps +0.0023 [0, 0.0067] of the +0.0057 on report (leader open = protected), 0 leaders lost; smoke overlap with exp_105 only 1/33, so the improved molecules may not recur | After the score: if above 0.481, look at which molecules Qwen changed; if 0.481, the generator is not worth more submissions. exp_119 rejected detector-gated promotion, so no combination with it |
 
-## Track A checks reviewed — 2026-11-18
+## Track A checks reviewed (exp_106, 108, 109, 110) — 2026-11-18
 
 exp_109 and exp_110 found a +0.7 mDa precursor offset and intact isotope satellites, both specific to timsTOF, the test's only instrument.
 
