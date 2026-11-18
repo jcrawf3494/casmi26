@@ -8,6 +8,7 @@
 - Built exp_119 (Colab CPU), idea_189: a ridge logistic "nothing fits" detector (C3 vs C2 on exp_099) from label-free judge, formula, relative and proposer features. The penalty and the promotion rule (τ, source, slot 1/2) are chosen on out-of-fold calibration, and report is scored once with always-promote and oracle diagnostics. Judge baseline, not the 0.481 list.
 - Shared code: new `casmi.qwen_pilot` and `casmi.nothing_fits`; `edit_pilot.unpack_pilot` takes an optional manifest name (defaults unchanged); `sprint_io.finish` takes an optional `prefix` for rules.md §1c names (default unchanged). Builder `tools/build_qwen_check_notebooks.py`.
 - Run order: merge the PR → 117 on Colab L4 → wait for Kaggle to process the Dataset → 118 on Kaggle (exp_113 v3 attachment versions plus the new Dataset) → submit. 119 can run any time after the merge (CPU).
+- exp_111 DROPPED (J, 2026-11-17): its NPAtlas download returned HTTP 403 on Colab (URL never verified, as the runbook warned), and the count could not change a decision, because the pool-addition axis was already closed on 2026-11-02. Remaining run order: 117 → 118 (Kaggle), 103 → 104 → 107, 116 (Kaggle), CPU 119/106/108/109/110.
 
 ## exp_091/092/093 reviewed; Qwen3-0.6B cleared and staged — 2026-11-17
 

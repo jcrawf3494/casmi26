@@ -430,7 +430,7 @@ Prioritize verified integration and hard validation before model scaling. Propos
 | idea_173 | exp_108_pool-key-hygiene | BUILT, unexecuted; see docs/CLASS3_GENERATOR_RUNBOOK.md | Gate 1 (exp_107) decides; no leaderboard gain claimed |
 | idea_174 | exp_109_mz-offset | BUILT, unexecuted; see docs/CLASS3_GENERATOR_RUNBOOK.md | Gate 1 (exp_107) decides; no leaderboard gain claimed |
 | idea_175 | exp_110_isotope-satellites | BUILT, unexecuted; see docs/CLASS3_GENERATOR_RUNBOOK.md | Gate 1 (exp_107) decides; no leaderboard gain claimed |
-| idea_176 | exp_111_off-database-structures | BUILT, unexecuted; see docs/CLASS3_GENERATOR_RUNBOOK.md | Gate 1 (exp_107) decides; no leaderboard gain claimed |
+| idea_176 | exp_111_off-database-structures | DROPPED 2026-11-17 (J), not run | npatlas.org refused the scripted download (HTTP 403), and the count could not change a decision: adding pool structures was already priced out three times (exp_033/035/048 v2; PROJECT_STATE 2026-11-02), and NPAtlas (mostly microbial) says little about the hidden test |
 
 ## exp101 submission pilot — 2026-11-13
 
