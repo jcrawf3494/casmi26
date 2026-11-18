@@ -1,5 +1,11 @@
 # CASMI 2026 — PROJECT STATE
 
+## exp_117 and exp_119 reviewed — 2026-11-18
+
+- exp_117 (`ckpts/exp_117/v1/20261118-0219`, code v30, 18.2 min) QWEN_PACKAGED: the replay reproduced exp_105's report +0.0057 exactly; the exp_118 tail rule keeps +0.0023 [0, 0.0067] on report with the leader open or protected (identical), 0 leaders lost. fp32 smoke on the packaged weights: 33 formula-matched unique from 402 samples (exp_105 45), 9.6 s/molecule on Colab GPU, overlap with exp_105's structures 1/33, so a fresh draw proposes mostly different structures. `casmi26-qwen-generator-v1` uploaded; J runs exp_118 once Kaggle finishes processing it. exp_118 is a canary check, predicted 0.481.
+- exp_119 (`ckpts/exp_119/v1/20261118-0224`, code v30, CPU 8.5 min): detector SUPPORTED (report AUC 0.818 [0.770, 0.867]; relative_gap alone 0.804), promotion REJECTED (tau 0.9/edit020/slot 1: +0.0050 [−0.0034, +0.0168], 1 leader lost; always-promote −0.071; oracle +0.037). exp_101's plain judge merge (+0.023) already beats gated promotion, so the gate is not deployed and idea_189 is closed.
+- Remaining run order: 118 (Kaggle) → submit; 103 → 104 → 107; 116 (Kaggle); CPU 106/108/109/110.
+
 ## Qwen check submission and the "nothing fits" detector built — 2026-11-17
 
 - J asked whether exp_113 did the edits correctly, for a Qwen submission "just to check", and for idea_189. exp_113 v3 is mechanically correct on the visible run, but its per-molecule fallbacks are silent, so its 0.481 cannot show whether the edits ran on the hidden set. The leader is protected and tail inserts can earn at most 1/2 per molecule.
