@@ -1,5 +1,11 @@
 # CASMI 2026 — PROJECT STATE
 
+## exp_121 reviewed: mined edits are the best class 3 proposer so far — 2026-11-19
+
+- exp_121 (`ckpts/exp_121/v1/20261118-2121`, CPU High-RAM 423 min): absent recall 0.236 vs edit020 0.100; report MRR@25 +0.0328 [0.0173, 0.0492] (edit020 +0.0230, FRIGID L3 +0.024); C3 0.074, C2 0.792 vs 0.7964; 1 rank-1 lost; 10.6 s/molecule. On these numbers it clears every Gate 1 criterion; exp_107 v2 confirms. 1M virtual structures written, so exp_123 can start (with `use_formula_v2` True).
+- Gate 1 note: `union_deployable` sums the runtimes of all deployable proposers, so including FRIGID L3 (115 s) fails the union's runtime even if mined edits pass alone.
+- Kaggle path if it passes: package the library (174,664 rows) and run the proposer on CPU beside the 0.481 baseline (~20 min on 4 cores), merged by the judge as in exp_113.
+
 ## exp_103 reviewed: FRIGID L3 ties edits on recall, best delta, too slow — 2026-11-19
 
 - exp_103 (`ckpts/exp_103/v1/20261117-1600`, L4 then A100 after a resume at job 1,929): deployable L3 absent recall 0.100 (@1 0.061), report MRR@25 +0.024 [0.010, 0.042], 0 rank-1 lost, 115 s/molecule (Gate 1 limit 20). L2 (true formula, MIST fingerprint) 0.104; L1 (true fingerprint) 0.857. The fingerprint, not the generator, is the bottleneck; L1 may include FRIGID training exposure.
