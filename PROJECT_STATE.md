@@ -1,5 +1,10 @@
 # CASMI 2026 — PROJECT STATE
 
+## exp_103 reviewed: FRIGID L3 ties edits on recall, best delta, too slow — 2026-11-19
+
+- exp_103 (`ckpts/exp_103/v1/20261117-1600`, L4 then A100 after a resume at job 1,929): deployable L3 absent recall 0.100 (@1 0.061), report MRR@25 +0.024 [0.010, 0.042], 0 rank-1 lost, 115 s/molecule (Gate 1 limit 20). L2 (true formula, MIST fingerprint) 0.104; L1 (true fingerprint) 0.857. The fingerprint, not the generator, is the bottleneck; L1 may include FRIGID training exposure.
+- Next: exp_104 (MIST adaptation, A100) now; exp_107 v2 after 104/121/123. New idea_197 (judge fingerprint into FRIGID) and idea_198 (FRIGID speed).
+
 ## exp_122 reviewed: timsTOF offset lifts formula top-1 by 7 points — 2026-11-18
 
 - exp_122 (`ckpts/exp_122/v1/20261118-2121`, code v31, CPU 28.2 min): arm `offset` chosen on calibration timsTOF. Report top-1 formula on timsTOF 0.568 vs 0.495 recorded (+0.073 [0.026, 0.120]), all molecules +0.047 [0.010, 0.084]; non-timsTOF unchanged. The isotope term hurt (timsTOF 0.453) and is dropped.
