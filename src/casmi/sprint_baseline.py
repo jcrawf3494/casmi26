@@ -145,6 +145,13 @@ def run(cfg,out,input_root,work):
             if cfg['baseline_mode']=='smoke' and "COMMIT_MODE = 'fast'" in source:
                 source=source.replace("COMMIT_MODE = 'fast'","COMMIT_MODE = 'smoke'",1)
             ast.parse(source);before=time.monotonic();exec(compile(source,f'upstream_cell_{index}','exec'),ns)
+            # exp_125 only: one-stage ablations set the supplied configuration cell's own switches
+            # right after it runs, before any stage reads them. Absent this key nothing changes.
+            if cfg.get('config_overrides') and "VARIANT = 'CUSTOM'" in source:
+                unknown=sorted(set(cfg['config_overrides'])-set(ns))
+                if unknown:raise KeyError(f'config_overrides names switches the supplied cell does not define: {unknown}')
+                ns.update(cfg['config_overrides'])
+                print('Supplied configuration overridden:',cfg['config_overrides'],flush=True)
             # exp_116 only: wrap the supplied stage runner as soon as it is defined, so the
             # frozen child also copies its cell-43 list aside. Absent this key nothing changes.
             if cfg.get('core43_snapshot') and callable(ns.get('run_stage')) and not getattr(ns['run_stage'],'casmi_core43',False):

@@ -9,7 +9,7 @@ To use another module, add the import and re-run that command. Notebooks written
 then carry an embedded copy (whole-package, or only their imports from 2026-10-25), are
 never re-stamped, and are listed below.
 
-101 modules, 24,016 lines.
+105 modules, 24,764 lines.
 
 | module | lines | what it is for |
 |---|---:|---|
@@ -21,7 +21,9 @@ never re-stamped, and are listed below.
 | `baseline_diagnostics.py` | 309 | Molecule-level diagnostics for the attributed 0.481 baseline (Author: J) |
 | `baseline_engine2.py` | 117 | Diagnostic Engine2 completeness: distinguish an attempted empty slate from failure |
 | `baseline_replay.py` | 170 | Replay original outer layers from cached evidence, with control fidelity checks |
+| `board_reads.py` | 134 | exp_125: leaderboard reads of the reproduced 0.481 baseline, one arm per submission (Author: J) |
 | `c3_novelty.py` | 169 | CASMI26 pseudo-C3 novel-structure proposal diagnostics (idea_069/070/097) |
+| `catalogue_coverage.py` | 192 | exp_124: are the test-like libraries' structures in vendor catalogues and not in our pool? (Author: J) |
 | `census.py` | 104 | Positive-pair census for the contrastive encoder (idea_037, exp_008; recount in idea_039/exp_012) |
 | `channel_mix.py` | 115 | exp_034: do the two Layer B channels fail on the same molecules? (idea_083, 2026-10-21) |
 | `class3_bench.py` | 338 | Class 3 generator benchmark for exp_099–107 (Author: J) |
@@ -46,6 +48,7 @@ never re-stamped, and are listed below.
 | `formula_window.py` | 208 | exp_047: what a molecular formula is worth as a candidate filter (idea_114) |
 | `fp_predictor.py` | 352 | exp_046: supervised fingerprint prediction from a peak set (idea_113) |
 | `fp_ranker.py` | 103 | Experiment 015: in-window softmax spectrum->fingerprint raw-logit ranker |
+| `fpnet_recipe.py` | 126 | exp_127: read the published FPNet training recipe before retraining it ourselves (Author: J) |
 | `frigid_bridge.py` | 238 | exp_103/104: FRIGID unchanged and with an adapted MIST encoder, on the class 3 benchmark (Author: J) |
 | `frigid_driver.py` | 153 | FRIGID/MIST driver that runs INSIDE the isolated Python 3.10 FRIGID environment (Author: J) |
 | `fusion_gate.py` | 156 | Experiment 030: calibrate the Layer A / ranker fusion gate on held-out molecules (idea_074) |
@@ -95,7 +98,7 @@ never re-stamped, and are listed below.
 | `source_prior.py` | 181 | idea_085: the ranker's provenance discount, made explicit and tunable — without retraining |
 | `spectra_augment.py` | 99 | exp_066: fixed-split MassSpecGym extra-real-spectrum ablation helpers |
 | `sprint_assets.py` | 304 | CPU-only source preparation for exp_072; no model loading or bulk asset downloads |
-| `sprint_baseline.py` | 246 | Run the supplied public reference with preserved attribution and stage evidence |
+| `sprint_baseline.py` | 253 | Run the supplied public reference with preserved attribution and stage evidence |
 | `sprint_data.py` | 232 | Float32 spectral cache, disjoint identities and truth-free mass retrieval |
 | `sprint_existing.py` | 83 | Score our archived exp_046 finals and exp_050 forward model on the common windows |
 | `sprint_fusion.py` | 132 | Candidate comparison, provenance-aware calibration, selection and packaging |
@@ -112,6 +115,7 @@ never re-stamped, and are listed below.
 | `submission.py` | 30 | Submission building + validation (see .claude/skills/kaggle-submission) |
 | `track_a_checks.py` | 254 | Track A CPU checks, exp_108–111 (Author: J) |
 | `training_runtime.py` | 285 | Resumable own-weights training loops and molecule-level evaluation helpers |
+| `union_reranker.py` | 253 | exp_126: one calibrated reranker over the candidate union, and its density slope (Author: J) |
 | `window_recall.py` | 207 | exp_024 (idea_053): what does a +-N ppm candidate window cost in true answers? |
 | `window_sweep.py` | 125 | idea_077: what does narrowing the Layer B mass window buy, with the ranker in the loop? |
 

@@ -1,0 +1,22 @@
+{
+  "exp_id": "exp_124",
+  "runs_on": "colab",
+  "revision": "v1",
+  "seed": 42,
+  "tier": "Best",
+  "resume_run": null,
+  "external_data": true,
+  "cpu_threads": 2,
+  "external_assets": [
+    "coconut"
+  ],
+  "coconut_dataset": "casmi26-coconut-pool",
+  "cohorts": [
+    "enveda-np-examples",
+    "enveda-180"
+  ],
+  "mechanism_cohort": "enveda-180",
+  "lead_bar": 0.1,
+  "min_absent": 30,
+  "vendor_files": {}
+}
