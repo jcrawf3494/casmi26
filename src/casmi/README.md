@@ -9,7 +9,7 @@ To use another module, add the import and re-run that command. Notebooks written
 then carry an embedded copy (whole-package, or only their imports from 2026-10-25), are
 never re-stamped, and are listed below.
 
-100 modules, 23,313 lines.
+101 modules, 24,016 lines.
 
 | module | lines | what it is for |
 |---|---:|---|
@@ -42,7 +42,7 @@ never re-stamped, and are listed below.
 | `external_pool.py` | 326 | External candidate pool (path B, J 2026-10-18) and the external-data switch both paths obey |
 | `external_spectra.py` | 363 | exp_055: ingest an external MS/MS library as TRAINING data, not as a candidate pool |
 | `formula_model.py` | 405 | Own bounded molecular-formula enumeration and spectrum-conditional scoring, no SIRIUS |
-| `formula_v2.py` | 274 | exp_122 (idea_193): timsTOF-aware formula hypotheses (Author: J) |
+| `formula_v2.py` | 298 | exp_122 (idea_193): timsTOF-aware formula hypotheses (Author: J) |
 | `formula_window.py` | 208 | exp_047: what a molecular formula is worth as a candidate filter (idea_114) |
 | `fp_predictor.py` | 352 | exp_046: supervised fingerprint prediction from a peak set (idea_113) |
 | `fp_ranker.py` | 103 | Experiment 015: in-window softmax spectrum->fingerprint raw-logit ranker |
@@ -80,7 +80,7 @@ never re-stamped, and are listed below.
 | `pubchem_slice.py` | 372 | PubChem natural-product slice (exp_033, idea_081 / idea_073): a filtered PubChem for fixed slots |
 | `query_profile.py` | 411 | idea_099: the query is a variable, and so far we have treated it as a constant |
 | `qwen_generator.py` | 230 | exp_105: Qwen3-0.6B + LoRA structure generator conditioned on fingerprint, formula and a relative (Author: J) |
-| `qwen_pilot.py` | 536 | exp_117/118: package the exp_105 Qwen generator and check it on the 0.481 baseline (Author: J) |
+| `qwen_pilot.py` | 548 | exp_117/118: package the exp_105 Qwen generator and check it on the 0.481 baseline (Author: J) |
 | `qwen_rank.py` | 328 | exp_071 v3: random-initialized Qwen3 MS/MS-to-candidate ranking |
 | `qwen_scaled.py` | 268 | exp_123: the exp_105 Qwen generator trained at scale, with a kill check (Author: J) |
 | `qwen_spectra.py` | 305 | exp_071: newly initialized SMALL Qwen3 spectral classifier on permitted MS/MS pairs |
