@@ -1,7 +1,7 @@
 {
   "exp_id": "exp_118",
   "runs_on": "kaggle",
-  "revision": "v1",
+  "revision": "v2",
   "seed": 42,
   "tier": "Best",
   "resume_run": null,
@@ -14,7 +14,7 @@
   ],
   "package_dataset": "casmi26-edit-pilot-v1",
   "qwen_dataset": "casmi26-qwen-generator-v1",
-  "predicted_lb": 0.481,
+  "predicted_lb": 0.483,
   "device": "cuda:0",
   "qwen_device": "cuda:1",
   "qwen_dtype": "float32",
@@ -23,5 +23,6 @@
   "baseline_mode": "reproduce",
   "force_full_visible": true,
   "protect_leader": false,
-  "min_generated_fraction": 0.5
+  "min_generated_fraction": 0.5,
+  "formula_dataset": "casmi26-formula-v2"
 }

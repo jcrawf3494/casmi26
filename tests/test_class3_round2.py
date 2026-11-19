@@ -177,3 +177,24 @@ def test_stage1_resumes_from_checkpoint_and_kill_check_stops(tmp_path):
     done = qs.stage1(FakeGen(), FakeData(), None, [0, 1], dict(cfg, stage1_hours=1e-4), other, lambda g: dict(recall_any=1.))
     assert not done['killed'] and done['planned'] and done['step'] >= cfg['timing_steps']
     assert (other / 'exp123_stage1_best.pt').exists()
+
+
+def test_exp122_scorer_loads_for_kaggle_and_offset_is_removed_on_timstof(tmp_path):
+    torch = pytest.importorskip('torch')
+    from casmi import formula_model as fm
+    from casmi.sprint_pipeline import QueryCache
+    model = fm.scorer_model(8, fm.feature_width())
+    torch.save(dict(state=model.state_dict(), columns=list(range(fm.feature_width())), arm='offset', hidden=8),
+               tmp_path / 'exp122_formula_scorer.pt')
+    (tmp_path / 'exp122_formula_config.json').write_text(json.dumps(dict(arm='offset', settings={k: FORMULA[k] for k in fv.SETTINGS})))
+    loaded, settings, source = fv.load_scorer(tmp_path, 'cpu')
+    assert source == 'exp_122 offset' and settings['tims_precursor_offset_mda']['positive'] == .707
+    row = dict(molecule_id='m', precursor_mz=301.0, adduct='[M+H]+', ms2_mzs=[100., 200.], ms2_normalized_intensities=[1., .5],
+               collision_energy_ev=[20.], ionization_mode='positive')
+    view = QueryCache(pd.DataFrame([dict(row, instrument_type='timsTOF'), dict(row, instrument_type='Orbitrap')]), dict(max_peaks=8, min_peaks=1))
+    plain = float(view.spec.neutral_mass.iloc[0])
+    assert fv.corrected_mass(view, [0], settings) == pytest.approx(plain - .000707, abs=1e-9)
+    assert fv.corrected_mass(view, [1], settings) == pytest.approx(plain, abs=1e-9)
+    (tmp_path / 'exp122_formula_config.json').write_text(json.dumps(dict(arm='offset_isotope', settings={})))
+    with pytest.raises(ValueError):
+        fv.load_scorer(tmp_path, 'cpu')
