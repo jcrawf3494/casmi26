@@ -9,7 +9,7 @@ To use another module, add the import and re-run that command. Notebooks written
 then carry an embedded copy (whole-package, or only their imports from 2026-10-25), are
 never re-stamped, and are listed below.
 
-105 modules, 24,764 lines.
+105 modules, 24,728 lines.
 
 | module | lines | what it is for |
 |---|---:|---|
