@@ -1,0 +1,28 @@
+{
+  "exp_id": "exp_125",
+  "runs_on": "kaggle",
+  "revision": "v1",
+  "seed": 42,
+  "tier": "Best",
+  "resume_run": null,
+  "external_data": true,
+  "cpu_threads": 2,
+  "external_assets": [
+    "public_baseline"
+  ],
+  "arm": "cut1",
+  "predicted_lb_by_arm": {
+    "control": 0.481,
+    "cut1": 0.41,
+    "cut3": 0.455,
+    "cut10": 0.476,
+    "no_fragment_check": 0.476,
+    "no_doc_prior": 0.474,
+    "no_mass_v8": 0.48,
+    "no_pin_old_leader": 0.48,
+    "no_neural_fusion": 0.465
+  },
+  "decoy_margin_da": 60.0,
+  "force_full_visible": true,
+  "maximum_seconds": 28800
+}

@@ -1,0 +1,17 @@
+{
+  "exp_id": "exp_127",
+  "runs_on": "kaggle",
+  "revision": "v1",
+  "seed": 42,
+  "tier": "Best",
+  "resume_run": null,
+  "external_data": true,
+  "cpu_threads": 2,
+  "external_assets": [
+    "public_baseline"
+  ],
+  "sources": [
+    "casmi26-fold-safe-fpnet"
+  ],
+  "max_text_bytes": 5000000
+}
