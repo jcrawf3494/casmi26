@@ -1,11 +1,11 @@
 # CASMI 2026 — PROJECT STATE
 
-## Mined-edits submission built: exp_124 (Colab) and exp_125 (Kaggle) — 2026-11-19
+## Mined-edits submission built: exp_128 (Colab) and exp_129 (Kaggle) — 2026-11-19
 
-- `mined_pilot.py` (idea_199). exp_124 (Colab CPU High-RAM, ~10–20 min) reads only the exp_101 and exp_121 runs on disk: paired bootstrap mined_edit minus edit020 on report; the absent-cohort hits split into homologs of their seed (chain length, methyl/alkyl/OH/OMe for H, OH↔OMe) vs other swaps, with plans re-derived and a generic-scaffold check; and the Kaggle tail rule replayed on the judge lists with δ/λ chosen on calibration, leader protected and open. It refuses to continue if it cannot reproduce exp_121's +0.0328, then publishes `casmi26-mined-edits-v1` (library + both rules).
-- exp_125 (Kaggle T4 x2, exp_113 v3 baseline inputs + `casmi26-edit-pilot-v1` + `casmi26-mined-edits-v1`): baseline, then judge encode/relatives (GPU), proposals on 4 spawned CPU workers with a deadline 30 min before `maximum_seconds`, judge scores, tail rule (leader open by default). Before writing submission.csv it prints changed lists, new leaders, inserted proposals, baseline ranks moved, and each phase's runtime against the 9 h; it raises with no file if under 5% of lists change or under 50% of molecules got proposals.
-- Predicted LB 0.487 (range ~0.476–0.500): +0.033 on a half-absent benchmark → ~+0.022 at a one-third C3 share → discounted 50–75% for the stricter tail rule, the 0.481 lists not being the judge's, and benchmark answers likely being closer to the pool than real C3. To be revisited after exp_124's homolog split and tail replay.
-- Run order: merge → casmi26-code republishes → exp_124 → wait for the Dataset → exp_125.
+- `mined_pilot.py` (idea_199). exp_128 (Colab CPU High-RAM, ~10–20 min) reads only the exp_101 and exp_121 runs on disk: paired bootstrap mined_edit minus edit020 on report; the absent-cohort hits split into homologs of their seed (chain length, methyl/alkyl/OH/OMe for H, OH↔OMe) vs other swaps, with plans re-derived and a generic-scaffold check; and the Kaggle tail rule replayed on the judge lists with δ/λ chosen on calibration, leader protected and open. It refuses to continue if it cannot reproduce exp_121's +0.0328, then publishes `casmi26-mined-edits-v1` (library + both rules).
+- exp_129 (Kaggle T4 x2, exp_113 v3 baseline inputs + `casmi26-edit-pilot-v1` + `casmi26-mined-edits-v1`): baseline, then judge encode/relatives (GPU), proposals on 4 spawned CPU workers with a deadline 30 min before `maximum_seconds`, judge scores, tail rule (leader open by default). Before writing submission.csv it prints changed lists, new leaders, inserted proposals, baseline ranks moved, and each phase's runtime against the 9 h; it raises with no file if under 5% of lists change or under 50% of molecules got proposals.
+- Predicted LB 0.487 (range ~0.476–0.500): +0.033 on a half-absent benchmark → ~+0.022 at a one-third C3 share → discounted 50–75% for the stricter tail rule, the 0.481 lists not being the judge's, and benchmark answers likely being closer to the pool than real C3. To be revisited after exp_128's homolog split and tail replay.
+- Run order: merge → casmi26-code republishes → exp_128 → wait for the Dataset → exp_129.
 
 ## exp_121 reviewed: mined edits are the best class 3 proposer so far — 2026-11-19
 

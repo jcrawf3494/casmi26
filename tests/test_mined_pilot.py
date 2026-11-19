@@ -1,4 +1,4 @@
-"""exp_124/125: mined edits on the 0.481 baseline (analyses, package, Kaggle proposer path)."""
+"""exp_128/129: mined edits on the 0.481 baseline (analyses, package, Kaggle proposer path)."""
 from pathlib import Path
 import json
 import time
@@ -87,19 +87,19 @@ def test_spawned_proposer_matches_in_process_and_honours_deadline():
 
 def test_analysis_and_package_end_to_end(staged, monkeypatch):  # noqa: F811
     paths = staged.paths; root = staged.root
-    mout = root / 'me124'; mout.mkdir()
+    mout = root / 'me128'; mout.mkdir()
     run_cfg = dict(MINED, exp_id='exp_121', **base.EVAL)
     me.run(run_cfg, paths, mout)
     (mout / 'config.json').write_text(json.dumps(run_cfg))
-    out = root / 'p124'; out.mkdir()
-    cfg = dict(exp_id='exp_124', seed=42, workers=1, formula_floor=-10., delta_grid=[0., 2.], lambda_grid=[0., 1.],
+    out = root / 'p128'; out.mkdir()
+    cfg = dict(exp_id='exp_128', seed=42, workers=1, formula_floor=-10., delta_grid=[0., 2.], lambda_grid=[0., 1.],
                bootstrap_draws=50, publish=False, package_dataset='casmi26-mined-edits-v1', predicted_lb=0.488)
     m = mp.package(cfg, paths, out, dict(commit='test'))
     pair = m['paired']['mined_minus_edit020']
     assert pair['n'] > 0 and len(pair['ci95']) == 2
     assert set(m['tail_replay']) == {'protect_leader_True', 'protect_leader_False'}
     assert m['tail_replay']['protect_leader_True']['rank1_lost'] == 0     # the leader is protected
-    hits = pd.read_parquet(out / 'exp124_absent_hits.parquet')
+    hits = pd.read_parquet(out / 'exp128_absent_hits.parquet')
     split = m['homolog_split']['all_roles_any_rank']
     assert split['n'] == len(hits) and split['reproduced'] == split['homolog'] + split['other']
     assert hits.step_kinds.ne('not_reproduced').all()                     # every hit's plan is re-derived
@@ -110,15 +110,15 @@ def test_analysis_and_package_end_to_end(staged, monkeypatch):  # noqa: F811
     assert m['publication']['verdict'] == 'NOT_PUBLISHED'
 
 
-def test_exp124_exp125_notebooks_registered():
+def test_exp128_exp129_notebooks_registered():
     root = Path(__file__).resolve().parents[1]
-    for name, platform in (('exp_124_mined-edits-package.ipynb', 'colab'), ('exp_125_mined-edits-submission.ipynb', 'kaggle')):
+    for name, platform in (('exp_128_mined-edits-package.ipynb', 'colab'), ('exp_129_mined-edits-submission.ipynb', 'kaggle')):
         nb = json.loads((root / 'notebooks' / name).read_text())
         header = ''.join(nb['cells'][0]['source'])
         assert '**Author:** J' in header and f'**Runs on:** {platform}' in header
         source = '\n'.join(''.join(c['source']) for c in nb['cells'][1:])
         assert 'mined_pilot' in source and 'hashlib' not in source
-    cfg = json.loads((root / 'configs/exp_125.json').read_text())
+    cfg = json.loads((root / 'configs/exp_129.json').read_text())
     assert cfg['protect_leader'] is False and cfg['min_changed_fraction'] > 0 and cfg['predicted_lb']
 
 
@@ -146,12 +146,12 @@ def test_kaggle_apply_changes_lists_reports_moves_and_canary_reads_it(tmp_path, 
     control = ['C' * i + 'O' for i in range(1, 26)]
     baseline = pd.DataFrame([dict(molecule_id=m, smiles=';'.join(control)) for m in ['m', 'bad']])
     out = tmp_path / 'out'; out.mkdir()
-    cfg = dict(exp_id='exp_125', device='cpu', pool_batch=16, workers=1, reserve_seconds=0, protect_leader=False)
+    cfg = dict(exp_id='exp_129', device='cpu', pool_batch=16, workers=1, reserve_seconds=0, protect_leader=False)
     started = time.monotonic()
     final, report = mp.apply_to_baseline(edits, mined, baseline, test, cfg, out, started, started + 600)
     assert len(final) == 2 and final.smiles.str.split(';').map(len).eq(25).all()
     assert report['fallback_counts'] == {'NO_ACCEPTED_SPECTRA': 1} and report['proposed_molecules'] == 1
-    ex = pd.read_parquet(out / 'exp125_mined_execution.parquet').set_index('molecule_id')
+    ex = pd.read_parquet(out / 'exp129_mined_execution.parquet').set_index('molecule_id')
     assert ex.at['m', 'status'] == 'COMPLETE' and ex.at['m', 'proposals'] > 0 and ex.at['m', 'seeds'] > 0
     bad = final.set_index('molecule_id').smiles['bad'].split(';')
     assert bad == control                                           # no spectra: baseline kept as is
@@ -192,14 +192,14 @@ def test_submission_csv_only_written_when_lists_changed(tmp_path, monkeypatch, c
                   errors={}, load_seconds=1., judge_seconds=1., propose_seconds=1., score_seconds=1., workers=4,
                   seconds_per_proposed_molecule=10.)
     monkeypatch.setattr(mp, 'apply_to_baseline', lambda *a: (frame, report))
-    cfg = dict(exp_id='exp_125', package_dataset=edits.name, predicted_lb=.487, maximum_seconds=100., min_proposed_fraction=.5,
+    cfg = dict(exp_id='exp_129', package_dataset=edits.name, predicted_lb=.487, maximum_seconds=100., min_proposed_fraction=.5,
                min_changed_fraction=.05)
     out = tmp_path / 'out'; out.mkdir()
     if not changed:
         with pytest.raises(RuntimeError, match='NOT WORTH A SLOT'):
             mp.infer(cfg, SimpleNamespace(WORK=work), out, edits, tmp_path)
-        assert not (work / 'submission.csv').exists() and (out / 'exp125_baseline_submission.csv').exists()
+        assert not (work / 'submission.csv').exists() and (out / 'exp129_baseline_submission.csv').exists()
         return
     result = mp.infer(cfg, SimpleNamespace(WORK=work), out, edits, tmp_path)
     assert result['verdict'] == 'MINED_EDITS_FULL_INFERENCE' and (work / 'submission.csv').exists()
-    assert (out / 'exp125_submission_manifest.json').exists()
+    assert (out / 'exp129_submission_manifest.json').exists()

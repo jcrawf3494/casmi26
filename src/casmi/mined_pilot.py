@@ -1,10 +1,10 @@
-"""exp_124/125: the exp_121 mined edits on the 0.481 baseline (Author: J).
+"""exp_128/129: the exp_121 mined edits on the 0.481 baseline (Author: J).
 
 exp_121 mined 174,664 substituent swaps from allowed pool structures and, applied to the judge's
 top 20 relatives, reached 0.236 of absent-cohort answers (edit020: 0.100) with the best report
 delta of any proposer (+0.033). This module carries that proposer to the leaderboard.
 
-exp_124 (Colab) reads only files already on disk in the exp_101 and exp_121 runs:
+exp_128 (Colab) reads only files already on disk in the exp_101 and exp_121 runs:
 
 1. a paired bootstrap of the per-molecule report difference, mined_edit minus edit020, each at
    its own calibration-selected margin;
@@ -15,7 +15,7 @@ exp_124 (Colab) reads only files already on disk in the exp_101 and exp_121 runs
 
 It then publishes the library and the chosen rule as the private Dataset ``casmi26-mined-edits-v1``.
 
-exp_125 (Kaggle) reproduces the baseline, then per test molecule: the exp_100 judge (from the
+exp_129 (Kaggle) reproduces the baseline, then per test molecule: the exp_100 judge (from the
 exp_112 package) encodes the spectra and picks 20 relatives, the mined library proposes (CPU
 workers, deadline-guarded), the judge scores, and the tail rule inserts. Before submission.csv is
 written it prints how many lists changed and how far ranks moved, next to the runtime and the
@@ -31,8 +31,8 @@ from . import sprint_io as io
 
 REVISION = 1
 PROPOSER = 'mined_edit'
-MANIFEST = 'exp124_mined_pilot.json'
-LIBRARY = 'exp124_edit_library.parquet'
+MANIFEST = 'exp128_mined_pilot.json'
+LIBRARY = 'exp128_edit_library.parquet'
 HARD_LIMIT_SECONDS = 9 * 3600
 # The exp_121 settings the proposer needs at inference; copied into the package unchanged.
 MINED_KEYS = ('seeds', 'ppm', 'max_sub_atoms', 'min_context_atoms', 'two_step_top', 'two_step_penalty',
@@ -223,7 +223,7 @@ def tail_replay(baseline, proposals, answers, hypotheses, cfg, protect_leader):
                 changed_fraction=changed / max(lists, 1)), b - a
 
 
-# --------------------------------------------------------------------------- exp_124 (Colab)
+# --------------------------------------------------------------------------- exp_128 (Colab)
 
 def analyse(cfg, paths, out):
     """The three read-only analyses; returns (metrics, library, exp_121 config)."""
@@ -323,11 +323,11 @@ def unpack(source, work):
     source = Path(source); found = list(source.rglob(MANIFEST))
     if len(found) == 1 and not any(source.rglob('*.zip')):
         return found[0].parent
-    return unpack_pilot(source, work, manifest=MANIFEST, folder='exp125_mined_input')
+    return unpack_pilot(source, work, manifest=MANIFEST, folder='exp129_mined_input')
 
 
 def package(cfg, paths, out, code):
-    """exp_124: analyses, then the library and chosen rule as a private Kaggle Dataset."""
+    """exp_128: analyses, then the library and chosen rule as a private Kaggle Dataset."""
     out = Path(out)
     metrics, lib, run_cfg = analyse(cfg, paths, out)
     folder = out / 'package'; folder.mkdir(parents=True, exist_ok=True)
@@ -355,7 +355,7 @@ def package(cfg, paths, out, code):
     return metrics
 
 
-# --------------------------------------------------------------------------- exp_125 (Kaggle)
+# --------------------------------------------------------------------------- exp_129 (Kaggle)
 
 _WORKER = {}
 
@@ -436,7 +436,7 @@ def apply_to_baseline(edit_folder, mined_folder, baseline, test, cfg, out, start
     edit_policy = validate_edits(edit_folder)['policy']; manifest = validate_package(mined_folder)
     rule = dict(manifest['policy'][f"protect_leader_{bool(cfg['protect_leader'])}"])
     if rule['delta'] is None:
-        raise RuntimeError('exp_124 calibration chose "leave the baseline alone" for this rule; nothing to submit')
+        raise RuntimeError('exp_128 calibration chose "leave the baseline alone" for this rule; nothing to submit')
     mcfg = manifest['mined']; floor = rule['formula_floor']
     judge = LiveJudge(Path(edit_folder), test, cfg['device'], cfg['pool_batch'])
     model = fcfg = None
@@ -637,7 +637,7 @@ def infer(cfg, paths, out, edit_folder, mined_folder):
                       hidden_rerun=bresult['hidden_rerun'], baseline=bresult, mined=report, baseline_seconds=baseline_seconds,
                       baseline_audit=baseline_audit, submission_audit=submission_audit, budget_seconds=budget,
                       budget_exceeded=bool(time.monotonic() - started > budget), seconds=time.monotonic() - started,
-                      predicted_lb=cfg['predicted_lb'], validation='exp_124 replay on the exp_099 benchmark only; hidden labels unavailable.')
+                      predicted_lb=cfg['predicted_lb'], validation='exp_128 replay on the exp_099 benchmark only; hidden labels unavailable.')
         io.write_json(out / f'{t}_submission_manifest.json', result)
         shutil.copy2(pending, submission)
         return result

@@ -59,7 +59,7 @@ never re-stamped, and are listed below.
 | `metadata_pilot.py` | 251 | exp_045: paired from-scratch CE/adduct conditioning pilot on eligible data |
 | `metric.py` | 104 | MRR@25 metric replicating the competition scoring |
 | `mined_edits.py` | 415 | exp_121 (idea_188): a mined edit library as a class 3 proposer (Author: J) |
-| `mined_pilot.py` | 667 | exp_124/125: the exp_121 mined edits on the 0.481 baseline (Author: J) |
+| `mined_pilot.py` | 667 | exp_128/129: the exp_121 mined edits on the 0.481 baseline (Author: J) |
 | `next72.py` | 247 | Shared, auditable inputs and outputs for the 72-hour ranking/repair programme |
 | `nothing_fits.py` | 302 | exp_119 / idea_189: a "nothing fits" detector on the exp_099 benchmark (Author: J) |
 | `np_chemistry.py` | 230 | exp_054: ranking on the test's own chemistry, and the bar that chemistry implies |
