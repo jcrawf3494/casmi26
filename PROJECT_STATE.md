@@ -4,7 +4,7 @@
 
 - exp_126 (`ckpts/exp_126/v1/20261120-0547`, CPU 0.6 min, rerun without legacy evidence because exp_098's run holds only `raw/`): public arm 0.801 vs baseline 0.757 on 128 report C2 molecules, +0.0437 [0.0131, 0.0758], leaders +9/−2, tau 0.5. Clean arm −0.109 is a mass/window-only ranker: no 076 model is identity-disjoint on the exp_089 cohort.
 - Caveat: the cohort is training identities the public scorers may have seen (exp_114: exposed 0.947 vs 0.751, board 0.376 vs 0.481). Public density slope −0.0008 is likely the same exposure; clean −0.0497 reproduces exp_048.
-- Decision pending (J): extend the Nov 8 scope to a submission with the public reranker as a board read.
+- Decision pending (J): a submission would train our reranker on the 0.481 pipeline's rank and run-time neural predictions (competitor checkpoints incl. fold-safe FPNet), which needs an explicit waiver of the no-competitor-weights rule, not an extension of the Nov 8 exp_072–080 scope. Recommended to J: keep the rule; exp_129 needs no waiver.
 
 ## exp_130 reviewed: gated FRIGID is fast enough but adds almost nothing at slot 1 — 2026-11-20
 

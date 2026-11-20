@@ -20,6 +20,6 @@ Density (MRR given reach, windows thinned to 1/8 … 1): clean 0.220 → 0.140, 
 - The public gain is on training identities the public pipeline's scorers may have seen. exp_114 showed how far exposed evidence can mislead (core43 0.947 vs 0.751 exposed, 0.376 vs 0.481 on the board). The board is the only valid test.
 - The public arm's flat density slope is most likely the same exposure (memorised features do not care about window size); it is not evidence for the pool-expansion build. The clean slope reproduces exp_048.
 
-**Eligibility:** competition data, registered COCONUT, the public baseline's features under J's v9 working assumption. A submission with the public arm extends the Nov 8 competitor-asset scope (decision put to J 2026-11-20).
+**Eligibility:** competition data, registered COCONUT, the public baseline's features under J's v9 working assumption. The public arm's 12 non-own features are the 0.481 pipeline's final rank and 10 neural_/outsider_ prediction columns from its trained networks (competitor checkpoints, including the fold-safe FPNet). A submission would train our model on competitor-model predictions, which needs an explicit waiver of the no-competitor-weights rule (CLAUDE.md), not an extension of the Nov 8 exp_072–080 scope; put to J 2026-11-20.
 
-**Next:** if J extends the scope, a Kaggle notebook: baseline, union features on the hidden set, the public reranker refit on all 512 molecules, tau 0.5, as a board read.
+**Next:** only if J waives the rule for it, a Kaggle notebook: baseline, union features on the hidden set, the public reranker refit on all 512 molecules, tau 0.5, as a board read.
