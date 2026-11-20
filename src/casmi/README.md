@@ -9,7 +9,7 @@ To use another module, add the import and re-run that command. Notebooks written
 then carry an embedded copy (whole-package, or only their imports from 2026-10-25), are
 never re-stamped, and are listed below.
 
-107 modules, 25,222 lines.
+107 modules, 25,225 lines.
 
 | module | lines | what it is for |
 |---|---:|---|
@@ -51,7 +51,7 @@ never re-stamped, and are listed below.
 | `fpnet_recipe.py` | 126 | exp_127: read the published FPNet training recipe before retraining it ourselves (Author: J) |
 | `frigid_bridge.py` | 241 | exp_103/104: FRIGID unchanged and with an adapted MIST encoder, on the class 3 benchmark (Author: J) |
 | `frigid_driver.py` | 153 | FRIGID/MIST driver that runs INSIDE the isolated Python 3.10 FRIGID environment (Author: J) |
-| `frigid_fast.py` | 329 | exp_130: a faster, gated FRIGID on the class 3 benchmark, measured as slot-1/2 promotion (Author: J) |
+| `frigid_fast.py` | 332 | exp_130: a faster, gated FRIGID on the class 3 benchmark, measured as slot-1/2 promotion (Author: J) |
 | `frigid_package.py` | 162 | exp_131: FRIGID + adapted MIST as an offline Kaggle Dataset, checked offline before publishing (Author: J) |
 | `fusion_gate.py` | 156 | Experiment 030: calibrate the Layer A / ranker fusion gate on held-out molecules (idea_074) |
 | `glacier_ranker.py` | 289 | Offline GLACIER scoring for CASMI26 exp_065 |
