@@ -1,5 +1,11 @@
 # CASMI 2026 — PROJECT STATE
 
+## exp_126 reviewed: the public reranker gains +0.044 on exposed C2 — 2026-11-20
+
+- exp_126 (`ckpts/exp_126/v1/20261120-0547`, CPU 0.6 min, rerun without legacy evidence because exp_098's run holds only `raw/`): public arm 0.801 vs baseline 0.757 on 128 report C2 molecules, +0.0437 [0.0131, 0.0758], leaders +9/−2, tau 0.5. Clean arm −0.109 is a mass/window-only ranker: no 076 model is identity-disjoint on the exp_089 cohort.
+- Caveat: the cohort is training identities the public scorers may have seen (exp_114: exposed 0.947 vs 0.751, board 0.376 vs 0.481). Public density slope −0.0008 is likely the same exposure; clean −0.0497 reproduces exp_048.
+- Decision pending (J): extend the Nov 8 scope to a submission with the public reranker as a board read.
+
 ## exp_130 reviewed: gated FRIGID is fast enough but adds almost nothing at slot 1 — 2026-11-20
 
 - exp_130 (`ckpts/exp_130/v1/20261120-0540`, A100 Good tier, 184 min) NOT_SUPPORTED, pre-registered. Gate AUC 0.804, 78% of report C3 in half the set. h1 (1 hypothesis, exp_122 formulas) 23.2 s/mol vs 75.6, gated absent recall 0.090 vs 0.104; promotion +0.0029 [−0.0026, 0.0095], and only +0.0067 even when promoting on true C3. Mined edits (comparison) beat every FRIGID arm: recall 0.179, merge +0.028, promotion +0.0144 [−0.0011, 0.0317] with 3 leaders lost, so exp_128's protected tail rule stays the deployment.
