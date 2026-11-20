@@ -76,6 +76,16 @@ def _download(url, target):
     return target
 
 
+def _probe(py):
+    """Import FRIGID's stack in the venv; a broken environment fails here with its error shown."""
+    probe = subprocess.run([str(py), '-c', 'import sys,importlib.metadata as m,torch,numpy,rdkit,safe;'
+        "print(sys.version.split()[0],torch.__version__,numpy.__version__,rdkit.__version__,m.version('safe-mol'),m.version('transformers'))"],
+        capture_output=True, text=True, env=_child_env())
+    if probe.returncode:
+        raise RuntimeError(f'FRIGID environment check failed:\n{probe.stderr[-6000:]}')
+    return dict(zip(['python', 'torch', 'numpy', 'rdkit', 'safe-mol', 'transformers'], probe.stdout.strip().splitlines()[-1].split()))
+
+
 def environment(cfg, paths):
     """Pinned FRIGID source archive, isolated venv, checkpoints kept on Drive between sessions."""
     from .class3_bench import locate
@@ -94,13 +104,7 @@ def environment(cfg, paths):
         _run([sys.executable, '-m', 'uv', 'pip', 'install', '--python', py, '--no-deps', '-e', src])
     # Every call, so a venv built before a fix was added is repaired too; a no-op once installed.
     _run([sys.executable, '-m', 'uv', 'pip', 'install', '--python', py, '--no-deps', *VENV_FIXES])
-    # Importing safe here makes a broken environment fail at setup, with its error shown.
-    probe = subprocess.run([str(py), '-c', 'import sys,importlib.metadata as m,torch,numpy,rdkit,safe;'
-        "print(sys.version.split()[0],torch.__version__,numpy.__version__,rdkit.__version__,m.version('safe-mol'),m.version('transformers'))"],
-        capture_output=True, text=True, env=_child_env())
-    if probe.returncode:
-        raise RuntimeError(f'FRIGID environment check failed:\n{probe.stderr[-6000:]}')
-    versions = probe.stdout.strip().splitlines()[-1].split()
+    versions = _probe(py)
     ckpt = locate(paths.WORK, cfg['checkpoint_dir']); ckpt.mkdir(parents=True, exist_ok=True)
     dlm = ckpt / 'DLM.ckpt'
     if not dlm.exists():
@@ -110,8 +114,7 @@ def environment(cfg, paths):
             member.name = 'DLM.ckpt'; t.extract(member, ckpt, filter='data')
     mist = _download(cfg['mist_checkpoint_url'], ckpt / Path(cfg['mist_checkpoint_url']).name)
     return dict(python=str(py), src=str(src), dlm=str(dlm), mist=str(mist),
-        versions=dict(zip(['python', 'torch', 'numpy', 'rdkit', 'safe-mol', 'transformers'], versions)),
-        sizes={p.name: p.stat().st_size for p in (dlm, mist)})
+        versions=versions, sizes={p.name: p.stat().st_size for p in (dlm, mist)})
 
 
 def spectra_payload(frame, cfg):
@@ -152,8 +155,8 @@ def settings_for(env, cfg, work, **extra):
         softmax_temp=cfg['softmax_temp'], randomness=cfg['randomness'], **extra)
 
 
-def driver(env, mode, settings, out):
-    path = Path(out) / f'{mode}_settings.json'; io.write_json(path, settings)
+def driver(env, mode, settings, out, prefix=''):
+    path = Path(out) / f'{prefix}{mode}_settings.json'; io.write_json(path, settings)
     script = Path(__file__).with_name('frigid_driver.py')
     _run([env['python'], script, mode, path], cwd=env['src'], env=_child_env(PYTHONPATH=str(Path(env['src']) / 'src')))
 

@@ -1,5 +1,15 @@
 # CASMI 2026 — PROJECT STATE
 
+## FRIGID gated sweep and offline package built: exp_130–131 — 2026-11-20
+
+- J read exp_104 (L3 recall 0.118 on absent, +0.018 [0.007, 0.031] merged, 14 better / 0 worse, but 75 s/mol) and asked to try a faster gated FRIGID and to make it more accurate. Built, unexecuted:
+  - exp_130 gated sweep (`frigid_fast.py`, Colab A100): a base-feature nothing-fits gate (exp_119 features without proposers; calibration out-of-fold, threshold at `gate_share` 0.5) picks which molecules FRIGID runs on. Arms change one or two of exp_104's settings at L3 with the exp_104 encoder: `ref_exp104` (exp_104's own rows, no GPU), `h1` (1 hypothesis, exp_122 formulas), `h1_a40`, `h1_s8` (8 spectra), `h1_n25` (25 structures), `h1_t15` (fp threshold 0.15), `h2_a50`, `h1_f099` (exp_099 formulas). Tiers Good/Better/Best = 3/5/8 arms. Per arm: recall, the exp_100 delta merge, and slot-1/2 promotion on flagged molecules (tau and slot on calibration, report once), plus projected Kaggle time (400 × share × s/mol × an assumed T4 factor 2.5). Pre-registered: the arm with the best calibration promotion MRR within 4 h; SUPPORTED if its report lower bound > 0 with no rank-1 lost. Writes `exp130_selection.json` (arm, gate coefficients and scaler, promotion rule) for the Kaggle path.
+  - exp_131 offline package (`frigid_package.py`, Colab GPU): relocatable CPython 3.10, every wheel, FRIGID source, both checkpoints and `mist_adapted.pt` into the private Dataset `casmi26-frigid-v1`; before publishing it rebuilds the venv with `pip --no-index` from the package (the Kaggle path, `frigid_package.offline_environment`) and runs one benchmark job.
+  - `frigid_bridge.driver` takes an optional file prefix; the environment import probe is now `_probe`.
+- Why promotion and not the merge: exp_118 showed tail insertion moved 1 leader in 400 on the 0.481 list, so only slot-1/2 promotion on flagged molecules can transfer.
+- Not built: exp_132, the Kaggle submission on the 0.481 baseline with gated FRIGID. It follows exp_130's selection (arm, gate share, slot) and attaches exp_131's Dataset.
+- Tests: `tests/test_frigid_fast.py` (4) pass; the class 3 / nothing-fits / board-plan tests pass except `test_class3.py::test_end_to_end_benchmark_judge_proposers_gate`, which fails the same way without these changes. Prechecks and loader checks clean. Builder `tools/build_frigid_fast_notebooks.py`.
+
 ## Mined-edits submission built: exp_128 (Colab) and exp_129 (Kaggle) — 2026-11-19
 
 - `mined_pilot.py` (idea_199). exp_128 (Colab CPU High-RAM, ~10–20 min) reads only the exp_101 and exp_121 runs on disk: paired bootstrap mined_edit minus edit020 on report; the absent-cohort hits split into homologs of their seed (chain length, methyl/alkyl/OH/OMe for H, OH↔OMe) vs other swaps, with plans re-derived and a generic-scaffold check; and the Kaggle tail rule replayed on the judge lists with δ/λ chosen on calibration, leader protected and open. It refuses to continue if it cannot reproduce exp_121's +0.0328, then publishes `casmi26-mined-edits-v1` (library + both rules).
