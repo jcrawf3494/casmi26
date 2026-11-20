@@ -9,7 +9,7 @@ To use another module, add the import and re-run that command. Notebooks written
 then carry an embedded copy (whole-package, or only their imports from 2026-10-25), are
 never re-stamped, and are listed below.
 
-107 modules, 25,225 lines.
+108 modules, 25,794 lines.
 
 | module | lines | what it is for |
 |---|---:|---|
@@ -74,12 +74,12 @@ never re-stamped, and are listed below.
 | `paths.py` | 38 | Single source of truth for paths |
 | `pool_cv.py` | 192 | Honest pool CV: a C2 estimate that can see a candidate-pool coverage failure (2026-10-18) |
 | `pool_dilution.py` | 198 | exp_048: what a denser candidate pool costs before we build one (idea_115) |
-| `post079_data.py` | 274 | Hard benchmark and truth-free candidate union for exp_087–097 (Author: J) |
+| `post079_data.py` | 303 | Hard benchmark and truth-free candidate union for exp_087–097 (Author: J) |
 | `post079_inference.py` | 154 | Full-cohort offline inference and enforced model/fusion participation records |
 | `post079_models.py` | 102 | Matched numeric encoders and candidate-aware compact/pretrained Qwen scorers |
 | `post079_selection.py` | 126 | Frozen calibration selection, paired report evidence and production refit |
 | `post079_train.py` | 193 | Resumable molecule-level ranking; calibration selects checkpoints, report never does |
-| `post079_workflow.py` | 257 | Notebook stages for candidate union, evidence ranking and controlled training |
+| `post079_workflow.py` | 249 | Notebook stages for candidate union, evidence ranking and controlled training |
 | `prefusion.py` | 244 | Fresh offline core43 inference; preserve its order and only complete short tails |
 | `prefusion_runner.py` | 80 | Child process for exp114: execute the frozen baseline through core43 only |
 | `pubchem_slice.py` | 372 | PubChem natural-product slice (exp_033, idea_081 / idea_073): a filtered PubChem for fixed slots |
@@ -94,6 +94,7 @@ never re-stamped, and are listed below.
 | `ranker_prod.py` | 482 | Production fingerprint ranker and the fused Kaggle submission (shared by both paths, 2026-10-18) |
 | `ranking_probe.py` | 228 | exp_043: actual pool interventions, same-formula ranking and representation audit |
 | `repair_probe.py` | 332 | exp_044: bounded independent 2-switch implementation and matched-budget searches |
+| `reranker_submission.py` | 548 | exp_134/135: the exp_126 PUBLIC ARM reranker as one Kaggle board read (Author: J) |
 | `router.py` | 369 | The pool-failure router (idea_090): will train + COCONUT fail on this molecule? |
 | `slate.py` | 350 | exp_025 (idea_057): shrink the candidate slate BEFORE ranking, not after |
 | `source_bias.py` | 136 | exp_031: does the path-B ranker penalise external-pool structures? (2026-10-20) |

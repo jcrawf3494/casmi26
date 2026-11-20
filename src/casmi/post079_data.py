@@ -240,26 +240,55 @@ def prebuilt_cohort(train, out, cfg):
     return target
 
 
+def union_rows(molecule_id, neutral_mass, shortlist, pool, ppm):
+    """One molecule's union: its baseline shortlist in order, then the pool's mass window."""
+    candidates = [(s,'baseline',i+1) for i,s in enumerate(shortlist)]
+    candidates += [(pool.frame.smiles.iloc[i],'mass',0) for i in pool.window(neutral_mass,ppm)]
+    seen = {}
+    for smi, source, rank in candidates:
+        key = smiles_to_inchikey14(smi)
+        if not key: continue
+        if key not in seen:
+            k,s,m,f,_,fp = sd.chemistry(smi)
+            # The metric key is authoritative, including on a second canonicalization pass.
+            seen[key] = dict(molecule_id=molecule_id,candidate_key=key,smiles=smi,
+                mass=m,formula=f,baseline_rank=0,mass_source=0)
+        if source=='baseline' and not seen[key]['baseline_rank']:seen[key]['baseline_rank']=rank
+        if source=='mass':seen[key]['mass_source']=1
+    return list(seen.values())
+
+
 def candidate_union(queries, pool, baseline, cfg):
     """No answers consumed: union mass retrieval and each baseline shortlist."""
     rows = []; lookup = {str(r.molecule_id): str(r.smiles).split(';') for r in baseline.itertuples()}
     if set(lookup) != set(queries.molecule_id): raise ValueError('Baseline cohort is incomplete or stale')
     for q in tqdm(queries[['molecule_id','neutral_mass']].itertuples(index=False),total=len(queries),desc='Union candidates',miniters=5):
-        candidates = [(s,'baseline',i+1) for i,s in enumerate(lookup[q.molecule_id])]
-        candidates += [(pool.frame.smiles.iloc[i],'mass',0) for i in pool.window(q.neutral_mass,cfg['candidate_ppm'])]
-        seen = {}
-        for smi, source, rank in candidates:
-            key = smiles_to_inchikey14(smi)
-            if not key: continue
-            if key not in seen:
-                k,s,m,f,_,fp = sd.chemistry(smi)
-                # The metric key is authoritative, including on a second canonicalization pass.
-                seen[key] = dict(molecule_id=q.molecule_id,candidate_key=key,smiles=smi,
-                    mass=m,formula=f,baseline_rank=0,mass_source=0)
-            if source=='baseline' and not seen[key]['baseline_rank']:seen[key]['baseline_rank']=rank
-            if source=='mass':seen[key]['mass_source']=1
-        rows.extend(seen.values())
+        rows.extend(union_rows(q.molecule_id, q.neutral_mass, lookup[q.molecule_id], pool, cfg['candidate_ppm']))
     return pd.DataFrame(rows)
+
+
+NEURAL_FILES = ('neural_candidate_features.parquet', 'outsider_neural_features.parquet')
+
+
+def neural_features(features, roots):
+    """Merge the baseline pipeline's own neural exports onto union rows (exp_089's merge, unchanged).
+
+    Each file is taken from the first root that holds it; a missing file, or one without SMILES,
+    adds no columns. Columns are prefixed with the file stem, e.g.
+    ``neural_candidate_features_neural_score``."""
+    for name in NEURAL_FILES:
+        path = next((Path(r) / name for r in roots if (Path(r) / name).exists()), None)
+        if path is None:
+            continue
+        f = pd.read_parquet(path)
+        if 'smiles' not in f:
+            continue
+        f['candidate_key'] = f.smiles.map(smiles_to_inchikey14)
+        cols = [c for c in f if c.startswith('neural_') and pd.api.types.is_numeric_dtype(f[c])]
+        f = f[['molecule_id', 'candidate_key'] + cols].drop_duplicates(['molecule_id', 'candidate_key'])
+        f = f.rename(columns={c: name.split('.')[0] + '_' + c for c in cols})
+        features = features.merge(f, on=['molecule_id', 'candidate_key'], how='left', validate='one_to_one')
+    return features
 
 
 def audit_table(table, queries, name):

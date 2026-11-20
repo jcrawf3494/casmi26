@@ -9,6 +9,10 @@ Full current state, decisions, and experiment history: read `PROJECT_STATE.md` F
 
 J explicitly authorized reuse of eligible public notebooks and assets for exp_072–080, including supplied Gold Apex inference resources. For this workflow that instruction overrides the earlier own-competitor-weights restriction. Exact asset rights, no-NIST evidence and version pins still require review; see docs/CONVERSATION_DECISIONS_2026-11-08.md. The executed foreign reference retains its inherited runtime checks; new project artifacts do not add hashing.
 
+## Scoped November 20 waiver (PUBLIC ARM)
+
+J waived the no-competitor-weights rule for one board read: exp_134/135, the exp_126 `public` reranker trained on the 0.481 pipeline's rank and neural/outsider prediction columns. Everything it produces is labelled PUBLIC ARM and refuses to run without that label and the waiver line in CONFIG. The waiver covers nothing else; see PROJECT_STATE.md 2026-11-20.
+
 ## Binding rules
 ALL work follows `rules.md` — read it before writing any notebook or submission.
 Key ledgers: `ideas.md` (§3b), `scored_notebooks.md` (§7), `resources_index.md` (§9 — idea fuel only).
