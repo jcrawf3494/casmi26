@@ -1,5 +1,11 @@
 # CASMI 2026 — PROJECT STATE
 
+## exp_130 reviewed: gated FRIGID is fast enough but adds almost nothing at slot 1 — 2026-11-20
+
+- exp_130 (`ckpts/exp_130/v1/20261120-0540`, A100 Good tier, 184 min) NOT_SUPPORTED, pre-registered. Gate AUC 0.804, 78% of report C3 in half the set. h1 (1 hypothesis, exp_122 formulas) 23.2 s/mol vs 75.6, gated absent recall 0.090 vs 0.104; promotion +0.0029 [−0.0026, 0.0095], and only +0.0067 even when promoting on true C3. Mined edits (comparison) beat every FRIGID arm: recall 0.179, merge +0.028, promotion +0.0144 [−0.0011, 0.0317] with 3 leaders lost, so exp_128's protected tail rule stays the deployment.
+- Decision: FRIGID with MIST's fingerprint is off the submission path; exp_131 (package) and exp_132 (submission) are not run. FRIGID returns only with a better conditioning fingerprint (relative-conditioned FRIGID, proposed to J 2026-11-20, awaiting go).
+- Next: exp_129. Record exp_126 when its rerun (without legacy evidence; exp_098's run holds only `raw/`) finishes.
+
 ## FRIGID gated sweep and offline package built: exp_130–131 — 2026-11-20
 
 - J read exp_104 (L3 recall 0.118 on absent, +0.018 [0.007, 0.031] merged, 14 better / 0 worse, but 75 s/mol) and asked to try a faster gated FRIGID and to make it more accurate. Built, unexecuted:
