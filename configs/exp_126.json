@@ -1,0 +1,53 @@
+{
+  "exp_id": "exp_126",
+  "runs_on": "colab",
+  "revision": "v1",
+  "seed": 42,
+  "tier": "Best",
+  "resume_run": null,
+  "external_data": true,
+  "cpu_threads": 2,
+  "external_assets": [
+    "public_baseline",
+    "coconut"
+  ],
+  "union_run": null,
+  "legacy_run": null,
+  "include_legacy": true,
+  "arms": [
+    "clean",
+    "public"
+  ],
+  "seeds": [
+    42,
+    1337,
+    2024,
+    7,
+    99
+  ],
+  "rounds_grid": [
+    100,
+    200,
+    400
+  ],
+  "tau_grid": [
+    0.0,
+    0.5,
+    1.0,
+    2.0,
+    "inf"
+  ],
+  "num_leaves": 15,
+  "learning_rate": 0.03,
+  "feature_fraction": 0.8,
+  "bagging_fraction": 0.8,
+  "bootstrap_draws": 2000,
+  "bar_delta": 0.005,
+  "tims_offset_mda": 0.707,
+  "density_fractions": [
+    0.125,
+    0.25,
+    0.5,
+    1.0
+  ]
+}
