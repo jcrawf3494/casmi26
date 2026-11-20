@@ -1,0 +1,23 @@
+{
+  "exp_id": "exp_134",
+  "runs_on": "colab",
+  "revision": "v1",
+  "seed": 42,
+  "tier": "Best",
+  "resume_run": null,
+  "external_data": true,
+  "cpu_threads": 2,
+  "external_assets": [
+    "public_baseline",
+    "coconut"
+  ],
+  "public_arm": "PUBLIC ARM: trained on competitor-model predictions under J's 2026-11-20 waiver, board read only",
+  "public_arm_waiver": "J, 2026-11-20, in the project thread: 'Build it but make a note that it is public arm'. Waives the no-competitor-weights rule for the exp_126 public-arm board read (exp_134/135) only.",
+  "union_run": "ckpts/exp_089/v1/20261115-2121",
+  "reranker_run": "ckpts/exp_126/v1/20261120-0547",
+  "baseline_evidence": "workflow/exp088_baseline_audit_evidence.zip",
+  "candidate_ppm": 10.0,
+  "publish": true,
+  "package_dataset": "casmi26-union-reranker-public-v1",
+  "predicted_lb": 0.47
+}

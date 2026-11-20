@@ -65,15 +65,7 @@ def union(cfg,paths,out):
     features['mass_error_ppm']=(features.mass/features.molecule_id.map(masses)-1)*1e6
     for name,table in tables.items():
         features=features.merge(table[['molecule_id','candidate_key','score']].rename(columns={'score':name}),on=['molecule_id','candidate_key'],validate='one_to_one')
-    for name in ['neural_candidate_features.parquet','outsider_neural_features.parquet']:
-        if not (root/name).exists():continue
-        f=pd.read_parquet(root/name)
-        if 'smiles' not in f:continue
-        f['candidate_key']=f.smiles.map(smiles_to_inchikey14)
-        cols=[c for c in f if c.startswith('neural_') and pd.api.types.is_numeric_dtype(f[c])]
-        f=f[['molecule_id','candidate_key']+cols].drop_duplicates(['molecule_id','candidate_key'])
-        f=f.rename(columns={c:name.split('.')[0]+'_'+c for c in cols})
-        features=features.merge(f,on=['molecule_id','candidate_key'],how='left',validate='one_to_one')
+    features=data.neural_features(features,[root])
     io.write_frame(Path(out)/'features.parquet',features)
     io.write_frame(Path(out)/'model_execution.parquet',pd.DataFrame(runtime))
     coverage=[]

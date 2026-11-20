@@ -1,5 +1,28 @@
 # CASMI 2026 — PROJECT STATE
 
+## PUBLIC ARM reranker board read built: exp_134 (Colab) and exp_135 (Kaggle) — 2026-11-20
+
+- Decision (J, 2026-11-20, project thread): "Build it but make a note that it is public arm". J waived the no-competitor-weights rule for the exp_126 public-arm board read only (exp_134/135). The waiver does not extend to any other submission; a clean (own-feature) version needs no waiver and is the follow-up if the read is positive. Recorded in CLAUDE.md "Scoped November 20 waiver".
+- `reranker_submission.py` (REVISION 1). Both notebooks refuse to run unless CONFIG carries `public_arm` = the PUBLIC ARM label and the `public_arm_waiver` line; the label is in the header banner, CONFIG, the package manifest, the printed report and results.md.
+  - exp_134 (Colab CPU High-RAM, ~15–40 min): rebuilds exp_089's union features with the Kaggle code path (baseline 25 ∪ pool 10 ppm window, `post079_data.union_rows`, mass error, `post079_data.neural_features`, `union_reranker.add_features`) and requires equality with `ckpts/exp_089/v1/20261115-2121/features.parquet` on every row and model column; re-scores exp_126's report role with the saved public bag and requires its saved scores (0.8008); refits the same 17-column model (100 rounds, 5 seeds) on all 512 molecules; publishes `casmi26-union-reranker-public-v1` (refit and evaluated bags, the 074 pool, manifest with training coverage and changed shares).
+  - exp_135 (Kaggle T4 x2, exp_113 v3 baseline inputs + the package): baseline, then per molecule neutral mass from the test spectra (074 cache encoding), the union, the features, the refit bag and tau 0.5, top 25; no-mass molecules keep their list. It raises with no submission.csv if a model column was not exported, neural coverage of baseline candidates drops >15 points, <90% of molecules are reranked, changed lists fall below half of exp_126's share, or changed leaders exceed 3× exp_126's share (floor 30%).
+- Predicted LB 0.470 (range 0.44–0.50): +0.029 if the exposed-C2 gain transferred to C1/C2; centred below 0.481 because the gain most likely rides memorised neural columns (public density slope −0.0008 vs −0.0497), cf. exp_114. Declared read: ≥0.486 transfers (build the clean version), 0.477–0.485 no effect, ≤0.476 public arm closed.
+- Refactors, behaviour unchanged: `post079_data.candidate_union` now loops over `union_rows`; the neural merge moved from `post079_workflow.union` into `post079_data.neural_features`.
+- Tests: `tests/test_reranker_submission.py` (9) pass on a synthetic union (reproduction, tamper refusal, refit, hidden rerank with fallbacks, missing export and coverage-drop refusals, canary). Full suite: 960 pass; the 25 failures/errors here all need `transformers`, which this container lacks. Prechecks and loader checks clean. Builder `tools/build_reranker_notebooks.py`.
+- Run order: merge → casmi26-code republishes → exp_134 → wait for the Dataset → exp_135. exp_129 (mined edits) stays the next submission on our own evidence; exp_135 is a separate slot.
+
+## exp_126 reviewed: the public reranker gains +0.044 on exposed C2 — 2026-11-20
+
+- exp_126 (`ckpts/exp_126/v1/20261120-0547`, CPU 0.6 min, rerun without legacy evidence because exp_098's run holds only `raw/`): public arm 0.801 vs baseline 0.757 on 128 report C2 molecules, +0.0437 [0.0131, 0.0758], leaders +9/−2, tau 0.5. Clean arm −0.109 is a mass/window-only ranker: no 076 model is identity-disjoint on the exp_089 cohort.
+- Caveat: the cohort is training identities the public scorers may have seen (exp_114: exposed 0.947 vs 0.751, board 0.376 vs 0.481). Public density slope −0.0008 is likely the same exposure; clean −0.0497 reproduces exp_048.
+- Decision pending (J): a submission would train our reranker on the 0.481 pipeline's rank and run-time neural predictions (competitor checkpoints incl. fold-safe FPNet), which needs an explicit waiver of the no-competitor-weights rule, not an extension of the Nov 8 exp_072–080 scope. Recommended to J: keep the rule; exp_129 needs no waiver. J waived it for this one board read on 2026-11-20 (exp_134/135, above).
+
+## exp_130 reviewed: gated FRIGID is fast enough but adds almost nothing at slot 1 — 2026-11-20
+
+- exp_130 (`ckpts/exp_130/v1/20261120-0540`, A100 Good tier, 184 min) NOT_SUPPORTED, pre-registered. Gate AUC 0.804, 78% of report C3 in half the set. h1 (1 hypothesis, exp_122 formulas) 23.2 s/mol vs 75.6, gated absent recall 0.090 vs 0.104; promotion +0.0029 [−0.0026, 0.0095], and only +0.0067 even when promoting on true C3. Mined edits (comparison) beat every FRIGID arm: recall 0.179, merge +0.028, promotion +0.0144 [−0.0011, 0.0317] with 3 leaders lost, so exp_128's protected tail rule stays the deployment.
+- Decision: FRIGID with MIST's fingerprint is off the submission path; exp_131 (package) and exp_132 (submission) are not run. FRIGID returns only with a better conditioning fingerprint (relative-conditioned FRIGID, proposed to J 2026-11-20, awaiting go).
+- Next: exp_129. Record exp_126 when its rerun (without legacy evidence; exp_098's run holds only `raw/`) finishes.
+
 ## FRIGID gated sweep and offline package built: exp_130–131 — 2026-11-20
 
 - J read exp_104 (L3 recall 0.118 on absent, +0.018 [0.007, 0.031] merged, 14 better / 0 worse, but 75 s/mol) and asked to try a faster gated FRIGID and to make it more accurate. Built, unexecuted:
