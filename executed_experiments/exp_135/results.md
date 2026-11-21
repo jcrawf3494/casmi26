@@ -12,4 +12,4 @@ Author: J. Reviewed 2026-11-21. **PUBLIC ARM: trained on competitor-model predic
 
 **Verdict: REJECTED (pre-registered read: 0.476 or below closes the public arm).** The exposed-cohort reranker gain does not transfer; it is the second exposed-evidence reversal after exp_114 (0.947 exposed → 0.376 board). The public arm is closed and the waiver is spent.
 
-**Next:** record the rerank block from the completed version's output (`exp135_rerank_report.json`) to separate over-trust from a feature mismatch; then exp_129 (mined edits, our own evidence).
+**Next:** nothing more to record. A saved version's Output tab (including `exp135_rerank_report.json`) is the visible run on copies of library spectra, not the scored rerun, so it cannot separate over-trust from a feature mismatch on the hidden set (corrected 2026-11-21). exp_129 followed (0.463, see its results.md).

@@ -112,14 +112,16 @@ def test_analysis_and_package_end_to_end(staged, monkeypatch):  # noqa: F811
 
 def test_exp128_exp129_notebooks_registered():
     root = Path(__file__).resolve().parents[1]
-    for name, platform in (('exp_128_mined-edits-package.ipynb', 'colab'), ('exp_129_mined-edits-submission.ipynb', 'kaggle')):
+    for name, platform in (('exp_128_mined-edits-package.ipynb', 'colab'), ('exp_129_mined-edits-submission_v2.ipynb', 'kaggle')):
         nb = json.loads((root / 'notebooks' / name).read_text())
         header = ''.join(nb['cells'][0]['source'])
         assert '**Author:** J' in header and f'**Runs on:** {platform}' in header
         source = '\n'.join(''.join(c['source']) for c in nb['cells'][1:])
         assert 'mined_pilot' in source and 'hashlib' not in source
     cfg = json.loads((root / 'configs/exp_129.json').read_text())
-    assert cfg['protect_leader'] is False and cfg['min_changed_fraction'] > 0 and cfg['predicted_lb']
+    assert cfg['protect_leader'] is True and cfg['revision'] == 'v2'          # v1 opened the leader and scored 0.463
+    assert cfg['min_changed_fraction'] > 0 and cfg['predicted_lb']
+    assert not (root / 'notebooks/exp_129_mined-edits-submission.ipynb').exists()
 
 
 def tiny_mined(tmp_path, delta):
@@ -134,8 +136,8 @@ def tiny_mined(tmp_path, delta):
     return folder
 
 
-@pytest.mark.parametrize('delta', [-100., 100.])
-def test_kaggle_apply_changes_lists_reports_moves_and_canary_reads_it(tmp_path, delta):
+@pytest.mark.parametrize('delta,protect', [(-100., False), (100., False), (-100., True)])
+def test_kaggle_apply_changes_lists_reports_moves_and_canary_reads_it(tmp_path, delta, protect):
     import torch
     from test_edit_pilot import tiny_package
     torch.set_num_threads(1)
@@ -146,7 +148,7 @@ def test_kaggle_apply_changes_lists_reports_moves_and_canary_reads_it(tmp_path, 
     control = ['C' * i + 'O' for i in range(1, 26)]
     baseline = pd.DataFrame([dict(molecule_id=m, smiles=';'.join(control)) for m in ['m', 'bad']])
     out = tmp_path / 'out'; out.mkdir()
-    cfg = dict(exp_id='exp_129', device='cpu', pool_batch=16, workers=1, reserve_seconds=0, protect_leader=False)
+    cfg = dict(exp_id='exp_129', device='cpu', pool_batch=16, workers=1, reserve_seconds=0, protect_leader=protect)
     started = time.monotonic()
     final, report = mp.apply_to_baseline(edits, mined, baseline, test, cfg, out, started, started + 600)
     assert len(final) == 2 and final.smiles.str.split(';').map(len).eq(25).all()
@@ -156,8 +158,10 @@ def test_kaggle_apply_changes_lists_reports_moves_and_canary_reads_it(tmp_path, 
     bad = final.set_index('molecule_id').smiles['bad'].split(';')
     assert bad == control                                           # no spectra: baseline kept as is
     gate = dict(min_proposed_fraction=.4, min_changed_fraction=.25)
-    if delta < 0:                                                   # everything beats the margin: the leader is open
-        assert report['changed_lists'] == 1 and report['changed_leaders'] == 1 and report['ranks_moved'] > 0
+    if delta < 0:                                                   # everything beats the margin
+        kept = final.set_index('molecule_id').smiles['m'].split(';')[0] == control[0]
+        assert kept is protect                                      # v2 keeps the leader; v1 opened it
+        assert report['changed_lists'] == 1 and report['changed_leaders'] == int(not protect) and report['ranks_moved'] > 0
         assert ex.at['m', 'pushed_out'] == ex.at['m', 'inserted'] > 0
         mp.canary(report, gate)
         mp.print_report(report, 60., started, dict(maximum_seconds=28800, **gate))

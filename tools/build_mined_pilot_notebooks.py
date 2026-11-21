@@ -17,15 +17,18 @@ COMMON = dict(revision='v1', seed=42, tier='Best', resume_run=None, external_dat
 CPU_PINS = ['rdkit==2026.03.3', 'tqdm==4.67.1', 'nbformat==5.10.4']
 ATTACH_129 = ['casmi26-code', 'casmi26-edit-pilot-v1', 'casmi26-mined-edits-v1'] + BASELINE_ATTACH
 PREDICTED = 0.487
+DATE_129 = '2026-11-21'
+PREDICTED_129 = 0.481          # v2, leader protected; v1 (leader open, 0.487 predicted) scored 0.463
+NOTEBOOK_129 = 'exp_129_mined-edits-submission_v2.ipynb'
 
 CFG_128 = dict(exp_id='exp_128', runs_on='colab', **COMMON, external_assets=['coconut'], benchmark_run=None, judge_run=None,
                edits_run=None, mined_edits_run='ckpts/exp_121/v1/20261118-2121', workers=8, formula_floor=-10.,
                delta_grid=[0., 1., 2., 4., 8.], lambda_grid=[0., .5, 1.], bootstrap_draws=2000, publish=True,
                package_dataset='casmi26-mined-edits-v1', predicted_lb=PREDICTED)
-CFG_129 = dict(exp_id='exp_129', runs_on='kaggle', **COMMON, external_assets=['public_baseline', 'coconut'],
-               package_dataset='casmi26-edit-pilot-v1', mined_dataset='casmi26-mined-edits-v1', predicted_lb=PREDICTED,
+CFG_129 = dict(exp_id='exp_129', runs_on='kaggle', **{**COMMON, 'revision': 'v2'}, external_assets=['public_baseline', 'coconut'],
+               package_dataset='casmi26-edit-pilot-v1', mined_dataset='casmi26-mined-edits-v1', predicted_lb=PREDICTED_129,
                device='cuda:0', pool_batch=16384, workers=4, maximum_seconds=28800, reserve_seconds=1800,
-               baseline_mode='reproduce', force_full_visible=True, protect_leader=False,
+               baseline_mode='reproduce', force_full_visible=True, protect_leader=True,
                min_proposed_fraction=0.5, min_changed_fraction=0.05)
 
 HEADER_128 = f'''# exp_128 — exp_121 mined edits: three checks, then the Kaggle package
@@ -52,29 +55,33 @@ Run after the PR with `casmi.mined_pilot` merges and `casmi26-code` republishes.
 Credits: J's exp_099–101 and exp_121 work.
 '''
 
-HEADER_129 = f'''# exp_129 — Mined edits on the 0.481 baseline (Kaggle submission)
-- **exp_id:** exp_129 · **revision:** v1 · **Date:** {DATE} · **Author:** J
-- **Hypothesis:** exp_121 mined-edit proposals, inserted into the reproduced 0.481 lists with the tail rule exp_128 chose on calibration (leader open), raise hidden MRR@25 above 0.481; the gain comes from class 3 molecules, where the baseline scores zero.
+HEADER_129 = f'''# exp_129 v2 — Mined edits on the 0.481 baseline, leader protected (Kaggle submission)
+- **exp_id:** exp_129 · **revision:** v2 · **Date:** {DATE_129} · **Author:** J
+- **Hypothesis:** with the 0.481 leader kept, exp_121 mined-edit proposals inserted into slots 2–25 of the reproduced lists by exp_128's protected tail rule (δ 1.0, chosen on calibration) raise hidden MRR@25 above 0.481; the gain comes from class 3 molecules, where the baseline leader is wrong and a correct proposal can earn up to 1/2. v1 opened the leader and scored 0.463, so this run also splits that loss: the tail's effect is v2 − 0.481 and the cost of opening the leader is v1 − v2.
 - **Idea link:** idea_199; idea_188 / exp_121; docs/EDIT_SUBMISSION_RUNBOOK.md for the shared baseline path
-- **Inputs / Upstream:** the SAME baseline attachments and versions as the scored exp_113 v3 run; the processed exp_112 `casmi26-edit-pilot-v1` (exp_100 judge checkpoints, pool, exp_099 formula scorer, wheels); the processed exp_128 `casmi26-mined-edits-v1` (library and rule). exp_101 edits and Qwen are NOT applied: the only difference from the baseline is the mined edits.
-- **Outputs:** `submission.csv` (Kaggle's required name), `exp129_baseline_submission.csv`, `exp129_mined_execution.parquet` (status, ranks moved and timings per molecule), `exp129_mined_proposals.parquet`, `exp129_mined_participation.json`, `exp129_submission_manifest.json`, `exp129_metrics.json`, `exp129_results.md`; `exp129_baseline_stage/` holds the supplied pipeline's own file names.
+- **Inputs / Upstream:** the SAME baseline attachments and versions as the scored exp_113 v3 run; the processed exp_112 `casmi26-edit-pilot-v1` (exp_100 judge checkpoints, pool, exp_099 formula scorer, wheels); the processed exp_128 `casmi26-mined-edits-v1` (library and both rules). exp_101 edits and Qwen are NOT applied: the only difference from the baseline is the mined edits. Same attachments and versions as the scored v1 run.
+- **Outputs:** `submission.csv` (Kaggle's required name), `exp129_baseline_submission.csv`, `exp129_mined_execution.parquet` (status, ranks moved and timings per molecule), `exp129_mined_proposals.parquet`, `exp129_mined_participation.json`, `exp129_submission_manifest.json`, `exp129_metrics.json`, `exp129_results.md`; `exp129_baseline_stage/` holds the supplied pipeline's own file names. The run folder is `ckpts/exp_129/v2/<stamp>`.
 - **Runs on:** kaggle
 - **Attach on Kaggle:** {', '.join(ATTACH_129)}
-- **Runtime plan:** Kaggle GPU T4 x2, internet OFF, 4 CPU cores. Baseline about 2.7 h (157–162 min in exp_113 v2/v3). Judge load and pool embeddings about 5–10 min; encode and relatives 2–5 min. Proposals are CPU-bound: exp_121 measured 10.6 s per molecule per worker on Colab High-RAM with 8 workers, so 400 molecules on Kaggle's 4 cores is about 18–35 min (Kaggle cores are slower; unmeasured here). Judge scoring and insertion about 3–10 min. Total about 3.3–4 h of the 9 h limit. `maximum_seconds` (8 h) is the deadline; the proposer stops `reserve_seconds` (30 min) before it, and molecules not reached keep their baseline list. Cell 03 prints every phase next to the remaining budget. Good/Better/Best identical.
-- **Dataset eligibility:** the exp_113 v3 baseline inputs under J's recorded v9 working assumption, registered COCONUT, J's own exp_100 judge and exp_121 library. No new asset, no NIST. Match the integer Dataset versions of the successful exp_113 v3 run.
-- **Predicted LB:** {PREDICTED} (range about 0.476–0.500). Anchor: exp_121's +0.033 report delta on a benchmark that is half absent; the hidden test is about one third class 3, so about +0.022 if the hidden lists behave like the judge's; then discounted by half to three quarters because the tail rule is stricter than the benchmark merge, the 0.481 lists are not the judge's lists, and real class 3 answers are likely farther from the pool than benchmark answers (exp_128's homolog split measures how much of the gain is homologs). The downside is leader losses on class 2 molecules with the leader open. Hidden C1/C2/C3 and overall CV are unavailable.
+- **Runtime plan:** Kaggle GPU T4 x2, internet OFF, 4 CPU cores. As v1, which completed and scored: baseline about 2.7 h (157–162 min in exp_113 v2/v3), judge load and pool embeddings about 5–10 min, encode and relatives 2–5 min, proposals about 18–35 min on 4 cores, judge scoring and insertion about 3–10 min; about 3.3–4 h of the 9 h limit. `maximum_seconds` (8 h) is the deadline; the proposer stops `reserve_seconds` (30 min) before it, and molecules not reached keep their baseline list. Cell 03 prints every phase next to the remaining budget. Good/Better/Best identical.
+- **Dataset eligibility:** the exp_113 v3 baseline inputs under J's recorded v9 working assumption, registered COCONUT, J's own exp_100 judge and exp_121 library. No new asset, no NIST. Match the integer Dataset versions of the scored v1 run.
+- **Predicted LB:** {PREDICTED_129} (range about 0.474–0.488). Anchor: exp_128 replayed this rule on the judge's lists at +0.023 [0.012, 0.036] with no leader lost, on a benchmark that is half absent, so about +0.015 at the hidden set's one-third class 3 share if it transferred. Centred on no change because tail insertion has never moved the board (exp_113 v3 and exp_118 both 0.481), and v1 showed that margins calibrated on the judge's lists do not carry over to the 0.481 lists; in the tail the same mismatch can push correct slot-2–5 answers down. Hidden C1/C2/C3 and overall CV are unavailable.
+- **Read (set before the run):** 0.486 or above, the tail pays: v2 becomes the control and more class 3 generation for the tail is worth building. 0.477–0.485, no effect: tail insertion is not a score lever (the third neutral read after exp_113 and exp_118); generation has to reach slot 1 behind a gate calibrated on the 0.481 lists. 0.476 or below: the judge misorders the 0.481 tails too, and judge-scored insertion into these lists is closed.
 - **Verdict:** _(fill after execution)_
+
+## Changelog
+- v2 (2026-11-21): `protect_leader` True (exp_128's protected rule, δ 1.0); predicted LB 0.481 with a set read. v1 (leader open, δ 2.0, predicted 0.487) scored 0.463.
 
 ## What this run does
 The supplied pipeline reproduces the 0.481 lists. Then: (1) on GPU, the exp_100 judge encodes each molecule's spectra and picks its 20 best pool relatives within ±150 Da, as exp_121 seeded; (2) on 4 spawned CPU workers, the mined library proposes one- and two-step swaps within 10 ppm of the neutral mass, with metric keys and fingerprints; (3) on GPU, every proposal and every baseline candidate gets a judge score, and the tail rule inserts a proposal only above a tail of baseline candidates whose every judge score it beats by the calibrated margin.
 
-`protect_leader` (CONFIG) chooses which of exp_128's two calibrated rules is used. **False (default):** a proposal that beats the whole list takes slot one; tail-only inserts can earn at most 1/2 per molecule, and exp_113 showed they do not move the score. **True:** leader kept.
+`protect_leader` (CONFIG) chooses which of exp_128's two calibrated rules is used. **True (v2 default):** the 0.481 leader is kept, and the run stops if any leader changes; a proposal enters slot 2 or lower, so a correct one earns at most 1/2. **False (v1):** a proposal that beats the whole list takes slot one; it scored 0.463.
 
 ## Before submission.csv is written
-Cell 03 prints, in one block: how many of the lists changed, how many leaders changed, how many proposals went in, how many baseline ranks moved (total shift and how many were pushed out of the 25), and the runtime of every phase next to what remains of the 9 h. **If the changed-list count is near zero, this submission is not worth a slot and the integration needs fixing** (exp_116 spent a slot with 0 changed lists). The run enforces this: it raises, and writes no submission.csv, if fewer than `min_changed_fraction` (5%) of lists changed or the proposer ran for fewer than `min_proposed_fraction` (50%) of molecules. This holds on Kaggle's hidden rerun too, so a returned score means the mined edits really changed the scored lists. Set `min_changed_fraction` below exp_128's report changed fraction if that replay was lower.
+Cell 03 prints, in one block: how many of the lists changed, how many leaders changed (0 here), how many proposals went in, how many baseline ranks moved (total shift and how many were pushed out of the 25), and the runtime of every phase next to what remains of the 9 h. **If the changed-list count is near zero, this submission is not worth a slot and the integration needs fixing** (exp_116 spent a slot with 0 changed lists). The run enforces this: it raises, and writes no submission.csv, if fewer than `min_changed_fraction` (5%) of lists changed or the proposer ran for fewer than `min_proposed_fraction` (50%) of molecules. This holds on Kaggle's hidden rerun too, so a returned score means the mined edits really changed the scored lists. exp_128's protected replay changed 94% of report lists. The Output tab shows the visible run (copies of library spectra), not the scored rerun.
 
 ## Run instructions
-Select Internet OFF, GPU T4 x2, attach the listed inputs (the exp_113 v3 versions plus the processed exp_128 Dataset), Run All / Save Version. Read the block above before submitting; submit `submission.csv` only after a successful Save Version.
+Select Internet OFF, GPU T4 x2, attach the listed inputs (the same versions as the scored v1 run), Run All / Save Version. Read the block above before submitting; submit `submission.csv` only after a successful Save Version.
 
 Credits: all original baseline notices and docs/ATTRIBUTION_REPRODUCTION_2026-11-08.md are preserved. The judge, the mined library and this wiring are J's work.
 '''
@@ -125,7 +132,7 @@ def main():
           "mined_pilot.finish(OUT, CONFIG, METRICS, CASMI_CODE_INFO)\n"
           "print('[cell 04 done] elapsed minutes:', round(METRICS['elapsed_seconds'] / 60, 1))\n"
           "print('Download this executed notebook. When Kaggle finishes processing casmi26-mined-edits-v1, run exp_129.')\n")
-    build('exp_129_mined-edits-submission.ipynb', HEADER_129, CFG_129, kaggle_setup(guard),
+    build(NOTEBOOK_129, HEADER_129, CFG_129, kaggle_setup(guard),
           "# [cell 03] Workflow: reproduce the baseline, then mined edits per molecule (prints changes and budget; raises if near zero)\n"
           "METRICS = mined_pilot.infer(CONFIG, paths, OUT, EDITS, MINED)\n"
           "print('[cell 03 done]', METRICS['verdict'], json.dumps(METRICS['mined'], indent=2, default=str))\n",

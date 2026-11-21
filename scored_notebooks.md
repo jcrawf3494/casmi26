@@ -148,3 +148,11 @@ CPU cached-evidence experiment, not a submitted notebook. No new LB or forecast.
 
 Calibration: predicted 0.470, got 0.399 (−0.071 vs prediction). exp_126's +0.0437 on exposed C2 reversed to −0.082 on the board, the second such reversal after exp_114. A gain measured on the exp_088 cohort with the pipeline's own neural features is not evidence for the hidden set.
 
+
+## exp129 mined edits, leader open — reported 2026-11-21
+
+| Sub tag | Date | Label | exp_id | Executed notebook | Kaggle datasets (pinned) | CV C1/C2/C3/all | Predicted LB | Public LB | Private LB | Final pick? | Notes |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| not supplied | reported 11-21 | exp_121 mined edits inserted into the reproduced 0.481 lists, exp_128 open rule (δ 2.0, λ 0) | exp_129 v1 | exp_129_mined-edits-submission (80-second snapshot only) | casmi26-code (21560f7); casmi26-edit-pilot-v1; casmi26-mined-edits-v1; exp_113 v3 baseline set (datasetVersion ids 20444841, 21021253, 21057797, 21146315, 21147023, 21320784, 21343139, 21543924, 21884303, 21891944, 22123236, 22479661, 22517976; slug mapping unconfirmed) | unavailable/unavailable/unavailable/unavailable | 0.487 (0.476–0.500) | **0.463** | | No | J-reported. −0.018 vs 0.481, below the predicted range. Leader open; canary passed. See executed_experiments/exp_129/results.md. |
+
+Calibration: predicted 0.487, got 0.463 (−0.024 vs prediction). The slot-1 margin was chosen on the judge's own lists and did not carry over to the 0.481 lists. A saved version's Output tab is the visible run, so neither this nor exp_135's report can say what changed in the scored rerun.
