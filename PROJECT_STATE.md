@@ -1,5 +1,21 @@
 # CASMI 2026 — PROJECT STATE
 
+## exp_129 scored 0.463: opening the leader loses; v2 with the leader protected built — 2026-11-21
+
+- exp_129 v1 (`ckpts/exp_129/v1/20261120-2007`, Kaggle T4 x2, code `21560f7`, exp_128 open rule δ 2.0, λ 0, floor −10) J-reported public LB **0.463**, −0.018 vs the 0.481 control (about 7 reciprocal-rank units, the same as 14 correct leaders pushed to slot 2); predicted 0.487 (0.476–0.500). REJECTED for the open leader. The canary passed, so the mined edits did change the scored lists.
+- Likely cause, not measured: δ 2.0 was chosen on the judge's own lists, where the slot-1 bar is the judge's own top pick. On the 0.481 lists the bar is the best-judged candidate of a list the judge did not choose, and mined proposals (relatives of the judge's best pool seeds) clear it more easily, displacing leaders the 0.481 pipeline had right. Same mismatch as exp_118 (there Qwen's lower scores gated everything out). Rule from here: a slot-1 margin counts only if calibrated on the 0.481 lists themselves.
+- The upload is an 80-second snapshot, and a saved version's Output tab is the visible run, so the hidden changed-leader count is not recoverable.
+- exp_128 (`ckpts/exp_128/v1/20261120-0507`, Colab CPU) recorded now in experiments.csv: paired mined − edit020 +0.0098 [−0.0043, +0.0244]; 34/66 reached absent answers are homologs of their seed; replay protected δ 1.0 +0.0231 [0.0125, 0.0356], 0 lost; open δ 2.0 +0.0278 [0.0138, 0.0422], 1 lost, 42/296 leaders changed.
+- Built: `notebooks/exp_129_mined-edits-submission_v2.ipynb` (revision v2, `protect_leader` True, exp_128's protected rule δ 1.0; same attachments and versions as the scored v1). Predicted 0.481 (0.474–0.488): +0.015 if the replay transferred at a one-third class 3 share, centred on no change because tail insertion has never moved the board (exp_113 v3, exp_118). Read: ≥0.486 the tail pays and v2 becomes the control; 0.477–0.485 tail insertion is not a score lever; ≤0.476 judge-scored insertion into the 0.481 lists is closed. v1 − v2 is the cost of opening the leader. No code change; builder `tools/build_mined_pilot_notebooks.py`, test covers the protected path.
+- Next: exp_129 v2 if J spends the slot. exp_133 ideas still await J's go; their value depends on the same tail-versus-slot-1 question.
+
+## exp_135 scored 0.399: the public-arm reranker does not transfer — 2026-11-21
+
+- exp_135 (`ckpts/exp_135/v1/20261120-2055`, Kaggle T4 x2, code `21560f7`, refit bag, tau 0.5) J-reported public LB **0.399**, −0.082 vs the 0.481 control; predicted 0.470. Pre-registered read (≤0.476) → REJECTED: the public arm is closed and J's 2026-11-20 waiver is spent. The canary passed, so the score is a read of the reranker.
+- Second exposed-evidence reversal (exp_114: 0.947 exposed → 0.376 board; exp_126: +0.0437 exposed → −0.082 board). Rule of thumb from here: nothing trained or selected on the exp_088 cohort with the pipeline's own neural columns counts as evidence for the hidden set.
+- The uploaded notebook and log are 2-minute snapshots. A saved version's Output tab (including `exp135_rerank_report.json`) is the visible run on copies of library spectra, not the scored rerun, so it cannot say how many hidden leaders changed; not needed. A −0.082 drop is about 33 reciprocal-rank units over 400 molecules, which needs dozens of correct leaders pushed down.
+- Next (superseded 2026-11-21): exp_129 scored 0.463, see above.
+
 ## PUBLIC ARM reranker board read built: exp_134 (Colab) and exp_135 (Kaggle) — 2026-11-20
 
 - Decision (J, 2026-11-20, project thread): "Build it but make a note that it is public arm". J waived the no-competitor-weights rule for the exp_126 public-arm board read only (exp_134/135). The waiver does not extend to any other submission; a clean (own-feature) version needs no waiver and is the follow-up if the read is positive. Recorded in CLAUDE.md "Scoped November 20 waiver".
