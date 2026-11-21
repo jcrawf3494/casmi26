@@ -138,3 +138,13 @@ Calibration: the0.481 reference exceeded the observed0.376 by0.105; exposed088 c
 ## exp115 selective leader analysis built — 2026-11-14
 
 CPU cached-evidence experiment, not a submitted notebook. No new LB or forecast. Compares full baseline, always earlier leader and calibration-selected leader promotion on fixed final tails. Previously inspected088C2 cohort is development evidence; even a passing report stays undeployable pending fresh confirmation. See docs/LEADER_GATE_RUNBOOK.md.
+
+
+## exp135 PUBLIC ARM reranker board read — reported 2026-11-21
+
+| Sub tag | Date | Label | exp_id | Executed notebook | Kaggle datasets (pinned) | CV C1/C2/C3/all | Predicted LB | Public LB | Private LB | Final pick? | Notes |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| not supplied | reported 11-21 | PUBLIC ARM: exp_126 reranker (refit, tau 0.5) over baseline 25 ∪ pool 10 ppm window | exp_135 v1 | exp_135_public-reranker-submission (2-minute snapshot only; completed copy pending) | casmi26-code (21560f7); casmi26-union-reranker-public-v1; exp_113 v3 baseline set (datasetVersion ids 20444841, 21021253, 21057797, 21146315, 21147023, 21320784, 21343139, 21543924, 21884303, 21891944, 22517976, 22518756; slug mapping unconfirmed) | unavailable/unavailable/unavailable/unavailable | 0.470 (0.44–0.50) | **0.399** | | No | J-reported. PUBLIC ARM under J's 2026-11-20 waiver, board read only. −0.082 vs 0.481. Pre-registered read: public arm closed. See executed_experiments/exp_135/results.md. |
+
+Calibration: predicted 0.470, got 0.399 (−0.071 vs prediction). exp_126's +0.0437 on exposed C2 reversed to −0.082 on the board, the second such reversal after exp_114. A gain measured on the exp_088 cohort with the pipeline's own neural features is not evidence for the hidden set.
+

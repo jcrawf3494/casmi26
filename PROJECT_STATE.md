@@ -1,5 +1,12 @@
 # CASMI 2026 — PROJECT STATE
 
+## exp_135 scored 0.399: the public-arm reranker does not transfer — 2026-11-21
+
+- exp_135 (`ckpts/exp_135/v1/20261120-2055`, Kaggle T4 x2, code `21560f7`, refit bag, tau 0.5) J-reported public LB **0.399**, −0.082 vs the 0.481 control; predicted 0.470. Pre-registered read (≤0.476) → REJECTED: the public arm is closed and J's 2026-11-20 waiver is spent. The canary passed, so the score is a read of the reranker.
+- Second exposed-evidence reversal (exp_114: 0.947 exposed → 0.376 board; exp_126: +0.0437 exposed → −0.082 board). Rule of thumb from here: nothing trained or selected on the exp_088 cohort with the pipeline's own neural columns counts as evidence for the hidden set.
+- Pending: the uploaded notebook and log are 2-minute snapshots. The completed version's `exp135_rerank_report.json` (changed lists/leaders, neural coverage training vs hidden) will say whether this was over-trust of the neural columns or a training/Kaggle feature mismatch. A −0.082 drop is about 33 reciprocal-rank units over 400 molecules, which needs dozens of correct leaders pushed down.
+- Next: exp_129 (mined edits, our own scaffold-disjoint evidence) remains the next submission.
+
 ## PUBLIC ARM reranker board read built: exp_134 (Colab) and exp_135 (Kaggle) — 2026-11-20
 
 - Decision (J, 2026-11-20, project thread): "Build it but make a note that it is public arm". J waived the no-competitor-weights rule for the exp_126 public-arm board read only (exp_134/135). The waiver does not extend to any other submission; a clean (own-feature) version needs no waiver and is the follow-up if the read is positive. Recorded in CLAUDE.md "Scoped November 20 waiver".
