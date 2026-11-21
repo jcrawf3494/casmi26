@@ -1,0 +1,37 @@
+{
+  "exp_id": "exp_142",
+  "runs_on": "colab",
+  "revision": "v1",
+  "seed": 42,
+  "tier": "Best",
+  "resume_run": null,
+  "external_data": true,
+  "cpu_threads": 2,
+  "external_assets": [
+    "coconut",
+    "frigid",
+    "mist_encoders"
+  ],
+  "benchmark_run": null,
+  "judge_run": null,
+  "frigid_adapted_run": "ckpts/exp_104/v1/20261119-0107",
+  "hidden": 1024,
+  "dropout": 0.2,
+  "prior_logit": 2.0,
+  "lr": 0.001,
+  "weight_decay": 0.0001,
+  "epochs": 40,
+  "batch": 128,
+  "pos_weight": 1.0,
+  "thresholds": [
+    0.1,
+    0.15,
+    0.2,
+    0.25,
+    0.3,
+    0.35,
+    0.4,
+    0.5
+  ],
+  "bootstrap_draws": 2000
+}

@@ -1,0 +1,35 @@
+{
+  "exp_id": "exp_140",
+  "runs_on": "kaggle",
+  "revision": "v1",
+  "seed": 42,
+  "tier": "Best",
+  "resume_run": null,
+  "external_data": true,
+  "cpu_threads": 2,
+  "external_assets": [
+    "public_baseline",
+    "coconut"
+  ],
+  "package_dataset": "casmi26-edit-pilot-v1",
+  "device": "cuda:0",
+  "pool_batch": 16384,
+  "workers": 4,
+  "maximum_seconds": 28800,
+  "reserve_seconds": 1800,
+  "baseline_mode": "reproduce",
+  "force_full_visible": true,
+  "arm": "hedge",
+  "host_ruling": null,
+  "hedge_depth": 5,
+  "hedge_per_candidate": 2,
+  "variants": [
+    "V1",
+    "V2",
+    "CUSTOM"
+  ],
+  "min_variants": 2,
+  "rrf_offset": 60,
+  "final_weight": 2.0,
+  "predicted_lb": 0.482
+}

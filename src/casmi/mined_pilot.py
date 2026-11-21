@@ -435,6 +435,12 @@ def apply_to_baseline(edit_folder, mined_folder, baseline, test, cfg, out, start
     t0 = time.monotonic(); out = Path(out); t = tag(cfg)
     edit_policy = validate_edits(edit_folder)['policy']; manifest = validate_package(mined_folder)
     rule = dict(manifest['policy'][f"protect_leader_{bool(cfg['protect_leader'])}"])
+    # exp_138 only: the margin ladder sets delta (and optionally lambda) per submission from CONFIG.
+    # Absent these keys the packaged, calibration-chosen rule is used unchanged (exp_129).
+    if cfg.get('delta_override') is not None:
+        rule.update(delta=float(cfg['delta_override']), source='CONFIG delta_override')
+        if cfg.get('lambda_override') is not None:
+            rule['lam'] = float(cfg['lambda_override'])
     if rule['delta'] is None:
         raise RuntimeError('exp_128 calibration chose "leave the baseline alone" for this rule; nothing to submit')
     mcfg = manifest['mined']; floor = rule['formula_floor']

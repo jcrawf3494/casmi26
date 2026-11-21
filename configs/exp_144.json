@@ -1,0 +1,27 @@
+{
+  "exp_id": "exp_144",
+  "runs_on": "kaggle",
+  "revision": "v1",
+  "seed": 42,
+  "tier": "Best",
+  "resume_run": null,
+  "external_data": true,
+  "cpu_threads": 2,
+  "external_assets": [
+    "public_baseline",
+    "coconut"
+  ],
+  "package_dataset": "casmi26-edit-pilot-v1",
+  "device": "cuda:0",
+  "pool_batch": 16384,
+  "workers": 4,
+  "maximum_seconds": 28800,
+  "reserve_seconds": 1800,
+  "baseline_mode": "reproduce",
+  "force_full_visible": true,
+  "duel_dataset": "casmi26-duel-v1",
+  "swaps": 25,
+  "min_p": 0.5,
+  "min_swapped_fraction": 0.6,
+  "predicted_lb": 0.483
+}
