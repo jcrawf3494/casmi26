@@ -1,5 +1,13 @@
 # CASMI 2026 — PROJECT STATE
 
+## exp_136 and exp_142 reviewed: router worth a slot-2 read, relative fingerprints closed — 2026-11-22
+
+- exp_136 (`ckpts/exp_136/v1/20261122-2143`, Colab CPU, code v36 `51e4ccb`) ROUTER_WORTH_BOARD_READS; RELATIVE_CONDITIONING_WEAK. Router report AUC 0.802 [0.751, 0.849]; π at K 50 0.94 [0.81, 1.00], K 100 0.84 [0.76, 0.92]. But the best mined proposal is the answer on only 0.06–0.10 of flagged class 3 molecules (the 0.24 used in the discussion was any-rank recall), so slot 2 pays small (+0.005 at K 50, +0.008 at K 100, both splits) and slot 1 is not trusted (report PAYS at K 20/50 on few molecules; calibration MAYBE/NO). `casmi26-router-gate-v1` publication requested; record its integer version before exp_137.
+- Relatives vs MIST on absent molecules: relative top-1 Tanimoto 0.353 vs adapted MIST 0.457 (−0.112 [−0.138, −0.087]); even the label-chosen best of 10 relatives is 0.488.
+- exp_142 (`ckpts/exp_142/v1/20261122-2144`, Colab GPU) DELTA_FP_NOT_BETTER_THAN_MIST: report model 0.351 vs MIST 0.437 (−0.090 [−0.121, −0.059]); +0.014 over the relative.
+- Decisions: relative-conditioned FRIGID (idea_201) is closed; MIST stays the conditioning fingerprint. exp_141: Good tier without `blend25` (base, token, per_spectrum), `delta_fp` skipped. exp_137 runs as built (K 50, slot 2).
+- Next: exp_139, exp_143 (rerun after the Drive dropout), then exp_137 and exp_141.
+
 ## Aggressive ideas built: exp_136–144 — 2026-11-21
 
 - Request (J, 2026-11-21, project thread): discuss aggressive ideas to move the score, then "find more aggressive ideas. C3 is where we have the most room but C2 is still losing points. and did we use frigid correctly?", then "build all the notebooks needed for these … and put it in a PR". Nine notebooks, one builder (`tools/build_aggressive_notebooks.py`), tests `tests/test_aggressive_ideas.py`. Nothing run.
