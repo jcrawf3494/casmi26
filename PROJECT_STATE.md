@@ -6,7 +6,8 @@
 - Relatives vs MIST on absent molecules: relative top-1 Tanimoto 0.353 vs adapted MIST 0.457 (−0.112 [−0.138, −0.087]); even the label-chosen best of 10 relatives is 0.488.
 - exp_142 (`ckpts/exp_142/v1/20261122-2144`, Colab GPU) DELTA_FP_NOT_BETTER_THAN_MIST: report model 0.351 vs MIST 0.437 (−0.090 [−0.121, −0.059]); +0.014 over the relative.
 - Decisions: relative-conditioned FRIGID (idea_201) is closed; MIST stays the conditioning fingerprint. exp_141: Good tier without `blend25` (base, token, per_spectrum), `delta_fp` skipped. exp_137 runs as built (K 50, slot 2).
-- Next: exp_139, exp_143 (rerun after the Drive dropout), then exp_137 and exp_141.
+- exp_143 (`ckpts/exp_143/v1/20261122-2155`, Colab CPU) DUEL_WORTH_BOARD_READS: report pair AUC 0.971 [0.958, 0.982], accuracy 0.890 vs judge-only 0.840; judge top-two swaps at K 25 +0.0135 report (12 helped, 4 hurt), +0.0101 calibration. Only 22–30 lists clear p > 0.5, so exp_144 stays at K 25 (predicted 0.483). `casmi26-duel-v1` publication requested. A first attempt hit a Drive dropout (Errno 103) at the first file read; remount and rerun was enough.
+- Next: exp_139; then exp_144 and exp_137 once their Datasets are processed; exp_141 Good tier without blend25.
 
 ## Aggressive ideas built: exp_136–144 — 2026-11-21
 
