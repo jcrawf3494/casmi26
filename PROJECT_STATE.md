@@ -1,5 +1,24 @@
 # CASMI 2026 — PROJECT STATE
 
+## Aggressive ideas built: exp_136–144 — 2026-11-21
+
+- Request (J, 2026-11-21, project thread): discuss aggressive ideas to move the score, then "find more aggressive ideas. C3 is where we have the most room but C2 is still losing points. and did we use frigid correctly?", then "build all the notebooks needed for these … and put it in a PR". Nine notebooks, one builder (`tools/build_aggressive_notebooks.py`), tests `tests/test_aggressive_ideas.py`. Nothing run.
+- FRIGID review against the pinned repo (5adba44): our decoding settings (max_peaks 10, threshold 0.187, n_required 10, max_attempts 100, batch 16) match FRIGID's own MassSpecGym config. What we never ran: the NGBoost token-length model ("FRIGID-base requires an NGBoost model") and ICEBERG-guided refinement (`IcebergSampler`); we also average MIST probabilities over spectra and drop negative-mode spectra. A correction to the thread: an earlier message said n_required/max_peaks deviated; they do not.
+- Board arithmetic used throughout: MRR = 0.16 m1 + 0.45 m2 + 0.39 m3, 0.481 → m2 ≈ 0.74, m3 ≈ 0. Slot 1 on a flagged molecule pays when π·g > (1 − π)·L1 with L1 = Σ p_k (1/k − 1/(k+1)) over the 0.481 non-C3 rank shares (assumed in exp_136 CONFIG, L1 ≈ 0.38–0.40, break-even ≈ 0.62); slot 2 when π·g/2 > (1 − π)·L2 (L2 ≈ 0.015). exp_125's cut probes would replace the assumed shares.
+- Built (`notebooks/`):
+  - exp_136 `slot1_checks.py` (Colab CPU): router on Kaggle-computable features, π/g/break-even per K (20/50/100) and slot, restated at base rate 0.39; judge top-relative Morgan-4096 Tanimoto vs exp_103/104 MIST L2 on absent molecules; publishes `casmi26-router-gate-v1`.
+  - exp_137 `router_board.py` (Kaggle): baseline, then the best fresh mined edit into slot 2 (or 1) on the K gate-ranked molecules only; raises if <80% of K promoted. Predicted 0.483.
+  - exp_138 (Kaggle): exp_129 v1 with `delta_override` 4.0 (new key in `mined_pilot.apply_to_baseline`; absent = packaged rule, so exp_129 is unchanged; REVISION stays 1). Predicted 0.474.
+  - exp_139 `list_arms.py` (Colab CPU): metric-key mismatch between label and pool SMILES on real training labels, idempotence, hedge recovery; distinct-answers delta on benchmark judge lists.
+  - exp_140 `list_arms.py` (Kaggle): one arm per submission, `hedge` / `distinct` (refuses without `host_ruling`, it uses the hidden spectra jointly) / `variant_bag` (seed bagging does not apply to the supplied fixed models; RRF of its V1/V2/CUSTOM variant files, leader kept).
+  - exp_141 `frigid_plus.py` + `frigid_driver.py` modes `train_length`, `refine` and settings `fp_mode`, `fp_blend`, `fp_override`, `token_model` (Colab A100): exp_130's gate and promotion; arms base, token, per_spectrum, fp_max, blend25/50, delta_fp, canopus, refine, refine_seeded (relatives + mined edits before round 0), refine_seeded_blend. Tiers Good 4 / Better 7 / Best 11 arms. The token model is fitted on our own structures.
+  - exp_142 `delta_fp.py` (Colab GPU): relative bits + judge fp/z → truth Morgan-4096, trained on exp_100 adaptation molecules, output for exp_141 `delta_fp`.
+  - exp_143/144 `duel.py`: top-two duel (judge scores, window ranks, own RDKit bond-cleavage fragment explanation), trained on truth-vs-hard-negative pairs; exp_144 swaps ranks 1/2 on the K = 25 most confident 0.481 lists, raises if <60% swapped. Predicted 0.483.
+- Provenance gates (J to decide; arms skip with the reason printed): the canopus MIST encoder (`canopus_cleared`; mist_encoders is registered for mist_msg_aug only) and FRIGID's MassSpecGym-trained ICEBERG checkpoints (`iceberg_cleared`; not in the frigid register row). ms-pred caches ICEBERG predictions internally with its own key function; that is library code, and no project code adds hashing.
+- Untested here: the frigid-ice venv (pip, not conda as in FRIGID's merge_env.sh; probe stops the run on failure) and every GPU/Kaggle path. Static prechecks are clean on all nine notebooks.
+- Not rebuilt: exp_123, exp_124, exp_125 and exp_129 v2 already exist.
+- Next: exp_136, exp_139, exp_142, exp_143 first (cheap; each names the board read it unlocks).
+
 ## exp_129 scored 0.463: opening the leader loses; v2 with the leader protected built — 2026-11-21
 
 - exp_129 v1 (`ckpts/exp_129/v1/20261120-2007`, Kaggle T4 x2, code `21560f7`, exp_128 open rule δ 2.0, λ 0, floor −10) J-reported public LB **0.463**, −0.018 vs the 0.481 control (about 7 reciprocal-rank units, the same as 14 correct leaders pushed to slot 2); predicted 0.487 (0.476–0.500). REJECTED for the open leader. The canary passed, so the mined edits did change the scored lists.

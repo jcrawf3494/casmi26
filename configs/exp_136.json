@@ -1,0 +1,51 @@
+{
+  "exp_id": "exp_136",
+  "runs_on": "colab",
+  "revision": "v1",
+  "seed": 42,
+  "tier": "Best",
+  "resume_run": null,
+  "external_data": true,
+  "cpu_threads": 2,
+  "external_assets": [
+    "coconut"
+  ],
+  "benchmark_run": null,
+  "judge_run": null,
+  "mined_edits_run": "ckpts/exp_121/v1/20261118-2121",
+  "frigid_run": null,
+  "frigid_adapted_run": "ckpts/exp_104/v1/20261119-0107",
+  "hidden_molecules": 400,
+  "hidden_c3_rate": 0.39,
+  "flag_counts": [
+    20,
+    50,
+    100
+  ],
+  "non_c3_rank_shares": {
+    "1": 0.74,
+    "2": 0.06,
+    "3": 0.03,
+    "4": 0.02,
+    "5": 0.015,
+    "7": 0.02,
+    "15": 0.02
+  },
+  "l2_grid": [
+    0.01,
+    0.1,
+    1.0,
+    10.0
+  ],
+  "folds": 5,
+  "bootstrap_draws": 2000,
+  "relative_depth": 10,
+  "relative_tanimoto_bar": 0.5,
+  "judge_defaults": {
+    "candidate_ppm": 10.0,
+    "baseline_keep": 200,
+    "relative_band_da": 150.0
+  },
+  "publish": true,
+  "package_dataset": "casmi26-router-gate-v1"
+}

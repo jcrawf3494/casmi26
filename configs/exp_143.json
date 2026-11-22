@@ -1,0 +1,42 @@
+{
+  "exp_id": "exp_143",
+  "runs_on": "colab",
+  "revision": "v1",
+  "seed": 42,
+  "tier": "Best",
+  "resume_run": null,
+  "external_data": true,
+  "cpu_threads": 2,
+  "external_assets": [
+    "coconut"
+  ],
+  "benchmark_run": null,
+  "judge_run": null,
+  "window_depth": 10,
+  "n_negatives": 3,
+  "candidate_ppm": 10.0,
+  "max_pairs": 300,
+  "h_shifts": 2,
+  "ppm": 20.0,
+  "min_da": 0.005,
+  "l2_grid": [
+    0.01,
+    0.1,
+    1.0,
+    10.0
+  ],
+  "swap_counts": [
+    10,
+    25,
+    50
+  ],
+  "min_p": 0.5,
+  "bootstrap_draws": 2000,
+  "judge_defaults": {
+    "candidate_ppm": 10.0,
+    "baseline_keep": 200,
+    "relative_band_da": 150.0
+  },
+  "publish": true,
+  "package_dataset": "casmi26-duel-v1"
+}

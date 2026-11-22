@@ -1,0 +1,215 @@
+{
+  "exp_id": "exp_141",
+  "runs_on": "colab",
+  "revision": "v1",
+  "seed": 42,
+  "tier": "Good",
+  "resume_run": null,
+  "external_data": true,
+  "cpu_threads": 2,
+  "external_assets": [
+    "coconut",
+    "frigid",
+    "mist_encoders"
+  ],
+  "benchmark_run": null,
+  "judge_run": null,
+  "frigid_adapted_run": "ckpts/exp_104/v1/20261119-0107",
+  "mined_edits_run": "ckpts/exp_121/v1/20261118-2121",
+  "delta_fp_run": null,
+  "frigid_commit": "5adba44b643e444b5b28e54645ce8dde11df2437",
+  "frigid_archive_url": "https://github.com/coleygroup/FRIGID/archive/5adba44b643e444b5b28e54645ce8dde11df2437.tar.gz",
+  "frigid_checkpoints_url": "https://zenodo.org/records/23543494/files/frigid_pretrained_checkpoints.tar.gz",
+  "mist_checkpoint_url": "https://zenodo.org/records/23303289/files/mist_msg_aug.ckpt",
+  "checkpoint_dir": "external/frigid_checkpoints",
+  "frigid_python": "3.10",
+  "uv_version": "0.9.5",
+  "instrument_map": {
+    "tof": "Q-ToF (LCMS)",
+    "tims": "Q-ToF (LCMS)",
+    "other": "Unknown (LCMS)"
+  },
+  "max_spectra": 4,
+  "subformula_ppm": 15.0,
+  "mist_max_peaks": 10,
+  "fp_threshold": 0.187,
+  "batch_size": 16,
+  "softmax_temp": 1.0,
+  "randomness": 10.0,
+  "n_required": 10,
+  "max_attempts": 100,
+  "hypotheses": 1,
+  "arms": {
+    "base": {},
+    "token": {
+      "token_model": true
+    },
+    "per_spectrum": {
+      "token_model": true,
+      "fp_mode": "per_spectrum"
+    },
+    "fp_max": {
+      "token_model": true,
+      "fp_mode": "max"
+    },
+    "blend25": {
+      "token_model": true,
+      "fp_blend": 0.25
+    },
+    "blend50": {
+      "token_model": true,
+      "fp_blend": 0.5
+    },
+    "delta_fp": {
+      "token_model": true,
+      "fp_override": true
+    },
+    "canopus": {
+      "token_model": true,
+      "encoder": "canopus"
+    },
+    "refine": {
+      "token_model": true,
+      "refine": true
+    },
+    "refine_seeded": {
+      "token_model": true,
+      "refine": true,
+      "seeds": "relatives_mined"
+    },
+    "refine_seeded_blend": {
+      "token_model": true,
+      "refine": true,
+      "seeds": "relatives_mined",
+      "fp_blend": 0.25
+    }
+  },
+  "tier_arms": {
+    "Good": [
+      "base",
+      "token",
+      "blend25",
+      "per_spectrum"
+    ],
+    "Better": [
+      "base",
+      "token",
+      "blend25",
+      "blend50",
+      "per_spectrum",
+      "fp_max",
+      "delta_fp"
+    ],
+    "Best": [
+      "base",
+      "token",
+      "per_spectrum",
+      "fp_max",
+      "blend25",
+      "blend50",
+      "delta_fp",
+      "canopus",
+      "refine",
+      "refine_seeded",
+      "refine_seeded_blend"
+    ]
+  },
+  "reference_arm": "base",
+  "gate_share": 0.5,
+  "molecules_limit": null,
+  "l2_grid": [
+    0.01,
+    0.1,
+    1.0,
+    10.0
+  ],
+  "folds": 5,
+  "thresholds": [
+    0.5,
+    0.6,
+    0.7,
+    0.8,
+    0.9
+  ],
+  "slots": [
+    1,
+    2
+  ],
+  "bootstrap_draws": 2000,
+  "hidden_molecules": 400,
+  "t4_slowdown": 2.5,
+  "budget_seconds": 14400,
+  "token_pool_sample": 200000,
+  "token_validation_fraction": 0.1,
+  "token_tree_depth": 4,
+  "token_estimators": 600,
+  "token_learning_rate": 0.03,
+  "token_early_stopping": 50,
+  "sigma_lambda": 3.0,
+  "canopus_cleared": false,
+  "canopus_checkpoint_url": "https://zenodo.org/records/23303289/files/mist_canopus_aug.ckpt",
+  "iceberg_cleared": false,
+  "ms_pred_commit": "e446eebb0f83e53ede016c62522ac2dd371801de",
+  "ms_pred_archive_url": "https://github.com/coleygroup/ms-pred/archive/e446eebb0f83e53ede016c62522ac2dd371801de.tar.gz",
+  "ms_pred_patch": "ms-pred-e446eeb-instrument-profile.patch",
+  "instrument_profile": "msg",
+  "iceberg_gen_name": "iceberg_msg_model1.ckpt",
+  "iceberg_inten_name": "iceberg_msg_model2.ckpt",
+  "ice_torch": [
+    "torch==2.4.1",
+    "torchvision==0.19.1",
+    "torchaudio==2.4.1"
+  ],
+  "ice_torch_index": "https://download.pytorch.org/whl/cu121",
+  "ice_pyg": [
+    "torch-scatter",
+    "torch-sparse",
+    "torch-cluster"
+  ],
+  "ice_pyg_index": "https://data.pyg.org/whl/torch-2.4.0+cu121.html",
+  "ice_dgl": "dgl==2.4.0",
+  "ice_dgl_index": "https://data.dgl.ai/wheels/torch-2.4/cu121/repo.html",
+  "ice_frigid_pins": [
+    "lightning==2.5.1",
+    "transformers==4.56.2",
+    "hydra-core==1.3.2",
+    "omegaconf==2.3.0",
+    "pandas==2.1.0",
+    "numpy==1.26.4",
+    "datasets==2.18.0",
+    "wandb==0.13.5",
+    "safe-mol==0.1.14",
+    "pytdc==0.4.1",
+    "easydict",
+    "openbabel-wheel==3.1.1.22",
+    "bionemo-moco==0.0.2.1",
+    "einops==0.7.0",
+    "jaxtyping>=0.2.34",
+    "ngboost",
+    "rdkit",
+    "setuptools<81"
+  ],
+  "scaling": {
+    "B": 32,
+    "K": 4,
+    "M": 6,
+    "R": 5,
+    "collision_energies": [
+      10,
+      20,
+      30,
+      40,
+      50,
+      60,
+      70,
+      80,
+      90
+    ]
+  },
+  "iceberg_batch": 8,
+  "iceberg_ppm": 20,
+  "cpu_workers": 8,
+  "refine_chunk": 16,
+  "seed_relatives": 5,
+  "seed_mined": 5
+}

@@ -9,7 +9,7 @@ To use another module, add the import and re-run that command. Notebooks written
 then carry an embedded copy (whole-package, or only their imports from 2026-10-25), are
 never re-stamped, and are listed below.
 
-108 modules, 25,794 lines.
+114 modules, 28,002 lines.
 
 | module | lines | what it is for |
 |---|---:|---|
@@ -34,7 +34,9 @@ never re-stamped, and are listed below.
 | `class3_reach.py` | 176 | exp_120: where class 3 answers are lost (Author: J) |
 | `combined_train.py` | 235 | exp_070/071 multi-source measured/synthetic fingerprint experiments |
 | `coverage_census.py` | 201 | Full-population coverage census: the honest-CV reach term at n=274,186 (idea_101, 2026-10-21) |
+| `delta_fp.py` | 171 | exp_142: our own delta-fingerprint model for FRIGID's decoder (Author: J) |
 | `dreams_channel.py` | 457 | exp_060: DreaMS self-supervised embeddings as a second spectral engine (idea_010 / idea_121) |
+| `duel.py` | 374 | exp_143/144: a top-two duel model for class 2 (Author: J) |
 | `dupcheck.py` | 114 | Train/test spectrum-duplication checks (idea_038, exp_009) |
 | `edit_pilot.py` | 470 | Package and apply exp_101 edits to the reproduced baseline (exp_112/113) |
 | `encoder.py` | 228 | Contrastive spectrum-structure encoder (idea_015 / idea_009, run by exp_013) |
@@ -50,9 +52,10 @@ never re-stamped, and are listed below.
 | `fp_ranker.py` | 103 | Experiment 015: in-window softmax spectrum->fingerprint raw-logit ranker |
 | `fpnet_recipe.py` | 126 | exp_127: read the published FPNet training recipe before retraining it ourselves (Author: J) |
 | `frigid_bridge.py` | 241 | exp_103/104: FRIGID unchanged and with an adapted MIST encoder, on the class 3 benchmark (Author: J) |
-| `frigid_driver.py` | 153 | FRIGID/MIST driver that runs INSIDE the isolated Python 3.10 FRIGID environment (Author: J) |
+| `frigid_driver.py` | 350 | FRIGID/MIST driver that runs INSIDE the isolated Python 3.10 FRIGID environment (Author: J) |
 | `frigid_fast.py` | 332 | exp_130: a faster, gated FRIGID on the class 3 benchmark, measured as slot-1/2 promotion (Author: J) |
 | `frigid_package.py` | 162 | exp_131: FRIGID + adapted MIST as an offline Kaggle Dataset, checked offline before publishing (Author: J) |
+| `frigid_plus.py` | 413 | exp_141: FRIGID used the way its authors use it, plus the fingerprint levers (Author: J) |
 | `fusion_gate.py` | 156 | Experiment 030: calibrate the Layer A / ranker fusion gate on held-out molecules (idea_074) |
 | `glacier_ranker.py` | 289 | Offline GLACIER scoring for CASMI26 exp_065 |
 | `ladder.py` | 114 | Experiment 016 (idea_051): one shared query set and one shared candidate slate, scored by |
@@ -60,11 +63,12 @@ never re-stamped, and are listed below.
 | `leader_gate.py` | 268 | Cached core43 versus final leader decisions; development evidence only (Author: J) |
 | `leader_runner.py` | 60 | Frozen-pipeline child process for exp_116: the supplied run, plus a core43 snapshot |
 | `leader_submission.py` | 271 | exp_116: apply the frozen exp_115 leader rule to the scored baseline (Author: J) |
+| `list_arms.py` | 360 | exp_139 / exp_140: cheap list post-processing on the 0.481 lists (Author: J) |
 | `masked_peak.py` | 309 | exp_026 (idea_064): masked-peak self-supervised pretraining on competition spectra only |
 | `metadata_pilot.py` | 251 | exp_045: paired from-scratch CE/adduct conditioning pilot on eligible data |
 | `metric.py` | 104 | MRR@25 metric replicating the competition scoring |
 | `mined_edits.py` | 415 | exp_121 (idea_188): a mined edit library as a class 3 proposer (Author: J) |
-| `mined_pilot.py` | 667 | exp_128/129: the exp_121 mined edits on the 0.481 baseline (Author: J) |
+| `mined_pilot.py` | 673 | exp_128/129: the exp_121 mined edits on the 0.481 baseline (Author: J) |
 | `next72.py` | 247 | Shared, auditable inputs and outputs for the 72-hour ranking/repair programme |
 | `nothing_fits.py` | 302 | exp_119 / idea_189: a "nothing fits" detector on the exp_099 benchmark (Author: J) |
 | `np_chemistry.py` | 230 | exp_054: ranking on the test's own chemistry, and the bar that chemistry implies |
@@ -96,7 +100,9 @@ never re-stamped, and are listed below.
 | `repair_probe.py` | 332 | exp_044: bounded independent 2-switch implementation and matched-budget searches |
 | `reranker_submission.py` | 548 | exp_134/135: the exp_126 PUBLIC ARM reranker as one Kaggle board read (Author: J) |
 | `router.py` | 369 | The pool-failure router (idea_090): will train + COCONUT fail on this molecule? |
+| `router_board.py` | 268 | exp_137: buy the router's hidden-set precision on the board (Author: J) |
 | `slate.py` | 350 | exp_025 (idea_057): shrink the candidate slate BEFORE ranking, not after |
+| `slot1_checks.py` | 419 | exp_136: two CPU checks that decide whether class 3 can take slot 1 (Author: J) |
 | `source_bias.py` | 136 | exp_031: does the path-B ranker penalise external-pool structures? (2026-10-20) |
 | `source_prior.py` | 181 | idea_085: the ranker's provenance discount, made explicit and tunable — without retraining |
 | `spectra_augment.py` | 99 | exp_066: fixed-split MassSpecGym extra-real-spectrum ablation helpers |

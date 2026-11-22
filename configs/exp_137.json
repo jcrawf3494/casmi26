@@ -1,0 +1,28 @@
+{
+  "exp_id": "exp_137",
+  "runs_on": "kaggle",
+  "revision": "v1",
+  "seed": 42,
+  "tier": "Best",
+  "resume_run": null,
+  "external_data": true,
+  "cpu_threads": 2,
+  "external_assets": [
+    "public_baseline",
+    "coconut"
+  ],
+  "package_dataset": "casmi26-edit-pilot-v1",
+  "device": "cuda:0",
+  "pool_batch": 16384,
+  "workers": 4,
+  "maximum_seconds": 28800,
+  "reserve_seconds": 1800,
+  "baseline_mode": "reproduce",
+  "force_full_visible": true,
+  "mined_dataset": "casmi26-mined-edits-v1",
+  "gate_dataset": "casmi26-router-gate-v1",
+  "flags": 50,
+  "slot": 2,
+  "min_promoted_fraction": 0.8,
+  "predicted_lb": 0.483
+}
