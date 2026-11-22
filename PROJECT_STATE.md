@@ -7,7 +7,8 @@
 - exp_142 (`ckpts/exp_142/v1/20261122-2144`, Colab GPU) DELTA_FP_NOT_BETTER_THAN_MIST: report model 0.351 vs MIST 0.437 (−0.090 [−0.121, −0.059]); +0.014 over the relative.
 - Decisions: relative-conditioned FRIGID (idea_201) is closed; MIST stays the conditioning fingerprint. exp_141: Good tier without `blend25` (base, token, per_spectrum), `delta_fp` skipped. exp_137 runs as built (K 50, slot 2).
 - exp_143 (`ckpts/exp_143/v1/20261122-2155`, Colab CPU) DUEL_WORTH_BOARD_READS: report pair AUC 0.971 [0.958, 0.982], accuracy 0.890 vs judge-only 0.840; judge top-two swaps at K 25 +0.0135 report (12 helped, 4 hurt), +0.0101 calibration. Only 22–30 lists clear p > 0.5, so exp_144 stays at K 25 (predicted 0.483). `casmi26-duel-v1` publication requested. A first attempt hit a Drive dropout (Errno 103) at the first file read; remount and rerun was enough.
-- Next: exp_139; then exp_144 and exp_137 once their Datasets are processed; exp_141 Good tier without blend25.
+- exp_139 (`ckpts/exp_139/v1/20261122-2144`, Colab CPU) HEDGE_TOO_SMALL: 14 of 271,458 training labels in the pool mismatch the metric key (0.005%), the hedge recovers 4, about 0.006 hidden molecules against a threshold of 2; 21 of 20,000 pool SMILES not idempotent. Distinct answers: 2 benchmark molecules share a leader, 1 swap, report −0.0017. idea_184 and idea_187 closed; exp_140 is not run.
+- Next: exp_144 and exp_137 once their Datasets are processed; exp_141 Good tier without blend25; exp_129 v2 then exp_138.
 
 ## Aggressive ideas built: exp_136–144 — 2026-11-21
 
