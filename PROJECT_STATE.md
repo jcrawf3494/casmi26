@@ -1,5 +1,12 @@
 # CASMI 2026 — PROJECT STATE
 
+## exp_129 v2 scored 0.465: judge-scored tail insertion closed — 2026-11-23
+
+- exp_129 v2 (`ckpts/exp_129/v2/20261121-0430`, Kaggle T4 x2, code `21560f7`) public LB 0.465 (J-reported), −0.016 vs 0.481, predicted 0.481 (0.474–0.488). Leader protected: 0 leaders changed, 384/400 lists changed, 4,955 proposals inserted and 4,955 baseline candidates pushed out of the 25.
+- Read (pre-registered ≤ 0.476): judge-scored insertion into the 0.481 lists is closed. v1 − v2 = −0.002, so v1's −0.018 was mostly the tail too, not the open leader.
+- Decisions: exp_138 (margin ladder) not run; idea_199 and idea_202 closed. exp_144 (top-two swap, no insertion) is the next board read; exp_137 (router, one slot-2 insertion on 50 lists) after it at lower confidence, since it uses the same judge on the same lists.
+- Next: exp_144; exp_137; exp_141 Good tier without blend25.
+
 ## exp_136 and exp_142 reviewed: router worth a slot-2 read, relative fingerprints closed — 2026-11-22
 
 - exp_136 (`ckpts/exp_136/v1/20261122-2143`, Colab CPU, code v36 `51e4ccb`) ROUTER_WORTH_BOARD_READS; RELATIVE_CONDITIONING_WEAK. Router report AUC 0.802 [0.751, 0.849]; π at K 50 0.94 [0.81, 1.00], K 100 0.84 [0.76, 0.92]. But the best mined proposal is the answer on only 0.06–0.10 of flagged class 3 molecules (the 0.24 used in the discussion was any-rank recall), so slot 2 pays small (+0.005 at K 50, +0.008 at K 100, both splits) and slot 1 is not trusted (report PAYS at K 20/50 on few molecules; calibration MAYBE/NO). `casmi26-router-gate-v1` publication requested; record its integer version before exp_137.
