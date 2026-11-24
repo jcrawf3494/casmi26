@@ -1,5 +1,10 @@
 # CASMI 2026 — PROJECT STATE
 
+## exp_137 scored 0.481: router closed — 2026-11-24
+
+- exp_137 (`ckpts/exp_137/v1/20261124-0236`, Kaggle T4 x2, code v36) public LB 0.481 (J-reported) = control, predicted 0.483. 50/50 gate-flagged lists got a mined proposal at slot 2. No effect: idea_200 closed, no slot-1 read.
+- Fourth neutral-or-worse read for judge-scored proposals on the 0.481 lists (exp_113, exp_118, exp_129 v1/v2, exp_137). Direction decision pending with J (recommended: fold-safe retrain of the 0.481 ranking stages for a clean class 2 benchmark, after a one-day feasibility check). exp_144 still to run.
+
 ## exp_141 reviewed: FRIGID stays off the submission path — 2026-11-24
 
 - exp_141 (`ckpts/exp_141/v1/20261123-0601`, Colab GPU, Good tier without blend25) NO_ARM_BEATS_REFERENCE. Gated absent recall: base 0.080, token 0.080, per_spectrum 0.104 (+0.025 [−0.010, 0.060]; promotion +0.0076 [−0.0010, 0.0175]; 4.10 h hidden, over budget).
