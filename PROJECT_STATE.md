@@ -1,5 +1,11 @@
 # CASMI 2026 — PROJECT STATE
 
+## exp_144 scored 0.481: duel closed; judge-derived levers on the 0.481 lists closed — 2026-11-24
+
+- exp_144 (`ckpts/exp_144/v1/20261123-0604`, Kaggle T4 x2, code v36) public LB 0.481 (J-reported) = control, predicted 0.483. 25/25 swaps at p ≥ 0.733. Helped and hurt cancelled on the hidden set (benchmark report: 12 helped, 4 hurt). idea_206 closed.
+- Six board reads built on our judge or models trained on its lists are now neutral or negative: exp_113, exp_118, exp_129 v1/v2, exp_137, exp_144. Judge-derived signals are closed as levers on the 0.481 lists.
+- Next: exp_125 `cut1` (hidden hit@1), to see how much of 0.481 is already at rank 1 before choosing anything else.
+
 ## exp_137 scored 0.481: router closed — 2026-11-24
 
 - exp_137 (`ckpts/exp_137/v1/20261124-0236`, Kaggle T4 x2, code v36) public LB 0.481 (J-reported) = control, predicted 0.483. 50/50 gate-flagged lists got a mined proposal at slot 2. No effect: idea_200 closed, no slot-1 read.
