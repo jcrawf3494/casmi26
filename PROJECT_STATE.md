@@ -1,5 +1,14 @@
 # CASMI 2026 — PROJECT STATE
 
+## exp_141 reviewed: FRIGID stays off the submission path — 2026-11-24
+
+- exp_141 (`ckpts/exp_141/v1/20261123-0601`, Colab GPU, Good tier without blend25) NO_ARM_BEATS_REFERENCE. Gated absent recall: base 0.080, token 0.080, per_spectrum 0.104 (+0.025 [−0.010, 0.060]; promotion +0.0076 [−0.0010, 0.0175]; 4.10 h hidden, over budget).
+- base and token produced the same 2,826 structures, so the token model probably did not reach sampling. Check the driver before crediting it.
+- FRIGID's torch 2.6 / CUDA 12.4 venv fails on GPUs that build does not support ("no kernel image"). Use an A100, H100, L4 or T4.
+- Decision: FRIGID at one hypothesis caps near +0.003 on the board. C3 needs a stronger generator. Refinement stays gated on `iceberg_cleared`.
+- Kaggle runs exp_144 and exp_137 failed twice at cell 00 because Datasets were not attached. Add Input shows titles (CASMI26 exp101 edit pilot, CASMI26 exp121 mined edits, CASMI26 exp136 router gate, CASMI26 exp143 duel model), not slugs.
+- Next: exp_144, then exp_137, both with all Datasets attached; run cell 00 alone before Save Version.
+
 ## exp_129 v2 scored 0.465: judge-scored tail insertion closed — 2026-11-23
 
 - exp_129 v2 (`ckpts/exp_129/v2/20261121-0430`, Kaggle T4 x2, code `21560f7`) public LB 0.465 (J-reported), −0.016 vs 0.481, predicted 0.481 (0.474–0.488). Leader protected: 0 leaders changed, 384/400 lists changed, 4,955 proposals inserted and 4,955 baseline candidates pushed out of the 25.
