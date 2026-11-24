@@ -1,5 +1,43 @@
 # CASMI 2026 — PROJECT STATE
 
+## exp_144 scored 0.481: duel closed; judge-derived levers on the 0.481 lists closed — 2026-11-24
+
+- exp_144 (`ckpts/exp_144/v1/20261123-0604`, Kaggle T4 x2, code v36) public LB 0.481 (J-reported) = control, predicted 0.483. 25/25 swaps at p ≥ 0.733. Helped and hurt cancelled on the hidden set (benchmark report: 12 helped, 4 hurt). idea_206 closed.
+- Six board reads built on our judge or models trained on its lists are now neutral or negative: exp_113, exp_118, exp_129 v1/v2, exp_137, exp_144. Judge-derived signals are closed as levers on the 0.481 lists.
+- Next: exp_125 `cut1` (hidden hit@1), to see how much of 0.481 is already at rank 1 before choosing anything else.
+
+## exp_137 scored 0.481: router closed — 2026-11-24
+
+- exp_137 (`ckpts/exp_137/v1/20261124-0236`, Kaggle T4 x2, code v36) public LB 0.481 (J-reported) = control, predicted 0.483. 50/50 gate-flagged lists got a mined proposal at slot 2. No effect: idea_200 closed, no slot-1 read.
+- Fourth neutral-or-worse read for judge-scored proposals on the 0.481 lists (exp_113, exp_118, exp_129 v1/v2, exp_137). Direction decision pending with J. exp_144 still to run.
+- Feasibility check (2026-11-24): a fold-safe retrain of the 0.481 pipeline's ranking stages is NOT feasible before 2026-12-14. Its rank decisions come from several full-data third-party models (public spectrum model, v80 scorer, fold-safe FPNet, Engine 1/2 rankers), and we hold training recipes for few of them. A clean replay needs every one retrained per fold plus about 2.6 h of pipeline per fold. The supplied notebook's own history shows 7 own-FPNet retrains losing on the board (0.418–0.443 on a 0.456 base) despite +26.5% offline Tanimoto. Recommendation withdrawn. Next board reads: exp_144 (built, 0.483 predicted), then exp_125 `cut1` (hidden hit@1: how much of 0.481 is rank 1, so how much reordering could still gain).
+
+## exp_141 reviewed: FRIGID stays off the submission path — 2026-11-24
+
+- exp_141 (`ckpts/exp_141/v1/20261123-0601`, Colab GPU, Good tier without blend25) NO_ARM_BEATS_REFERENCE. Gated absent recall: base 0.080, token 0.080, per_spectrum 0.104 (+0.025 [−0.010, 0.060]; promotion +0.0076 [−0.0010, 0.0175]; 4.10 h hidden, over budget).
+- base and token produced the same 2,826 structures, so the token model probably did not reach sampling. Check the driver before crediting it.
+- FRIGID's torch 2.6 / CUDA 12.4 venv fails on GPUs that build does not support ("no kernel image"). Use an A100, H100, L4 or T4.
+- Decision: FRIGID at one hypothesis caps near +0.003 on the board. C3 needs a stronger generator. Refinement stays gated on `iceberg_cleared`.
+- Kaggle runs exp_144 and exp_137 failed twice at cell 00 because Datasets were not attached. Add Input shows titles (CASMI26 exp101 edit pilot, CASMI26 exp121 mined edits, CASMI26 exp136 router gate, CASMI26 exp143 duel model), not slugs.
+- Next: exp_144, then exp_137, both with all Datasets attached; run cell 00 alone before Save Version.
+
+## exp_129 v2 scored 0.465: judge-scored tail insertion closed — 2026-11-23
+
+- exp_129 v2 (`ckpts/exp_129/v2/20261121-0430`, Kaggle T4 x2, code `21560f7`) public LB 0.465 (J-reported), −0.016 vs 0.481, predicted 0.481 (0.474–0.488). Leader protected: 0 leaders changed, 384/400 lists changed, 4,955 proposals inserted and 4,955 baseline candidates pushed out of the 25.
+- Read (pre-registered ≤ 0.476): judge-scored insertion into the 0.481 lists is closed. v1 − v2 = −0.002, so v1's −0.018 was mostly the tail too, not the open leader.
+- Decisions: exp_138 (margin ladder) not run; idea_199 and idea_202 closed. exp_144 (top-two swap, no insertion) is the next board read; exp_137 (router, one slot-2 insertion on 50 lists) after it at lower confidence, since it uses the same judge on the same lists.
+- Next: exp_144; exp_137; exp_141 Good tier without blend25.
+
+## exp_136 and exp_142 reviewed: router worth a slot-2 read, relative fingerprints closed — 2026-11-22
+
+- exp_136 (`ckpts/exp_136/v1/20261122-2143`, Colab CPU, code v36 `51e4ccb`) ROUTER_WORTH_BOARD_READS; RELATIVE_CONDITIONING_WEAK. Router report AUC 0.802 [0.751, 0.849]; π at K 50 0.94 [0.81, 1.00], K 100 0.84 [0.76, 0.92]. But the best mined proposal is the answer on only 0.06–0.10 of flagged class 3 molecules (the 0.24 used in the discussion was any-rank recall), so slot 2 pays small (+0.005 at K 50, +0.008 at K 100, both splits) and slot 1 is not trusted (report PAYS at K 20/50 on few molecules; calibration MAYBE/NO). `casmi26-router-gate-v1` publication requested; record its integer version before exp_137.
+- Relatives vs MIST on absent molecules: relative top-1 Tanimoto 0.353 vs adapted MIST 0.457 (−0.112 [−0.138, −0.087]); even the label-chosen best of 10 relatives is 0.488.
+- exp_142 (`ckpts/exp_142/v1/20261122-2144`, Colab GPU) DELTA_FP_NOT_BETTER_THAN_MIST: report model 0.351 vs MIST 0.437 (−0.090 [−0.121, −0.059]); +0.014 over the relative.
+- Decisions: relative-conditioned FRIGID (idea_201) is closed; MIST stays the conditioning fingerprint. exp_141: Good tier without `blend25` (base, token, per_spectrum), `delta_fp` skipped. exp_137 runs as built (K 50, slot 2).
+- exp_143 (`ckpts/exp_143/v1/20261122-2155`, Colab CPU) DUEL_WORTH_BOARD_READS: report pair AUC 0.971 [0.958, 0.982], accuracy 0.890 vs judge-only 0.840; judge top-two swaps at K 25 +0.0135 report (12 helped, 4 hurt), +0.0101 calibration. Only 22–30 lists clear p > 0.5, so exp_144 stays at K 25 (predicted 0.483). `casmi26-duel-v1` publication requested. A first attempt hit a Drive dropout (Errno 103) at the first file read; remount and rerun was enough.
+- exp_139 (`ckpts/exp_139/v1/20261122-2144`, Colab CPU) HEDGE_TOO_SMALL: 14 of 271,458 training labels in the pool mismatch the metric key (0.005%), the hedge recovers 4, about 0.006 hidden molecules against a threshold of 2; 21 of 20,000 pool SMILES not idempotent. Distinct answers: 2 benchmark molecules share a leader, 1 swap, report −0.0017. idea_184 and idea_187 closed; exp_140 is not run.
+- Next: exp_144 and exp_137 once their Datasets are processed; exp_141 Good tier without blend25; exp_129 v2 then exp_138.
+
 ## Aggressive ideas built: exp_136–144 — 2026-11-21
 
 - Request (J, 2026-11-21, project thread): discuss aggressive ideas to move the score, then "find more aggressive ideas. C3 is where we have the most room but C2 is still losing points. and did we use frigid correctly?", then "build all the notebooks needed for these … and put it in a PR". Nine notebooks, one builder (`tools/build_aggressive_notebooks.py`), tests `tests/test_aggressive_ideas.py`. Nothing run.
