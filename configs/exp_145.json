@@ -1,0 +1,62 @@
+{
+  "exp_id": "exp_145",
+  "runs_on": "colab",
+  "revision": "v1",
+  "seed": 42,
+  "tier": "Best",
+  "resume_run": null,
+  "external_data": true,
+  "cpu_threads": 2,
+  "external_assets": [
+    "coconut",
+    "lotus"
+  ],
+  "union_run": null,
+  "pool": "workflow/pool_v1",
+  "train_path": null,
+  "lotus_url": "https://zenodo.org/records/19360665/files/260413_frozen_metadata.csv.gz?download=1",
+  "lotus_record": 19360665,
+  "lotus_path": "external/lotus/260413_frozen_metadata.csv.gz",
+  "lotus_chunksize": 500000,
+  "agreement_sample": 2000,
+  "smoothing": 20.0,
+  "cap": 3.0,
+  "info_ppm": 10.0,
+  "info_auc_bar": 0.55,
+  "arms": [
+    "enveda",
+    "library",
+    "consensus",
+    "both"
+  ],
+  "select_roles": [
+    "train",
+    "calibration"
+  ],
+  "lambda_grid": [
+    0.0,
+    0.0025,
+    0.005,
+    0.01,
+    0.02,
+    0.04,
+    0.08
+  ],
+  "depth_grid": [
+    5,
+    10,
+    25
+  ],
+  "genus_grid": [
+    0.0,
+    0.5,
+    1.0
+  ],
+  "signed_grid": [
+    false,
+    true
+  ],
+  "bootstrap_draws": 2000,
+  "publish": true,
+  "package_dataset": "casmi26-taxonomy-v1"
+}
