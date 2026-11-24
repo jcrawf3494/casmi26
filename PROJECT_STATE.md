@@ -3,7 +3,8 @@
 ## exp_137 scored 0.481: router closed — 2026-11-24
 
 - exp_137 (`ckpts/exp_137/v1/20261124-0236`, Kaggle T4 x2, code v36) public LB 0.481 (J-reported) = control, predicted 0.483. 50/50 gate-flagged lists got a mined proposal at slot 2. No effect: idea_200 closed, no slot-1 read.
-- Fourth neutral-or-worse read for judge-scored proposals on the 0.481 lists (exp_113, exp_118, exp_129 v1/v2, exp_137). Direction decision pending with J (recommended: fold-safe retrain of the 0.481 ranking stages for a clean class 2 benchmark, after a one-day feasibility check). exp_144 still to run.
+- Fourth neutral-or-worse read for judge-scored proposals on the 0.481 lists (exp_113, exp_118, exp_129 v1/v2, exp_137). Direction decision pending with J. exp_144 still to run.
+- Feasibility check (2026-11-24): a fold-safe retrain of the 0.481 pipeline's ranking stages is NOT feasible before 2026-12-14. Its rank decisions come from several full-data third-party models (public spectrum model, v80 scorer, fold-safe FPNet, Engine 1/2 rankers), and we hold training recipes for few of them. A clean replay needs every one retrained per fold plus about 2.6 h of pipeline per fold. The supplied notebook's own history shows 7 own-FPNet retrains losing on the board (0.418–0.443 on a 0.456 base) despite +26.5% offline Tanimoto. Recommendation withdrawn. Next board reads: exp_144 (built, 0.483 predicted), then exp_125 `cut1` (hidden hit@1: how much of 0.481 is rank 1, so how much reordering could still gain).
 
 ## exp_141 reviewed: FRIGID stays off the submission path — 2026-11-24
 
