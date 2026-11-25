@@ -1,0 +1,29 @@
+{
+  "exp_id": "exp_149",
+  "runs_on": "colab",
+  "revision": "v1",
+  "seed": 42,
+  "tier": "Best",
+  "resume_run": null,
+  "external_data": true,
+  "cpu_threads": 2,
+  "external_assets": [
+    "coconut"
+  ],
+  "library": "enveda-np-examples",
+  "train_path": null,
+  "pool": "workflow/pool_v1",
+  "workers": 8,
+  "fragment_tol_da": 0.02,
+  "min_intensity": 0.02,
+  "enumeration_limit": 300,
+  "max_k": 12,
+  "hidden_c3_share": 0.39,
+  "aglycone_pick_rates": [
+    0.25,
+    0.5,
+    0.75
+  ],
+  "worth_bar": 0.15,
+  "narrow_bar": 0.05
+}

@@ -1,0 +1,33 @@
+{
+  "exp_id": "exp_148",
+  "runs_on": "colab",
+  "revision": "v1",
+  "seed": 42,
+  "tier": "Best",
+  "resume_run": null,
+  "external_data": false,
+  "cpu_threads": 2,
+  "external_assets": [],
+  "library": "enveda-np-examples",
+  "train_path": null,
+  "workers": 8,
+  "structure_tol_da": 0.003,
+  "pair_ppm": 10.0,
+  "fragment_tol_da": 0.02,
+  "related_tanimoto": 0.5,
+  "cosine_thresholds": [
+    0.5,
+    0.6,
+    0.7,
+    0.8
+  ],
+  "scenario_cosine": 0.7,
+  "hidden_c3_share": 0.39,
+  "partner_solve_rates": [
+    0.25,
+    0.5,
+    0.75
+  ],
+  "common_bar": 0.2,
+  "some_bar": 0.08
+}
