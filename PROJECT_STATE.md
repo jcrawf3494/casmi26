@@ -8,6 +8,7 @@
 - LOTUS is keyed by the standard InChIKey first block, which equals the metric key for 0.889 of structures; metric-key lookups miss the other 11%.
 - Board read choice put to J: λ 0.02 through `taxonomy_override` (T is a log likelihood ratio; ΔT > 2.5 is the slot 1/2 break-even at the assumed 0.74 / 0.06 rank shares), fix the keys first, or skip taxonomy.
 - `casmi26-taxonomy-v1` publication requested (create); record its integer version once processed. exp_146 can run now.
+- exp_147 v2 built for the recommended choice (`notebooks/exp_147_plateau-board-read_v2.ipynb`): `taxonomy_override` {'lam': 0.02}, predicted LB taxonomy 0.485, class3 0.483, both 0.487; code, attachments and canary unchanged, so it runs on casmi26-code v37. Reverted if J picks another option.
 
 ## exp_120 reviewed: class 3 losses are generation and seed retrieval, not the judge — 2026-11-25
 

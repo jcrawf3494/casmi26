@@ -287,7 +287,7 @@ def test_canary_blocks_an_arm_that_did_not_run():
 
 # --------------------------------------------------------------------------- notebooks
 
-@pytest.mark.parametrize('name', ['exp_145_taxonomy-prior', 'exp_146_class3-ranker', 'exp_147_plateau-board-read'])
+@pytest.mark.parametrize('name', ['exp_145_taxonomy-prior', 'exp_146_class3-ranker', 'exp_147_plateau-board-read_v2'])
 def test_notebooks_are_thin_and_authored_by_j(name):
     nb = json.loads((ROOT / 'notebooks' / f'{name}.ipynb').read_text())
     header = ''.join(nb['cells'][0]['source'])
@@ -301,6 +301,20 @@ def test_notebooks_are_thin_and_authored_by_j(name):
         assert 'Attach on Kaggle:** casmi26-code' in header and set(cfg['predicted_lb']) == set(pb.ARMS)
         assert 'urllib' not in code and 'download_lotus' not in code and cfg['host_ruling'] is None
         assert 'casmi26-taxonomy-v1' in header and 'casmi26-class3-ranker-v1' in header
+
+
+def test_exp147_v2_lambda_can_swap_slots_1_and_2_only_past_the_break_even():
+    nb = json.loads((ROOT / 'notebooks/exp_147_plateau-board-read_v2.ipynb').read_text())
+    header = ''.join(nb['cells'][0]['source'])
+    cfg = json.loads((ROOT / 'configs/exp_147.json').read_text())
+    assert cfg['revision'] == 'v2' and '## Changelog' in header and '- v2 (2026-11-25)' in header
+    lam = cfg['taxonomy_override']['lam']
+    rank = np.arange(1, 6)
+    # exp_145's packaged 0.005 cannot move a leader even at the largest signed difference (cap 3 each way)
+    assert tp.rerank_order(rank, np.array([-3., 3., 0., 0., 0.]), 0.005, 5).argmax() == 0
+    # at v2's lambda the runner-up takes slot 1 just past the rank-odds break-even dT = 2.5, not before
+    assert tp.rerank_order(rank, np.array([0., 2.6, 0., 0., 0.]), lam, 5).argmax() == 1
+    assert tp.rerank_order(rank, np.array([0., 2.4, 0., 0., 0.]), lam, 5).argmax() == 0
 
 
 # --------------------------------------------------------------------------- end-to-end smoke runs on synthetic inputs

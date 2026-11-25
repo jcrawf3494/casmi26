@@ -5,9 +5,11 @@ Class 3 as ranking: exp_146 (proposal ranker with fragment localization and the 
 Board read: exp_147 (the 0.481 lists with arm taxonomy, class3 or both, Kaggle).
 Notebooks stay thin: each calls one function in src/casmi.
 Run: python tools/build_plateau_notebooks.py
+exp_147 v2 (2026-11-25): taxonomy λ 0.02 through taxonomy_override after the exp_145 read.
 """
 import ast
 from pathlib import Path
+import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -41,12 +43,14 @@ CFG_146 = dict(exp_id='exp_146', runs_on='colab', **COMMON, external_assets=['co
                publish=True, package_dataset='casmi26-class3-ranker-v1')
 ATTACH_147 = ['casmi26-code', 'casmi26-edit-pilot-v1', 'casmi26-mined-edits-v1', 'casmi26-router-gate-v1',
               'casmi26-taxonomy-v1', 'casmi26-class3-ranker-v1'] + BASELINE_ATTACH
-CFG_147 = dict(exp_id='exp_147', runs_on='kaggle', **COMMON, **dict(KAGGLE, external_assets=['public_baseline', 'coconut', 'lotus']),
+DATE_147 = '2026-11-25'  # v2
+TAXONOMY_LAM = 0.02  # v2: exp_145 packaged 0.005, which cannot swap slots 1 and 2 (0.005 * 6 = 0.03 < 1/4 - 1/5)
+CFG_147 = dict(exp_id='exp_147', runs_on='kaggle', **dict(COMMON, revision='v2'), **dict(KAGGLE, external_assets=['public_baseline', 'coconut', 'lotus']),
                mined_dataset='casmi26-mined-edits-v1', gate_dataset='casmi26-router-gate-v1',
                taxonomy_dataset='casmi26-taxonomy-v1', ranker_dataset='casmi26-class3-ranker-v1',
-               arm='taxonomy', taxonomy_source='enveda', taxonomy_override=None, host_ruling=None,
+               arm='taxonomy', taxonomy_source='enveda', taxonomy_override={'lam': TAXONOMY_LAM}, host_ruling=None,
                safety_override=None, max_promotions=None, min_taxonomy_changed=10, min_class3_complete_fraction=0.8,
-               predicted_lb={'taxonomy': 0.486, 'class3': 0.483, 'both': 0.488})
+               predicted_lb={'taxonomy': 0.485, 'class3': 0.483, 'both': 0.487})
 
 HEADER_145 = f'''# exp_145 — Chemotaxonomy prior on the 0.481 lists: does the test's organism profile pick the right isomer?
 - **exp_id:** exp_145 · **revision:** v1 · **Date:** {DATE} · **Author:** J
@@ -104,7 +108,7 @@ Credits: J's exp_099/100, exp_121, exp_136 and exp_143 work; {LOTUS_CREDIT}
 '''
 
 HEADER_147 = f'''# exp_147 — Board read: the 0.481 lists with the taxonomy prior, the class 3 ranker, or both (Kaggle)
-- **exp_id:** exp_147 · **revision:** v1 · **Date:** {DATE} · **Author:** J
+- **exp_id:** exp_147 · **revision:** v2 · **Date:** {DATE_147} · **Author:** J
 - **Hypothesis:** on the hidden set, arm `taxonomy` (exp_145's enveda taxonomy rerank inside the top of each list), arm `class3` (exp_146's ranked mined-edit proposal promoted to slot 1 or 2 where expected gain is positive) or arm `both` raises public MRR@25 over the reproduced 0.481 lists.
 - **Idea link:** idea_185, idea_207; exp_145, exp_146; exp_137 (router 0.481), exp_144 (duel 0.481)
 - **Inputs / Upstream:** the SAME baseline attachments and versions as the scored exp_113 v3 / exp_129 v1 / exp_137 runs; `casmi26-edit-pilot-v1` (judge, pool, wheels); `casmi26-mined-edits-v1`; `casmi26-router-gate-v1`; the processed exp_145 `casmi26-taxonomy-v1`; the processed exp_146 `casmi26-class3-ranker-v1`.
@@ -113,12 +117,12 @@ HEADER_147 = f'''# exp_147 — Board read: the 0.481 lists with the taxonomy pri
 - **Attach on Kaggle:** {', '.join(ATTACH_147)}
 - **Runtime plan:** {KAGGLE_RUNTIME}. Taxonomy: metric keys for the top of 400 lists 1–3 min. Class 3: window and relatives 3–8 min, mined proposals 18–35 min on 4 cores (exp_137), judge scoring 3–10 min, proposal features 5–15 min on 4 workers. Arm both about 3.5–4.2 h of 9 h. Good/Better/Best identical.
 - **Dataset eligibility:** the exp_113 v3 baseline inputs under J's recorded v9 working assumption, registered COCONUT, LOTUS (registered 2026-11-24, CC BY 4.0, a derived table only), J's own judge, library, gate and ranker. No NIST.
-- **Predicted LB (set before the run; update from the exp_145/146 reads before submitting):** taxonomy {CFG_147['predicted_lb']['taxonomy']} (0.476–0.500), class3 {CFG_147['predicted_lb']['class3']} (0.478–0.495), both {CFG_147['predicted_lb']['both']} (0.476–0.505). Taxonomy: C2 is 45% of the board at m2 ≈ 0.74; if the prior turns a tenth of the remaining C2 errors into rank-1 answers worth about 0.6 each, that is 0.45 · 0.26 · 0.10 · 0.6 ≈ +0.007. Class 3: exp_146's report board gain. Hidden C1/C2/C3 CV unavailable.
+- **Predicted LB (set before the run; class 3 to update from the exp_146 read before submitting):** taxonomy {CFG_147['predicted_lb']['taxonomy']} (0.476–0.497), class3 {CFG_147['predicted_lb']['class3']} (0.478–0.495), both {CFG_147['predicted_lb']['both']} (0.476–0.503). Taxonomy (v2, from exp_145): the enveda term beats same-formula LOTUS decoys with AUC 0.819 [0.784, 0.853], an upper bound, since the 0.481 runner-up is spectrally close. T is a log likelihood ratio, and at λ {TAXONOMY_LAM} a slot 1/2 swap needs ΔT > 2.5, the break-even at the assumed rank shares (0.74 / 0.06 ≈ 12 ≈ e^2.5). So few leaders move: a net one or two public leaders at about 0.004 each, plus reorders in slots 2–5, about +0.004. Class 3: exp_146's report board gain. Hidden C1/C2/C3 CV unavailable.
 - **Read (set before the run):** taxonomy ≥ 0.486: the organism profile transfers; next read depth 25 or the consensus source once the host answers. 0.479–0.485: within noise; keep only if exp_145's information test was strong. ≤ 0.478: the prior moves right answers out of slot 1; closed. class3 ≥ 0.485: the ranked pick finds class 3 answers on the hidden set; raise `max_promotions`. Otherwise closed.
 - **Verdict:** _(fill after execution)_
 
 ## What this run does
-The supplied pipeline reproduces the 0.481 lists. Arm `taxonomy`: metric keys for the top `depth` entries of each list, the exp_145 enveda term per entry, and the rerank 1/(3 + rank) + λ·T inside that depth with exp_145's chosen settings (override in `taxonomy_override`). `taxonomy_source` consensus or both reads the other hidden molecules' leaders and refuses to run without `host_ruling`. Arm `class3`: the judge window and band relatives, the mined library's proposals, the gate's p, exp_146's ranker over the head proposals, q from its calibrator, π shifted to the hidden class 3 rate, and slot 1, slot 2 or nothing per molecule with exp_146's safety multiplier (`safety_override`), capped at `max_promotions` by expected gain. Arm `both`: taxonomy first, then class 3.
+The supplied pipeline reproduces the 0.481 lists. Arm `taxonomy`: metric keys for the top `depth` entries of each list, the exp_145 enveda term per entry, and the rerank 1/(3 + rank) + λ·T inside that depth with exp_145's enveda settings (depth 5, w_genus 1, signed, cap 3), except λ: `taxonomy_override` sets it to {TAXONOMY_LAM} (exp_145 chose 0.005 on non-Enveda chemistry, which can only reorder slots 3–5). `taxonomy_source` consensus or both reads the other hidden molecules' leaders and refuses to run without `host_ruling`. Arm `class3`: the judge window and band relatives, the mined library's proposals, the gate's p, exp_146's ranker over the head proposals, q from its calibrator, π shifted to the hidden class 3 rate, and slot 1, slot 2 or nothing per molecule with exp_146's safety multiplier (`safety_override`), capped at `max_promotions` by expected gain. Arm `both`: taxonomy first, then class 3.
 
 ## Before submission.csv is written
 Cell 03 prints lists reordered and leaders changed (taxonomy), promotions per slot and expected gain (class 3), fallbacks and runtime. The run raises and writes no submission.csv if taxonomy reordered fewer than `min_taxonomy_changed` lists or class 3 scored fewer than `min_class3_complete_fraction` of molecules, on the visible run and on Kaggle's hidden rerun.
@@ -127,6 +131,10 @@ Cell 03 prints lists reordered and leaders changed (taxonomy), promotions per sl
 Run exp_145 and exp_146 first and wait for both Datasets to process. Set `arm` in cell 01 (taxonomy first if exp_145 is INFORMATIVE). Internet OFF, GPU T4 x2, attach the listed inputs (Add Input shows titles: CASMI26 exp145 taxonomy prior, CASMI26 exp146 class 3 ranker), Run All / Save Version; submit `submission.csv` only after a successful Save Version.
 
 Credits: {CREDIT_BASELINE} {LOTUS_CREDIT}
+
+## Changelog
+- v2 ({DATE_147}): taxonomy λ {TAXONOMY_LAM} through `taxonomy_override`. exp_145 (INFORMATIVE, AUC 0.819) packaged λ 0.005, whose largest shift (0.03) is below the 0.05 gap between slots 1 and 2, so that read would return the 0.481 lists. Predicted LB taxonomy 0.485, both 0.487. Code, attachments and canary unchanged.
+- v1 ({DATE}): first version.
 '''
 
 
@@ -146,7 +154,10 @@ def main():
           "METRICS = class3_ranker.run(CONFIG, paths, OUT, CASMI_CODE_INFO)\n"
           "print('[cell 03 done]', METRICS['verdict'], '| publication:', METRICS['publication'])\n",
           sio_finish('exp146', 'Download this executed notebook. Wait for casmi26-class3-ranker-v1 to process, then exp_147.'))
-    build('exp_147_plateau-board-read.ipynb', HEADER_147, CFG_147,
+    v1 = ROOT / 'notebooks/exp_147_plateau-board-read.ipynb'
+    if v1.exists():  # v2 renames the notebook (notebook-authoring: bump on every material change)
+        subprocess.run(['git', 'mv', str(v1), str(v1.with_name('exp_147_plateau-board-read_v2.ipynb'))], check=True, cwd=ROOT)
+    build('exp_147_plateau-board-read_v2.ipynb', HEADER_147, CFG_147,
           kaggle_setup(guard, ['mined_pilot', 'slot1_checks', 'router_board', 'class3_ranker', 'taxonomy_prior', 'plateau_board'],
                        [EDITS_UNPACK, ('MINED', 'mined_dataset', 'mined_pilot.unpack({src}, {work})'),
                         ('GATE', 'gate_dataset', 'router_board.unpack({src}, {work})'),
