@@ -1,5 +1,13 @@
 # CASMI 2026 — PROJECT STATE
 
+## exp_120 reviewed: class 3 losses are generation and seed retrieval, not the judge — 2026-11-25
+
+- exp_120 (`ckpts/exp_120/v1/20261125-0314`, Colab CPU 10.7 min, code v37 `7768232`) SUPPORTED. 280 absent molecules: recovered top 25 0.289, generated but ranked out 0.050, judge would rank the truth out 0.014, no pool relative at Tanimoto ≥ 0.7 0.421, relative not among the judge's 50 0.136, close relative not edited 0.090 (small 0.029, large 0.061). [results](executed_experiments/exp_120/results.md).
+- The judge ranks the true structure top-1 0.768 (top-25 0.979) against the database window, so class 3 is lost in generation and in the pick among proposals. Formula hypotheses hold the true formula for 0.664 (top-1 0.504), a ceiling for formula-conditioned generators.
+- `recovered_top25` pools FRIGID and Qwen with the edits; exp_147's class 3 path runs mined edits only, so its reach is lower (exp_121 mined recall 0.236).
+- idea_195 closed as executed; idea_208 (seed retrieval beyond the judge's top relatives) added, gated on exp_146.
+- exp_145: the notebook J uploaded on 2026-11-25 carries no outputs (no cell executed), so there is nothing to review yet. exp_146 needs exp_145's Drive pointer.
+
 ## Plateau plan built: exp_145 taxonomy prior, exp_146 class 3 ranker, exp_147 board read — 2026-11-24
 
 - J asked for new ways past 0.481 built on the 0.481 lists ("build all"). Repo check first: no organism or taxonomy term exists anywhere in the 0.481 pipeline or in `src/casmi` (the supplied notebook has only the `np_lotus` membership flag in `pool_popularity.csv`); idea_185 (family consensus) was never executed; exp_120 (class 3 reach) is built and never run.
