@@ -9,7 +9,7 @@ To use another module, add the import and re-run that command. Notebooks written
 then carry an embedded copy (whole-package, or only their imports from 2026-10-25), are
 never re-stamped, and are listed below.
 
-117 modules, 29,371 lines.
+119 modules, 30,111 lines.
 
 | module | lines | what it is for |
 |---|---:|---|
@@ -59,6 +59,7 @@ never re-stamped, and are listed below.
 | `frigid_plus.py` | 413 | exp_141: FRIGID used the way its authors use it, plus the fingerprint levers (Author: J) |
 | `fusion_gate.py` | 156 | Experiment 030: calibrate the Layer A / ranker fusion gate on held-out molecules (idea_074) |
 | `glacier_ranker.py` | 289 | Offline GLACIER scoring for CASMI26 exp_065 |
+| `glycoside_cover.py` | 335 | exp_149: cover every attachment site of a glycoside instead of picking one (idea_112, Author: J) |
 | `ladder.py` | 114 | Experiment 016 (idea_051): one shared query set and one shared candidate slate, scored by |
 | `layer_a.py` | 344 | Layer A: precursor-filtered spectral library matching against the train spectra |
 | `leader_gate.py` | 268 | Cached core43 versus final leader decisions; development evidence only (Author: J) |
@@ -103,6 +104,7 @@ never re-stamped, and are listed below.
 | `reranker_submission.py` | 548 | exp_134/135: the exp_126 PUBLIC ARM reranker as one Kaggle board read (Author: J) |
 | `router.py` | 369 | The pool-failure router (idea_090): will train + COCONUT fail on this molecule? |
 | `router_board.py` | 268 | exp_137: buy the router's hidden-set precision on the board (Author: J) |
+| `set_families.py` | 405 | exp_148: do test molecules come in families? (idea_096, Author: J) |
 | `slate.py` | 350 | exp_025 (idea_057): shrink the candidate slate BEFORE ranking, not after |
 | `slot1_checks.py` | 419 | exp_136: two CPU checks that decide whether class 3 can take slot 1 (Author: J) |
 | `source_bias.py` | 136 | exp_031: does the path-B ranker penalise external-pool structures? (2026-10-20) |
