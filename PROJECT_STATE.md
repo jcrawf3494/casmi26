@@ -1,12 +1,21 @@
 # CASMI 2026 — PROJECT STATE
 
+## exp_145 reviewed: the organism prior is informative, the replay was a no-op — 2026-11-25
+
+- exp_145 (`ckpts/exp_145/v1/20261125-0314`, Colab CPU 6.2 min, code v37 `7768232`) INFORMATIVE. Information test on 225 `enveda-np-examples` structures, leave one out, against same-formula pool decoys: family+genus AUC 0.819 [0.784, 0.853] among LOTUS decoys (0.770 all decoys), truth top among LOTUS candidates 0.294 vs 0.109 random, membership alone 0.743. [results](executed_experiments/exp_145/results.md).
+- The enveda profile is not concentrated at the top (top-10 family share 0.355 vs 0.349 background); the signal is in the tail, and genus adds most of it.
+- Replay on the exp_089 union: report is 128 C2-proxy molecules with no Enveda chemistry. Enveda arm chose λ 0.005, which cannot move a leader (largest shift 0.03 < the 0.05 slot 1/2 gap), so delta was exactly 0. Consensus at λ 0.02 +0.0013 [0, 0.0039], no leader changed. The declared rule's taxonomy condition is not met; the packaged setting would read 0.481.
+- LOTUS is keyed by the standard InChIKey first block, which equals the metric key for 0.889 of structures; metric-key lookups miss the other 11%.
+- Board read choice put to J: λ 0.02 through `taxonomy_override` (T is a log likelihood ratio; ΔT > 2.5 is the slot 1/2 break-even at the assumed 0.74 / 0.06 rank shares), fix the keys first, or skip taxonomy.
+- `casmi26-taxonomy-v1` publication requested (create); record its integer version once processed. exp_146 can run now.
+
 ## exp_120 reviewed: class 3 losses are generation and seed retrieval, not the judge — 2026-11-25
 
 - exp_120 (`ckpts/exp_120/v1/20261125-0314`, Colab CPU 10.7 min, code v37 `7768232`) SUPPORTED. 280 absent molecules: recovered top 25 0.289, generated but ranked out 0.050, judge would rank the truth out 0.014, no pool relative at Tanimoto ≥ 0.7 0.421, relative not among the judge's 50 0.136, close relative not edited 0.090 (small 0.029, large 0.061). [results](executed_experiments/exp_120/results.md).
 - The judge ranks the true structure top-1 0.768 (top-25 0.979) against the database window, so class 3 is lost in generation and in the pick among proposals. Formula hypotheses hold the true formula for 0.664 (top-1 0.504), a ceiling for formula-conditioned generators.
 - `recovered_top25` pools FRIGID and Qwen with the edits; exp_147's class 3 path runs mined edits only, so its reach is lower (exp_121 mined recall 0.236).
 - idea_195 closed as executed; idea_208 (seed retrieval beyond the judge's top relatives) added, gated on exp_146.
-- exp_145: the notebook J uploaded on 2026-11-25 carries no outputs (no cell executed), so there is nothing to review yet. exp_146 needs exp_145's Drive pointer.
+- exp_145: the first upload on 2026-11-25 carried no outputs; the executed run was reviewed the same day (entry above).
 
 ## Plateau plan built: exp_145 taxonomy prior, exp_146 class 3 ranker, exp_147 board read — 2026-11-24
 
