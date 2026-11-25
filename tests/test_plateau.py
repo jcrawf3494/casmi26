@@ -154,13 +154,44 @@ def test_replay_picks_lambda_on_selection_roles_and_reads_report_once():
 
 def test_taxonomy_package_round_trip(tmp_path):
     table = tp.build_table(lotus_rows())
-    table[['key', 'family', 'genus', 'records']].to_parquet(tmp_path / tp.TABLE, index=False)
+    table.assign(metric_key=None)[['key', 'metric_key', 'family', 'genus', 'records']].to_parquet(tmp_path / tp.TABLE, index=False)
     pd.DataFrame(dict(key=['DDDDDDDDDDDDDD'])).to_parquet(tmp_path / tp.ENVEDA_KEYS, index=False)
     (tmp_path / tp.MANIFEST).write_text(json.dumps(dict(complete=True, revision=tp.REVISION, smoothing=1.,
                                                         settings={'enveda': dict(lam=.01, depth=5, w_genus=0., signed=False, cap=3.)})))
     manifest, tax, profile = tp.load_package(tmp_path)
     assert profile.size == 1 and profile.terms('DDDDDDDDDDDDDD')[0] > 0
     assert tp.unpack(tmp_path, tmp_path) == tmp_path
+
+
+def test_metric_keys_index_lotus_under_both_keys_without_touching_the_background():
+    table = tp.build_table(lotus_rows())
+    plain = tp.Taxonomy(table)
+    # B's metric key is its own standard key's tautomer twin C; D's is a key LOTUS does not have
+    keyed = tp.Taxonomy(table.assign(metric_key=[None, 'CCCCCCCCCCCCCC', 'CCCCCCCCCCCCCC', 'MMMMMMMMMMMMMM', 'short']))
+    assert keyed.background == plain.background and keyed.aliases == 2
+    assert keyed.names['family']['MMMMMMMMMMMMMM'] == plain.names['family']['DDDDDDDDDDDDDD']
+    assert keyed.names['genus']['CCCCCCCCCCCCCC'] == ('Citrus', 'Ruta')  # union of B (Citrus) and C (Ruta)
+    assert keyed.names['genus']['BBBBBBBBBBBBBB'] == ('Citrus',) and not keyed.has('short')
+    profile = tp.Profile(keyed, ['AAAAAAAAAAAAAA'], 1.)
+    assert profile.terms('MMMMMMMMMMMMMM') == profile.terms('DDDDDDDDDDDDDD')
+
+
+def test_add_metric_keys_uses_the_metric_and_reports_agreement():
+    table = pd.DataFrame(dict(key=['LFQSCWFLJHTTHZ', 'XXXXXXXXXXXXXX', 'YYYYYYYYYYYYYY'], smiles=['CCO', 'CCCO', 'not a smiles'],
+                              family='F', genus='G', records=1))
+    for workers in (1, 2):
+        out, agreement = tp.add_metric_keys(table, workers)
+        assert out.metric_key.tolist()[:2] == ['LFQSCWFLJHTTHZ', 'BDERNNFJNOPAEC'] and out.metric_key.isna().tolist() == [False, False, True]
+        assert agreement == dict(n=3, parsed=2, agreement=.5, aliases=1)
+
+
+def test_a_revision_1_table_without_metric_keys_is_refused(tmp_path):
+    table = tp.build_table(lotus_rows())
+    table[['key', 'family', 'genus', 'records']].to_parquet(tmp_path / tp.TABLE, index=False)
+    pd.DataFrame(dict(key=['DDDDDDDDDDDDDD'])).to_parquet(tmp_path / tp.ENVEDA_KEYS, index=False)
+    (tmp_path / tp.MANIFEST).write_text(json.dumps(dict(complete=True, revision=tp.REVISION, smoothing=1., settings={})))
+    with pytest.raises(ValueError, match='metric_key'):
+        tp.validate_package(tmp_path)
 
 
 def test_lotus_is_registered_and_its_dataset_counts_as_external():
@@ -264,7 +295,7 @@ def test_promote_slots_inserts_at_the_slot_and_keeps_25():
 
 def test_board_refuses_the_transductive_source_without_a_host_ruling(tmp_path):
     table = tp.build_table(lotus_rows())
-    table[['key', 'family', 'genus', 'records']].to_parquet(tmp_path / tp.TABLE, index=False)
+    table.assign(metric_key=None)[['key', 'metric_key', 'family', 'genus', 'records']].to_parquet(tmp_path / tp.TABLE, index=False)
     pd.DataFrame(dict(key=['DDDDDDDDDDDDDD'])).to_parquet(tmp_path / tp.ENVEDA_KEYS, index=False)
     (tmp_path / tp.MANIFEST).write_text(json.dumps(dict(complete=True, revision=tp.REVISION, smoothing=1., settings={
         s: dict(lam=.2, depth=3, w_genus=0., signed=False, cap=3.) for s in tp.DEPLOYABLE})))
@@ -287,7 +318,7 @@ def test_canary_blocks_an_arm_that_did_not_run():
 
 # --------------------------------------------------------------------------- notebooks
 
-@pytest.mark.parametrize('name', ['exp_145_taxonomy-prior', 'exp_146_class3-ranker', 'exp_147_plateau-board-read_v2'])
+@pytest.mark.parametrize('name', ['exp_145_taxonomy-prior_v2', 'exp_146_class3-ranker', 'exp_147_plateau-board-read_v2'])
 def test_notebooks_are_thin_and_authored_by_j(name):
     nb = json.loads((ROOT / 'notebooks' / f'{name}.ipynb').read_text())
     header = ''.join(nb['cells'][0]['source'])
@@ -354,15 +385,17 @@ def test_exp145_run_end_to_end_on_synthetic_inputs(tmp_path):
     pd.DataFrame(q).to_parquet(union / 'queries.parquet', index=False); pd.DataFrame(f).to_parquet(union / 'features.parquet', index=False)
     cfg = build_cfg('CFG_145')
     cfg.update(union_run=str(union), pool='pool', train_path='train.parquet', lotus_path='external/lotus/lotus.csv.gz', publish=False,
-               bootstrap_draws=20, agreement_sample=5, lambda_grid=[0., .02], depth_grid=[5], genus_grid=[0., 1.], signed_grid=[True])
+               bootstrap_draws=20, key_workers=1, lambda_grid=[0., .02], depth_grid=[5], genus_grid=[0., 1.], signed_grid=[True])
     paths = SimpleNamespace(WORK=str(work), TRAIN_PARQUET=str(work / 'train.parquet'))
     out = tmp_path / 'out'; out.mkdir()
     metrics = tp.run(cfg, paths, out, dict(version='test'))
     assert set(metrics['replay']) == {'enveda', 'library', 'consensus', 'both'} and metrics['lotus_structures'] == 80
-    assert metrics['key_agreement']['n'] == 5 and set(metrics['settings']) == set(tp.DEPLOYABLE)
+    # every synthetic structure is ethanol, so all 80 metric keys differ from the made-up standard keys
+    assert metrics['key_agreement'] == dict(n=80, parsed=80, agreement=0., aliases=80) and set(metrics['settings']) == set(tp.DEPLOYABLE)
     assert (out / 'package' / tp.MANIFEST).is_file() and (work / tp.POINTER).is_file()
     manifest, tax, profile = tp.load_package(out / 'package')
     assert profile.size == 10 and manifest['enveda_structures'] == 10
+    assert manifest['lotus']['metric_key_aliases'] == 80 and tax.has('LFQSCWFLJHTTHZ')
     for name in ('exp145_information_test.parquet', 'exp145_replay_grid.parquet', 'exp145_enveda_report_scores.parquet', 'exp145_publication.json'):
         assert (out / name).is_file()
 

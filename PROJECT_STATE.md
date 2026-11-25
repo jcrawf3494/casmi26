@@ -8,7 +8,9 @@
 - LOTUS is keyed by the standard InChIKey first block, which equals the metric key for 0.889 of structures; metric-key lookups miss the other 11%.
 - Board read choice put to J: λ 0.02 through `taxonomy_override` (T is a log likelihood ratio; ΔT > 2.5 is the slot 1/2 break-even at the assumed 0.74 / 0.06 rank shares), fix the keys first, or skip taxonomy.
 - `casmi26-taxonomy-v1` publication requested (create); record its integer version once processed. exp_146 can run now.
-- exp_147 v2 built for the recommended choice (`notebooks/exp_147_plateau-board-read_v2.ipynb`): `taxonomy_override` {'lam': 0.02}, predicted LB taxonomy 0.485, class3 0.483, both 0.487; code, attachments and canary unchanged, so it runs on casmi26-code v37. Reverted if J picks another option.
+- J chose "fix the 11% key gap first", then read at λ 0.02 (2026-11-25). J also set a standing rule the same day: build nothing unless J says to.
+- exp_145 v2 built (`notebooks/exp_145_taxonomy-prior_v2.ipynb`, taxonomy_prior revision 2): the metric key of every LOTUS structure is computed from `structure_smiles_2D` and the table is indexed under both keys; the background still counts each structure once. Republishes `casmi26-taxonomy-v1` with a `metric_key` column; revision-1 packages are refused.
+- exp_147 v2 built (`notebooks/exp_147_plateau-board-read_v2.ipynb`): `taxonomy_override` {'lam': 0.02}, asserts taxonomy_prior revision 2, predicted LB taxonomy 0.485, class3 0.483, both 0.487. Order: merge, casmi26-code republishes, exp_145 v2, exp_146, exp_147 v2.
 
 ## exp_120 reviewed: class 3 losses are generation and seed retrieval, not the judge — 2026-11-25
 
