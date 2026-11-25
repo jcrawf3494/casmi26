@@ -9,7 +9,7 @@ To use another module, add the import and re-run that command. Notebooks written
 then carry an embedded copy (whole-package, or only their imports from 2026-10-25), are
 never re-stamped, and are listed below.
 
-114 modules, 28,002 lines.
+117 modules, 29,325 lines.
 
 | module | lines | what it is for |
 |---|---:|---|
@@ -31,6 +31,7 @@ never re-stamped, and are listed below.
 | `class3_gate.py` | 96 | exp_107: Gate 1 for the class 3 generators (Author: J) |
 | `class3_judge.py` | 181 | Shared judge for exp_100–107: the four 076 development models (Author: J) |
 | `class3_proposers.py` | 154 | Model-free class 3 proposers: exp_101 edit baseline and exp_102 derivative proposer (Author: J) |
+| `class3_ranker.py` | 446 | exp_146: class 3 as a ranking problem, then a promotion rule (Author: J) |
 | `class3_reach.py` | 176 | exp_120: where class 3 answers are lost (Author: J) |
 | `combined_train.py` | 235 | exp_070/071 multi-source measured/synthetic fingerprint experiments |
 | `coverage_census.py` | 201 | Full-population coverage census: the honest-CV reach term at n=274,186 (idea_101, 2026-10-21) |
@@ -43,7 +44,7 @@ never re-stamped, and are listed below.
 | `evidence_ranker.py` | 427 | exp_059 (rebuild step 1, docs/REBUILD_PLAN.md): a learned evidence ranker over a deeper slate |
 | `exp019_audit.py` | 85 | exp_106: one-day, model-free lessons audit of the retired exp_019 decoder (Author: J) |
 | `experiment_validation.py` | 280 | Shared, frozen validation contract for the repaired own-weights experiments |
-| `external_pool.py` | 326 | External candidate pool (path B, J 2026-10-18) and the external-data switch both paths obey |
+| `external_pool.py` | 329 | External candidate pool (path B, J 2026-10-18) and the external-data switch both paths obey |
 | `external_spectra.py` | 363 | exp_055: ingest an external MS/MS library as TRAINING data, not as a candidate pool |
 | `formula_model.py` | 405 | Own bounded molecular-formula enumeration and spectrum-conditional scoring, no SIRIUS |
 | `formula_v2.py` | 298 | exp_122 (idea_193): timsTOF-aware formula hypotheses (Author: J) |
@@ -76,6 +77,7 @@ never re-stamped, and are listed below.
 | `parallel_avenues.py` | 252 | Competition-only candidate edits, compact analog search, and fragment explanations |
 | `parallel_train.py` | 309 | Independent competition-only training ablations for exp_021 and exp_023 |
 | `paths.py` | 38 | Single source of truth for paths |
+| `plateau_board.py` | 317 | exp_147: the 0.481 lists with the taxonomy prior and the class 3 ranker (Kaggle; Author: J) |
 | `pool_cv.py` | 192 | Honest pool CV: a C2 estimate that can see a candidate-pool coverage failure (2026-10-18) |
 | `pool_dilution.py` | 198 | exp_048: what a denser candidate pool costs before we build one (idea_115) |
 | `post079_data.py` | 303 | Hard benchmark and truth-free candidate union for exp_087–097 (Author: J) |
@@ -122,6 +124,7 @@ never re-stamped, and are listed below.
 | `sprint_train.py` | 258 | Resumable paired training, full mass-window evaluation and production refit |
 | `structure_decoder.py` | 318 | Random-init formula/fingerprint-conditioned autoregressive character-level SMILES decoder |
 | `submission.py` | 30 | Submission building + validation (see .claude/skills/kaggle-submission) |
+| `taxonomy_prior.py` | 557 | exp_145: a chemotaxonomy prior on the 0.481 lists (Author: J) |
 | `track_a_checks.py` | 254 | Track A CPU checks, exp_108–111 (Author: J) |
 | `training_runtime.py` | 285 | Resumable own-weights training loops and molecule-level evaluation helpers |
 | `union_reranker.py` | 253 | exp_126: one calibrated reranker over the candidate union, and its density slope (Author: J) |

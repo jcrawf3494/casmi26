@@ -1,0 +1,40 @@
+{
+  "exp_id": "exp_147",
+  "runs_on": "kaggle",
+  "revision": "v1",
+  "seed": 42,
+  "tier": "Best",
+  "resume_run": null,
+  "external_data": true,
+  "cpu_threads": 2,
+  "external_assets": [
+    "public_baseline",
+    "coconut",
+    "lotus"
+  ],
+  "package_dataset": "casmi26-edit-pilot-v1",
+  "device": "cuda:0",
+  "pool_batch": 16384,
+  "workers": 4,
+  "maximum_seconds": 28800,
+  "reserve_seconds": 1800,
+  "baseline_mode": "reproduce",
+  "force_full_visible": true,
+  "mined_dataset": "casmi26-mined-edits-v1",
+  "gate_dataset": "casmi26-router-gate-v1",
+  "taxonomy_dataset": "casmi26-taxonomy-v1",
+  "ranker_dataset": "casmi26-class3-ranker-v1",
+  "arm": "taxonomy",
+  "taxonomy_source": "enveda",
+  "taxonomy_override": null,
+  "host_ruling": null,
+  "safety_override": null,
+  "max_promotions": null,
+  "min_taxonomy_changed": 10,
+  "min_class3_complete_fraction": 0.8,
+  "predicted_lb": {
+    "taxonomy": 0.486,
+    "class3": 0.483,
+    "both": 0.488
+  }
+}

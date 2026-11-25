@@ -51,6 +51,9 @@ REGISTERED_ASSETS = {
                      '2026-11-12. Same working assumption as frigid; MassSpecGym-based training, augmentation provenance open.',
     'npatlas': 'The Natural Products Atlas structure download, count-only diagnostic in exp_111 (no training, nothing redistributed). '
                'Register row 2026-11-12; licence to confirm on npatlas.org before the run (recorded as CC BY 4.0, unverified).',
+    'lotus': 'LOTUS frozen metadata (Zenodo record 19360665, file 260413_frozen_metadata.csv.gz), CC BY 4.0: structure to organism '
+             'family / genus pairs for the exp_145 taxonomy prior; redistributed as a derived key -> family/genus table in '
+             'casmi26-taxonomy-v1 with attribution. No spectra, no NIST content. Register row 2026-11-24.',
     'dreams_ssl': 'DreaMS ssl_model.ckpt ONLY (Zenodo 10997887, CC BY 4.0; code MIT), NIST-free '
                   'gradient path, host-cleared by name (744556); register row 2026-10-17. '
                   'embedding_model.ckpt is DO NOT USE',
@@ -60,7 +63,7 @@ COMPETITION_ONLY_DATASETS = ('enveda-casmi26-molecule-id-mass-spectra', 'casmi26
                              'casmi26-exp004-keys', 'casmi26-matchms-wheels')
 # Our own Datasets that DO carry external data. Path A refuses these even when the run would not
 # read them; any other `casmi26-*` input is ours, unread, and only noted (J 2026-10-19).
-EXTERNAL_OWN_DATASETS = ('casmi26-coconut-pool', 'casmi26-ranker-b', 'casmi26-pubchem-np')
+EXTERNAL_OWN_DATASETS = ('casmi26-coconut-pool', 'casmi26-ranker-b', 'casmi26-pubchem-np', 'casmi26-taxonomy-v1')
 
 
 def check_external_policy(cfg, attached=None):

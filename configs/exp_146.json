@@ -1,0 +1,61 @@
+{
+  "exp_id": "exp_146",
+  "runs_on": "colab",
+  "revision": "v1",
+  "seed": 42,
+  "tier": "Best",
+  "resume_run": null,
+  "external_data": true,
+  "cpu_threads": 2,
+  "external_assets": [
+    "coconut",
+    "lotus"
+  ],
+  "benchmark_run": null,
+  "judge_run": null,
+  "mined_edits_run": "ckpts/exp_121/v1/20261118-2121",
+  "router_run": "ckpts/exp_136/v1/20261122-2143",
+  "use_taxonomy": true,
+  "taxonomy_package": null,
+  "tax_cap": 3.0,
+  "head": 30,
+  "fragments": {
+    "max_pairs": 300,
+    "h_shifts": 2,
+    "ppm": 20.0,
+    "min_da": 0.005
+  },
+  "workers": 8,
+  "l2_grid": [
+    0.01,
+    0.1,
+    1.0,
+    10.0
+  ],
+  "folds": 5,
+  "hidden_c3_rate": 0.39,
+  "hidden_molecules": 400,
+  "public_molecules": 125,
+  "non_c3_rank_shares": {
+    "1": 0.74,
+    "2": 0.06,
+    "3": 0.03,
+    "4": 0.02,
+    "5": 0.015,
+    "7": 0.02,
+    "15": 0.02
+  },
+  "safety_grid": [
+    0.5,
+    0.75,
+    1.0,
+    1.5,
+    2.0,
+    3.0,
+    5.0
+  ],
+  "max_promotions": 100,
+  "bootstrap_draws": 2000,
+  "publish": true,
+  "package_dataset": "casmi26-class3-ranker-v1"
+}
