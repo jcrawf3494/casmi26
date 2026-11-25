@@ -1,7 +1,7 @@
 {
   "exp_id": "exp_145",
   "runs_on": "colab",
-  "revision": "v1",
+  "revision": "v2",
   "seed": 42,
   "tier": "Best",
   "resume_run": null,
@@ -18,7 +18,7 @@
   "lotus_record": 19360665,
   "lotus_path": "external/lotus/260413_frozen_metadata.csv.gz",
   "lotus_chunksize": 500000,
-  "agreement_sample": 2000,
+  "key_workers": 8,
   "smoothing": 20.0,
   "cap": 3.0,
   "info_ppm": 10.0,

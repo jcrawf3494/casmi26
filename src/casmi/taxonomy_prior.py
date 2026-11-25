@@ -47,6 +47,12 @@ a list and nothing leaves it.
    read once, paired bootstrap against the 0.481 order, leaders gained and lost, per novelty proxy
    and per source group. Exposure caveat: the public models saw these molecules, so the 0.481 order
    is inflated here and the replay understates headroom.
+
+**Keys (revision 2, exp_145 v2).** LOTUS keys structures by the standard InChIKey first block;
+candidates are looked up by the metric key (stereo stripped, RDKit tautomer-canonical), and the two
+agree for only 0.889 of LOTUS structures (exp_145 v1). Revision 2 computes the metric key of every
+LOTUS structure from its 2D SMILES and indexes the table under both keys, so a metric-key lookup
+finds the structure; the background still counts each LOTUS structure once.
 """
 from __future__ import annotations
 
@@ -61,7 +67,7 @@ import pandas as pd
 
 from . import sprint_io as io
 
-REVISION = 1
+REVISION = 2  # 2: LOTUS also indexed by metric key (exp_145 v2)
 MANIFEST = 'exp145_taxonomy.json'
 TABLE = 'exp145_taxonomy_table.parquet'
 ENVEDA_KEYS = 'exp145_enveda_keys.parquet'
@@ -144,6 +150,36 @@ def read_lotus(path, chunksize=500_000):
     return frame, cols
 
 
+def _metric_key(smiles):
+    from .metric import smiles_to_inchikey14
+    return smiles_to_inchikey14(smiles) if isinstance(smiles, str) and smiles else None
+
+
+def metric_keys(smiles, workers=1, context='fork', chunksize=500):
+    """Metric key (stereo stripped, tautomer-canonical InChIKey14) per SMILES; None if unparseable."""
+    import multiprocessing as mp
+    from tqdm.auto import tqdm
+    smiles = list(smiles)
+    desc = f'Metric keys for LOTUS ({max(int(workers), 1)} workers)'
+    if int(workers) <= 1:
+        return [_metric_key(s) for s in tqdm(smiles, desc=desc, miniters=5000, maxinterval=20)]
+    with mp.get_context(context).Pool(int(workers)) as pool:
+        return list(tqdm(pool.imap(_metric_key, smiles, chunksize=chunksize), total=len(smiles), desc=desc,
+                         miniters=5000, maxinterval=20))
+
+
+def add_metric_keys(table, workers=1, context='fork'):
+    """The table with a ``metric_key`` column, and the agreement of metric and standard keys."""
+    if 'smiles' not in table or not table.smiles.notna().any():
+        return table.assign(metric_key=None), None
+    table = table.copy(); table['metric_key'] = metric_keys(table.smiles, workers, context)
+    parsed = table.metric_key.notna()
+    agreement = dict(n=int(len(table)), parsed=int(parsed.sum()),
+                     agreement=float((table.metric_key[parsed] == table.key[parsed]).mean()) if parsed.any() else None,
+                     aliases=int((parsed & table.metric_key.ne(table.key)).sum()))
+    return table, agreement
+
+
 def build_table(frame):
     """One row per structure key: '|'-joined sorted families and genera, record count, one SMILES."""
     def join(s):
@@ -156,7 +192,11 @@ def build_table(frame):
 
 
 class Taxonomy:
-    """Structure key -> families and genera, plus the LOTUS-wide background per level."""
+    """Structure key -> families and genera, plus the LOTUS-wide background per level.
+
+    With a ``metric_key`` column (revision 2) each structure is also found under its metric key; a
+    metric key shared by several LOTUS structures (tautomers of one skeleton) takes the union of
+    their names. The background counts each LOTUS structure once, under its own key."""
 
     def __init__(self, table):
         self.names = {lvl: {k: split_names(v) for k, v in zip(table.key, table[lvl]) if isinstance(v, str) and v}
@@ -169,6 +209,17 @@ class Taxonomy:
                     c[n] += 1. / len(names)
             total = sum(c.values())
             self.background[lvl] = {n: v / total for n, v in c.items()}
+        self.aliases = 0
+        if 'metric_key' in table:
+            own = {lvl: dict(self.names[lvl]) for lvl in LEVELS}
+            for key, mk in zip(table.key, table.metric_key):
+                if not isinstance(mk, str) or len(mk) != 14 or mk == key:
+                    continue
+                self.aliases += 1
+                for lvl in LEVELS:
+                    names = own[lvl].get(key, ())
+                    if names:
+                        self.names[lvl][mk] = tuple(sorted(set(self.names[lvl].get(mk, ())) | set(names)))
 
     def contributions(self, key, level):
         names = self.names[level].get(key, ())
@@ -442,6 +493,9 @@ def validate_package(folder):
             raise FileNotFoundError(folder / name)
     if not {'smoothing', 'settings'} <= set(manifest):
         raise ValueError('Taxonomy manifest lacks smoothing or settings')
+    import pyarrow.parquet as pq
+    if 'metric_key' not in pq.read_schema(folder / TABLE).names:
+        raise ValueError('Taxonomy table lacks metric_key (revision 2 indexes LOTUS by metric key)')
     return manifest
 
 
@@ -473,10 +527,13 @@ def run(cfg, paths, out, code):
     frame, columns = read_lotus(lotus_path, cfg['lotus_chunksize'])
     table = build_table(frame)
     print(f'LOTUS: {len(frame):,} structure-organism rows, {len(table):,} structures; columns {columns}', flush=True)
-    agreement = key_agreement(frame, cfg['agreement_sample'], cfg['seed']) if 'smiles' in columns else None
-    print('Standard InChIKey14 vs metric key on a LOTUS sample:', agreement, flush=True)
     del frame
+    if 'smiles' not in columns:
+        raise ValueError('Revision 2 needs the LOTUS 2D SMILES column to key structures by metric key')
+    table, agreement = add_metric_keys(table, cfg['key_workers'])
+    print('Metric key vs standard InChIKey14 over all LOTUS structures:', agreement, flush=True)
     tax = Taxonomy(table)
+    print(f'Taxonomy indexed under {tax.aliases:,} extra metric keys', flush=True)
     train_path = locate(paths.WORK, cfg['train_path']) if cfg.get('train_path') else Path(paths.TRAIN_PARQUET)
     train = pd.read_parquet(train_path, columns=['inchikey14', 'ingest_lib'])
     enveda_all = sorted(set(train.loc[train.ingest_lib.eq(ENVEDA), 'inchikey14']))
@@ -514,13 +571,14 @@ def run(cfg, paths, out, code):
         for name, part in r['per_source'].items():
             print(f"   source {name}: n={part['n']} delta {part['delta']['delta']:+.4f} CI {np.round(part['delta']['ci95'], 4).tolist()}")
     folder = out / 'package'; folder.mkdir(parents=True, exist_ok=True)
-    io.write_frame(folder / TABLE, table[['key', 'family', 'genus', 'records']])
+    io.write_frame(folder / TABLE, table[['key', 'metric_key', 'family', 'genus', 'records']])
     io.write_frame(folder / ENVEDA_KEYS, pd.DataFrame(dict(key=enveda_all)))
     settings = {arm: results[arm]['chosen'] for arm in results if arm in DEPLOYABLE}
     io.write_frame(out / 'exp145_enveda_profile.parquet', pd.concat([enveda_profile.table(lvl) for lvl in LEVELS], ignore_index=True))
     manifest = finite(dict(complete=True, revision=REVISION, rdkit='2026.03.3', levels=list(LEVELS), smoothing=cfg['smoothing'],
                            settings=settings, lotus=dict(url=cfg['lotus_url'], record=cfg['lotus_record'], licence='CC BY 4.0', columns=columns,
-                                                         structures=len(table), key='standard InChIKey first block', key_agreement=agreement),
+                                                         structures=len(table), key='standard InChIKey first block, also indexed by metric key',
+                                                         key_agreement=agreement, metric_key_aliases=tax.aliases),
                            enveda_structures=len(enveda_all), information=info, concentration=conc,
                            replay={a: dict(verdict=r['verdict'], delta=r['paired']['delta'], ci95=r['paired']['ci95'], leaders=r['leaders'])
                                    for a, r in results.items()},
@@ -543,15 +601,3 @@ def run(cfg, paths, out, code):
                        package=str(folder), publication=publication, seconds=time.monotonic() - started,
                        validation='Replay cohort is exposed C2 development evidence (0.481 order inflated); '
                                   'the hidden-set read is exp_147.'))
-
-
-def key_agreement(frame, sample, seed):
-    """Share of a LOTUS SMILES sample whose metric key equals the standard InChIKey first block."""
-    from .metric import smiles_to_inchikey14
-    s = frame.dropna(subset=['smiles']).drop_duplicates('key')
-    s = s.sample(min(int(sample), len(s)), random_state=int(seed)) if len(s) else s
-    if not len(s):
-        return None
-    got = [smiles_to_inchikey14(x) for x in s.smiles]
-    ok = np.array([g == k for g, k in zip(got, s.key)])
-    return dict(n=int(len(ok)), agreement=float(ok.mean()))

@@ -1,7 +1,7 @@
 {
   "exp_id": "exp_147",
   "runs_on": "kaggle",
-  "revision": "v1",
+  "revision": "v2",
   "seed": 42,
   "tier": "Best",
   "resume_run": null,
@@ -26,15 +26,17 @@
   "ranker_dataset": "casmi26-class3-ranker-v1",
   "arm": "taxonomy",
   "taxonomy_source": "enveda",
-  "taxonomy_override": null,
+  "taxonomy_override": {
+    "lam": 0.02
+  },
   "host_ruling": null,
   "safety_override": null,
   "max_promotions": null,
   "min_taxonomy_changed": 10,
   "min_class3_complete_fraction": 0.8,
   "predicted_lb": {
-    "taxonomy": 0.486,
+    "taxonomy": 0.485,
     "class3": 0.483,
-    "both": 0.488
+    "both": 0.487
   }
 }
