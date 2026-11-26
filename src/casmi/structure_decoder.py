@@ -60,9 +60,14 @@ def soft_error_profile(truth, probabilities, quantiles=33):
 
 
 def sample_soft_fingerprint(bits,profile,rng):
-    bits=np.asarray(bits,dtype=int);q=profile[bits,np.arange(len(bits))]
-    u=rng.random(len(bits))*(q.shape[1]-1);lo=u.astype(int);hi=np.minimum(lo+1,q.shape[1]-1)
-    return (q[np.arange(len(bits)),lo]*(1-(u-lo))+q[np.arange(len(bits)),hi]*(u-lo)).astype('float32')
+    bits = np.asarray(bits, dtype=int)
+    positions = np.arange(len(bits))
+    last = profile.shape[-1] - 1
+    u = rng.random(len(bits)) * last
+    lo = u.astype(int)
+    hi = np.minimum(lo + 1, last)
+    return (profile[bits, positions, lo] * (1 - (u - lo)) +
+            profile[bits, positions, hi] * (u - lo)).astype('float32')
 
 
 def formula_prefix_allowed(text, target):

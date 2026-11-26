@@ -74,9 +74,12 @@ class Generator:
     def batch(self, items):
         """items: (fp, formula, relative, target). Loss only on target tokens."""
         torch = self.torch; ids, labels = [], []
-        for _, formula, relative, target in items:
-            p = self.tok(prompt(formula, relative), add_special_tokens=False).input_ids
-            t = self.tok(' ' + target + '\n', add_special_tokens=False).input_ids + [self.tok.eos_token_id]
+        prompts = [prompt(formula, relative) for _, formula, relative, _ in items]
+        targets = [' ' + target + '\n' for _, _, _, target in items]
+        prompt_ids = self.tok(prompts, add_special_tokens=False).input_ids
+        target_ids = self.tok(targets, add_special_tokens=False).input_ids
+        for p, target in zip(prompt_ids, target_ids):
+            t = target + [self.tok.eos_token_id]
             ids.append(p + t); labels.append([-100] * len(p) + t)
         n = max(map(len, ids)); pad = self.tok.pad_token_id
         mask = torch.tensor([[1] * len(x) + [0] * (n - len(x)) for x in ids], device=self.device)
@@ -86,11 +89,14 @@ class Generator:
         return fp, ids_t, mask, lab
 
     def loss(self, items):
-        torch = self.torch; fp, ids, mask, lab = self.batch(items)
-        e = self._embed(fp, ids); b = len(items)
+        return self.loss_from_batch(self.batch(items))
+
+    def loss_from_batch(self, batch):
+        torch = self.torch; fp, ids, mask, lab = batch
+        e = self._embed(fp, ids); b = len(fp)
         mask = torch.cat([torch.ones(b, self.k, dtype=mask.dtype, device=self.device), mask], 1)
         lab = torch.cat([torch.full((b, self.k), -100, dtype=lab.dtype, device=self.device), lab], 1)
-        return self.base(inputs_embeds=e, attention_mask=mask, labels=lab).loss
+        return self.base(inputs_embeds=e, attention_mask=mask, labels=lab, use_cache=False).loss
 
     def sample(self, fp, formula, relative, n):
         torch = self.torch

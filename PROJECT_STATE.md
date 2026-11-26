@@ -1,5 +1,10 @@
 # CASMI 2026 — PROJECT STATE
 
+## exp_123 v2 prepared for publication, November 26
+
+- [Exp_123 v2](notebooks/exp_123_qwen-scaled-generator_v2.ipynb) batches tokenization, reduces training input and repeated SMILES processing, times completed GPU steps, and resumes both training stages and sampled molecule groups. Stage 2 restores the best validation weights and stops after four checks without improvement, with a 3,000-step cap. Best keeps the 30-hour stage 1 budget, 12-hour calibration recall check, and 256-sample ladder.
+- Run on Colab G4 High-RAM or A100 High-RAM after the updated casmi26-code publishes. Uses the existing exp_099/100/121/122 artifacts and the pinned exp_105 Qwen snapshot. The shared stage remains qwen_scaled for exp_107 and exp_120. No GPU run, score, or new external asset.
+
 ## Two class 3 checks built: exp_148 test-set families, exp_149 glycoside cover — 2026-11-25
 
 - J asked for larger, out-of-path gains and chose two short Colab CPU checks from the options ("build these two"). Both measure on the 250 `enveda-np-examples` structures, the host's examples of the hidden set's chemistry, and neither touches the board.

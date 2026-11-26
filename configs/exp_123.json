@@ -1,7 +1,7 @@
 {
   "exp_id": "exp_123",
   "runs_on": "colab",
-  "revision": "v1",
+  "revision": "v2",
   "seed": 42,
   "tier": "Best",
   "resume_run": null,
@@ -15,7 +15,7 @@
   "judge_run": null,
   "mined_edits_run": null,
   "formula_v2_run": null,
-  "use_formula_v2": false,
+  "use_formula_v2": true,
   "model_id": "Qwen/Qwen3-0.6B",
   "model_revision": "main",
   "model_snapshot": "external/qwen3_06b_snapshot",
@@ -87,5 +87,9 @@
     0.5,
     1.0
   ],
-  "bootstrap_draws": 2000
+  "bootstrap_draws": 2000,
+  "stage2_patience": 4,
+  "generation_cache": 50000,
+  "ladder_checkpoint_molecules": 10,
+  "stage2_checkpoint_minutes": 10.0
 }

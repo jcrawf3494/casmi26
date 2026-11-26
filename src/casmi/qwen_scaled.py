@@ -12,9 +12,9 @@ one relative in the prompt) and changes the budget and the data:
   CONFIG['resume_run'] to the same run folder and Run All);
 * after ``kill_check_hours`` it measures L1 recall on calibration-role absent molecules; below
   ``kill_min_recall`` it stops (verdict KILLED_AT_CHECK) and writes no proposals;
-* stage 2 adapts on the judge's real predictions with early stopping (exp_105 overfit after 500);
-* the ladder (L1/L2 label-using diagnostics, L3 deployable) is scored by the shared judge exactly as
-  exp_105, so Gate 1 (exp_107 v2) compares it with every other proposer.
+* stage 2 adapts on the judge's real predictions with validation-based early stopping;
+* the ladder (L1/L2 label-using diagnostics, L3 deployable) saves batches of molecules so that
+  a disconnect does not discard completed work. Gate 1 (exp_107 v2) reads the shared stage output.
 
 Virtual structures are built from allowed database seeds without labels, as they would be at test
 time. exp_121 drops every product already in the pool, blocked absent answers included, so on the
@@ -24,20 +24,25 @@ printed as a check and should be 0.
 from __future__ import annotations
 from pathlib import Path
 import math
+import os
 import time
 import numpy as np
 import pandas as pd
 from . import sprint_data as sd, sprint_io as io
 from .class3_bench import Bench, tanimoto, popcount
 
-REVISION = 1
+REVISION = 2
 
 
 class Data:
     """Stage-1 structures with cached fingerprints and a fast in-band relative."""
 
     def __init__(self, bench, table, cfg):
-        self.table = table.reset_index(drop=True); self.cfg = cfg; self.pool = bench.pool
+        self.keys_train = table.key.to_numpy()
+        self.smiles_train = table.smiles.to_numpy()
+        self.formulas_train = table.formula.to_numpy()
+        self.masses_train = table.mass.to_numpy()
+        self.cfg, self.pool = cfg, bench.pool
         self.packed = np.asarray(bench.pool.packed); self.pop = popcount(self.packed)
         self.allowed = ~bench.blocked; self.keys = np.asarray(bench.pool.keys, dtype=object)
         self.smiles = bench.pool.frame.smiles.to_numpy(); self.fp_cache = {}
@@ -64,12 +69,17 @@ class Data:
         sim = tanimoto(packed, self.packed[ids], self.pop[ids])
         return self.smiles[int(ids[int(np.argmax(sim))])]
 
+    def __len__(self):
+        return len(self.keys_train)
+
     def item(self, i, profile, rng):
         from .structure_decoder import sample_soft_fingerprint
-        r = self.table.iloc[int(i)]
-        packed = self.packed_fp(r.key, r.smiles)
-        rel = self.relative(r.key, packed, float(r.mass), rng) if rng.random() >= self.cfg['no_relative_rate'] else None
-        return (sample_soft_fingerprint(np.unpackbits(packed), profile, rng), r.formula, rel, r.smiles)
+        key, smiles = self.keys_train[i], self.smiles_train[i]
+        packed = self.packed_fp(key, smiles)
+        rel = None
+        if rng.random() >= self.cfg['no_relative_rate']:
+            rel = self.relative(key, packed, float(self.masses_train[i]), rng)
+        return (sample_soft_fingerprint(np.unpackbits(packed), profile, rng), self.formulas_train[i], rel, smiles)
 
 
 def training_table(bench, cfg, paths):
@@ -103,153 +113,373 @@ def lr_at(step, planned, cfg):
     return cfg['lr'] * warm * (cfg['min_lr_fraction'] + (1 - cfg['min_lr_fraction']) * .5 * (1 + math.cos(math.pi * progress)))
 
 
-def stage1(gen, data, profile, valid, cfg, out, probe):
-    """Time-budgeted, resumable training with a recall kill check."""
+def save_torch(torch, record, path):
+    tmp = path.with_name(path.name + '.tmp')
+    torch.save(record, tmp)
+    os.replace(tmp, path)
+
+
+def fit_paths(cfg, out, stage):
+    prefix = cfg['exp_id'].replace('_', '') + '_' + stage
+    return out / f'{prefix}_checkpoint.pt', out / f'{prefix}_best.pt'
+
+
+def fit(gen, draw, valid, cfg, out, stage, probe=None):
+    """Train from a recoverable checkpoint, or restore the finished stage directly."""
     from tqdm.auto import tqdm
-    torch = gen.torch; t = cfg['exp_id'].replace('_', '')
-    checkpoint, best_path = Path(out) / f'{t}_stage1_checkpoint.pt', Path(out) / f'{t}_stage1_best.pt'
-    opt = torch.optim.AdamW(gen.parameters(), lr=cfg['lr'], weight_decay=cfg['weight_decay'])
-    rng = np.random.default_rng(cfg['seed'])
-    state = dict(step=0, elapsed=0., planned=None, best=float('inf'), log=[], probe=None, killed=False, sessions=0)
-    if checkpoint.exists():
-        ck = torch.load(checkpoint, map_location=gen.device, weights_only=False)
-        gen.load(ck['model']); opt.load_state_dict(ck['optimizer']); state = ck['state']; rng.bit_generator.state = ck['rng']
-        print(f"Resumed stage 1 at step {state['step']:,} after {state['elapsed'] / 3600:.2f} h", flush=True)
-    state['sessions'] += 1
-    budget = cfg['stage1_hours'] * 3600
 
-    def save():
-        torch.save(dict(model=gen.state(), optimizer=opt.state_dict(), state=state, rng=rng.bit_generator.state), checkpoint)
-    last_save = time.monotonic(); bar = tqdm(total=state['planned'], initial=state['step'], desc='Qwen scaled stage 1', miniters=20, maxinterval=20)
-    while not state['killed'] and state['elapsed'] < budget and not (state['planned'] and state['step'] >= state['planned']):
-        tick = time.monotonic(); gen.base.train(); gen.prefix.train()
-        for group in opt.param_groups:
-            group['lr'] = lr_at(state['step'], state['planned'], cfg)
-        batch = [data.item(rng.integers(len(data.table)), profile, rng) for _ in range(cfg['batch'])]
-        loss = gen.loss(batch)
-        opt.zero_grad(set_to_none=True); loss.backward(); torch.nn.utils.clip_grad_norm_(gen.parameters(), 1.0); opt.step()
-        state['step'] += 1; state['elapsed'] += time.monotonic() - tick; bar.update(1)
-        if state['planned'] is None and state['step'] >= cfg['timing_steps']:
-            per = state['elapsed'] / state['step']; state['planned'] = int(budget / per)
-            bar.total = state['planned']; bar.refresh()
-            print(f"\n{per:.3f} s/step over the first {state['step']} steps -> {state['planned']:,} planned steps in "
-                  f"{cfg['stage1_hours']} h ({state['planned'] * cfg['batch'] / max(len(data.table), 1):.1f} passes over "
-                  f"{len(data.table):,} structures)", flush=True)
-        if state['step'] % cfg['validate_every'] == 0:
-            gen.base.eval(); gen.prefix.eval()
-            with torch.no_grad():
-                v = float(np.mean([gen.loss(valid[i:i + cfg['batch']]).item() for i in range(0, len(valid), cfg['batch'])]))
-            state['log'].append(dict(step=state['step'], hours=state['elapsed'] / 3600, train_loss=float(loss.item()), validation_loss=v))
-            print(f"\nstep {state['step']:,} ({state['elapsed'] / 3600:.2f} h): train {loss.item():.4f} validation {v:.4f}", flush=True)
-            if v < state['best']:
-                state['best'] = v; torch.save(gen.state(), best_path)
-        if state['probe'] is None and state['elapsed'] >= cfg['kill_check_hours'] * 3600:
-            state['probe'] = probe(gen)
-            print(f"\nKill check at {state['elapsed'] / 3600:.2f} h: {state['probe']}", flush=True)
-            state['killed'] = state['probe']['recall_any'] < cfg['kill_min_recall']
-            save(); last_save = time.monotonic()
-        if time.monotonic() - last_save >= cfg['checkpoint_minutes'] * 60:
-            save(); last_save = time.monotonic()
-    bar.close(); save()
+    torch = gen.torch
+    checkpoint, best_path = fit_paths(cfg, out, stage)
     if best_path.exists():
-        gen.load(torch.load(best_path, map_location=gen.device, weights_only=False))
-    return {k: v for k, v in state.items()}
+        done = torch.load(best_path, map_location='cpu', weights_only=False)
+        gen.load(done['model'])
+        print(f"{stage}: restored finished weights at step {done['state']['best_step']:,}", flush=True)
+        return done['state']
+
+    timed = stage == 'stage1'
+    lr = cfg['lr'] if timed else cfg['stage2_lr']
+    validate_every = cfg['validate_every'] if timed else cfg['stage2_validate_every']
+    checkpoint_every = cfg['checkpoint_minutes'] if timed else cfg['stage2_checkpoint_minutes']
+    budget = cfg['stage1_hours'] * 3600 if timed else None
+    max_steps = None if timed else cfg['stage2_steps']
+    parameters = gen.parameters()
+    opt = torch.optim.AdamW(parameters, lr=lr, weight_decay=cfg['weight_decay'])
+    rng = np.random.default_rng(cfg['seed'] if timed else cfg['seed'] + 2)
+    state = dict(step=0, elapsed=0., batch_seconds=0., gpu_seconds=0., validation_seconds=0.,
+                 planned=None, best=None, best_step=None, stale_checks=0, log=[], probe=None,
+                 stop_reason=None, sessions=0, peak_gib=0.)
+    best_model = None
+    on_cuda = gen.device == 'cuda'
+    if checkpoint.exists():
+        ck = torch.load(checkpoint, map_location='cpu', weights_only=False)
+        gen.load(ck['model'])
+        opt.load_state_dict(ck['optimizer'])
+        state, best_model = ck['state'], ck['best_model']
+        rng.bit_generator.state = ck['rng']
+        torch.set_rng_state(ck['torch_rng'])
+        if on_cuda:
+            torch.cuda.set_rng_state(ck['cuda_rng'])
+        del ck
+        print(f"{stage}: resumed at step {state['step']:,} ({state['elapsed'] / 3600:.2f} training hours)", flush=True)
+
+    def save_progress():
+        save_torch(torch, dict(model=gen.state(), optimizer=opt.state_dict(), state=state,
+                               best_model=best_model, rng=rng.bit_generator.state,
+                               torch_rng=torch.get_rng_state(),
+                               cuda_rng=torch.cuda.get_rng_state() if on_cuda else None), checkpoint)
+
+    def validate(loss):
+        nonlocal best_model
+        tick = time.monotonic()
+        gen.base.eval()
+        gen.prefix.eval()
+        with torch.inference_mode():
+            losses = [gen.loss(valid[i:i + cfg['batch']]).item() for i in range(0, len(valid), cfg['batch'])]
+        value = float(np.average(losses, weights=[min(cfg['batch'], len(valid) - i)
+                                                  for i in range(0, len(valid), cfg['batch'])]))
+        if not math.isfinite(value):
+            raise RuntimeError(f'{stage} validation loss is non-finite at step {state["step"]:,}.')
+        state['log'].append(dict(step=state['step'], hours=state['elapsed'] / 3600,
+                                 train_loss=float(loss.item()), validation_loss=value))
+        print(f"{stage} step {state['step']:,}: validation loss {value:.4f}", flush=True)
+        if state['best'] is None or value < state['best']:
+            best_model = {section: {key: tensor.detach().to('cpu', copy=True) for key, tensor in weights.items()}
+                          for section, weights in gen.state().items()}
+            state.update(best=value, best_step=state['step'], stale_checks=0)
+        else:
+            state['stale_checks'] += 1
+        state['validation_seconds'] += time.monotonic() - tick
+
+    def run_probe_if_due():
+        if not timed or state['probe'] is not None or state['elapsed'] < cfg['kill_check_hours'] * 3600:
+            return
+        with torch.random.fork_rng(devices=[torch.cuda.current_device()] if on_cuda else []):
+            state['probe'] = probe(gen)
+        print(f"Kill check at {state['elapsed'] / 3600:.2f} training hours: {state['probe']}", flush=True)
+        if state['probe']['recall_any'] < cfg['kill_min_recall']:
+            state['stop_reason'] = 'recall_gate'
+        elif state['elapsed'] >= budget:
+            state['stop_reason'] = 'budget'
+        save_progress()
+
+    state['sessions'] += 1
+    if state['stop_reason'] is None:
+        run_probe_if_due()
+    last_save = time.monotonic()
+    if on_cuda:
+        torch.cuda.reset_peak_memory_stats()
+    with tqdm(total=budget if timed else max_steps,
+              initial=state['elapsed'] if timed else state['step'],
+              desc=f'Qwen {stage}', unit='s' if timed else 'step', miniters=5, maxinterval=20) as bar:
+        while state['stop_reason'] is None:
+            tick = time.monotonic()
+            gen.base.train()
+            gen.prefix.train()
+            if timed:
+                for group in opt.param_groups:
+                    group['lr'] = lr_at(state['step'], state['planned'], cfg)
+            batch = [draw(rng) for _ in range(cfg['batch'])]
+            model_batch = gen.batch(batch)
+            prepared = time.monotonic()
+            loss = gen.loss_from_batch(model_batch)
+            opt.zero_grad(set_to_none=True)
+            loss.backward()
+            torch.nn.utils.clip_grad_norm_(parameters, 1.)
+            opt.step()
+            if on_cuda:
+                torch.cuda.synchronize()
+                state['peak_gib'] = max(state['peak_gib'], torch.cuda.max_memory_allocated() / 2**30)
+            finished = time.monotonic()
+            duration = finished - tick
+            state['step'] += 1
+            state['elapsed'] += duration
+            state['batch_seconds'] += prepared - tick
+            state['gpu_seconds'] += finished - prepared
+            bar.update(duration if timed else 1)
+            if timed and state['planned'] is None and state['step'] >= cfg['timing_steps']:
+                state['planned'] = max(state['step'], int(budget * state['step'] / state['elapsed']))
+                batch_pct = 100 * state['batch_seconds'] / state['elapsed']
+                throughput = cfg['batch'] * state['step'] / state['elapsed']
+                print(f"Stage 1: {throughput:.1f} structures/s, {batch_pct:.0f}% preparing batches, "
+                      f"{state['peak_gib']:.1f} GiB peak CUDA allocation, "
+                      f"~{state['planned']:,} steps projected for the LR schedule.", flush=True)
+            reached_limit = state['elapsed'] >= budget if timed else state['step'] >= max_steps
+            probe_due = timed and state['probe'] is None and state['elapsed'] >= cfg['kill_check_hours'] * 3600
+            if state['step'] % validate_every == 0 or reached_limit or (probe_due and best_model is None):
+                validate(loss)
+            if probe_due:
+                save_progress()
+                run_probe_if_due()
+                last_save = time.monotonic()
+            if state['stop_reason'] is None:
+                if reached_limit:
+                    state['stop_reason'] = 'budget'
+                elif not timed and state['stale_checks'] >= cfg['stage2_patience']:
+                    state['stop_reason'] = 'validation_plateau'
+            if (state['stop_reason'] and not probe_due) or time.monotonic() - last_save >= checkpoint_every * 60:
+                save_progress()
+                last_save = time.monotonic()
+    save_torch(torch, dict(model=best_model, state=state), best_path)
+    gen.load(best_model)
+    print(f"{stage}: {state['stop_reason']} after {state['step']:,} steps; "
+          f"selected step {state['best_step']:,}", flush=True)
+    return state
 
 
-def sample_ladder(gen, bench, judge, ids, levels, cfg, answers):
-    """exp_105's ladder: L1 true formula + true fingerprint, L2 true formula + judge fingerprint,
-    L3 formula hypotheses + judge fingerprint (deployable). Formula-matched, ranked by count."""
+def sample_ladder(gen, bench, judge, ids, levels, cfg, answers, progress=None):
+    """Sample per molecule, committing independent groups that can be reused on resume."""
+    from functools import lru_cache
     from tqdm.auto import tqdm
     from .formula_model import parse_formula
+    from .metric import smiles_to_inchikey14
     from .structure_decoder import formula_matches
-    rows, seconds = [], {lv: 0. for lv in levels}
-    gen.base.eval(); gen.prefix.eval()
-    for mid in tqdm(ids, desc='Qwen scaled ladder', miniters=5, maxinterval=20):
-        rel = (judge.relatives(mid, limit=1).smiles.tolist() or [None])[0]
-        hyp = bench.formulas(mid)[:cfg['hypotheses']]
-        w = np.exp([h[1] for h in hyp]); w = w / w.sum() if len(hyp) else w
-        plans = {}
-        if 1 in levels or 2 in levels:
-            truth = answers.loc[mid]
-            plans[1] = [(np.unpackbits(sd.chemistry(truth.smiles)[-1]).astype(np.float32), truth.formula, 1.)]
-            plans[2] = [(judge.fingerprint(mid), truth.formula, 1.)]
-        plans[3] = [(judge.fingerprint(mid), f, float(x)) for (f, _), x in zip(hyp, w)]
-        for level in levels:
-            started = time.monotonic(); counts = {}
-            for fp, formula, weight in plans[level]:
-                n = max(cfg['min_samples'], int(round(cfg['samples'] * weight))); target = parse_formula(formula)
-                for i in range(0, n, cfg['sample_batch']):
-                    for s in gen.sample(fp, formula, rel, min(cfg['sample_batch'], n - i)):
-                        if cfg['require_formula_match'] and (target is None or not formula_matches(s, target)):
-                            continue
-                        try:
-                            key = sd.chemistry(s)[0]
-                        except ValueError:
-                            continue
-                        c = counts.setdefault(key, [0, s, weight]); c[0] += 1
-            seconds[level] += time.monotonic() - started
-            ordered = sorted(counts.values(), key=lambda c: (-c[0] - np.log(max(c[2], 1e-6)) * 1e-3, c[1]))
-            rows += [dict(molecule_id=mid, smiles=s, proposer=f'qwen_scaled_L{level}', proposer_rank=i + 1, proposer_score=float(c))
-                     for i, (c, s, _) in enumerate(ordered)]
+
+    @lru_cache(maxsize=cfg['generation_cache'])
+    def checked_key(smiles, target):
+        if cfg['require_formula_match']:
+            if target is None or not formula_matches(smiles, target):
+                return None
+        return smiles_to_inchikey14(smiles)
+
+    rows, seconds = [], dict.fromkeys(levels, 0.)
+    gen.base.eval()
+    gen.prefix.eval()
+    chunk = cfg['ladder_checkpoint_molecules']
+    with tqdm(total=len(ids), desc='Qwen scaled ladder', miniters=5, maxinterval=20) as bar:
+        for start in range(0, len(ids), chunk):
+            batch = ids[start:start + chunk]
+            path = progress / f'exp123_ladder_{start:06d}.json' if progress is not None else None
+            if path is not None and path.exists():
+                record = io.read_json(path)
+                if record['ids'] != batch:
+                    raise ValueError(f'Molecule order changed since saving {path}')
+            else:
+                record = dict(ids=batch, rows=[], seconds=dict.fromkeys(map(str, levels), 0.))
+                for index, mid in enumerate(batch, start=start):
+                    rel = (judge.relatives(mid, limit=1).smiles.tolist() or [None])[0]
+                    fp = judge.fingerprint(mid) if 2 in levels or 3 in levels else None
+                    plans = {}
+                    if 1 in levels:
+                        truth = answers.loc[mid]
+                        true_fp = np.unpackbits(sd.chemistry(truth.smiles)[-1]).astype(np.float32)
+                        plans[1] = [(true_fp, truth.formula, 1.)]
+                    if 2 in levels:
+                        plans[2] = [(fp, answers.at[mid, 'formula'], 1.)]
+                    if 3 in levels:
+                        hyp = bench.formulas(mid)[:cfg['hypotheses']]
+                        weights = np.exp([h[1] for h in hyp])
+                        if len(weights):
+                            weights /= weights.sum()
+                        plans[3] = [(fp, f, float(w)) for (f, _), w in zip(hyp, weights)]
+                    for level in levels:
+                        gen.torch.manual_seed(cfg['seed'] + 3 * index + level)
+                        started = time.monotonic()
+                        counts = {}
+                        for condition, formula, weight in plans[level]:
+                            target = parse_formula(formula)
+                            target = tuple(int(n) for n in target) if target is not None else None
+                            if target is None and cfg['require_formula_match']:
+                                continue
+                            n = max(cfg['min_samples'], int(round(cfg['samples'] * weight)))
+                            for i in range(0, n, cfg['sample_batch']):
+                                draws = gen.sample(condition, formula, rel, min(cfg['sample_batch'], n - i))
+                                for smiles in draws:
+                                    key = checked_key(smiles, target)
+                                    if key:
+                                        candidate = counts.setdefault(key, [0, smiles, weight])
+                                        candidate[0] += 1
+                        ordered = sorted(counts.values(), key=lambda c: (-c[0] - np.log(max(c[2], 1e-6)) * 1e-3, c[1]))
+                        record['rows'].extend(dict(molecule_id=mid, smiles=smiles, proposer=f'qwen_scaled_L{level}',
+                                                   proposer_rank=i, proposer_score=float(count))
+                                              for i, (count, smiles, _) in enumerate(ordered, start=1))
+                        record['seconds'][str(level)] += time.monotonic() - started
+                if path is not None:
+                    io.write_json(path, record)
+            rows.extend(record['rows'])
+            for level in levels:
+                seconds[level] += record['seconds'][str(level)]
+            bar.update(len(batch))
     return rows, seconds
+
+
+def pinned_inputs(cfg, paths, out):
+    from .class3_bench import require_stages, BENCH_FILES, JUDGE_FILES
+
+    record = out / 'exp123_inputs.json'
+    if record.exists():
+        cfg = {**cfg, **io.read_json(record)}
+    stages = {'benchmark': BENCH_FILES,
+              'judge': JUDGE_FILES + ('adaptation.parquet', 'relatives.parquet')}
+    if cfg['virtual_structures']:
+        stages['mined_edits'] = ('complete.json',)
+    if cfg['use_formula_v2']:
+        stages['formula_v2'] = ('complete.json',)
+    runs = require_stages(cfg, paths, stages)
+    pins = {name + '_run': str(path.resolve()) for name, path in runs.items()}
+    if not record.exists():
+        io.write_json(record, pins)
+    return {**cfg, **pins}, runs
+
+
+def validate_config(cfg):
+    positive = ('batch', 'timing_steps', 'validate_every', 'stage1_hours', 'stage1_validation',
+                'kill_check_hours', 'probe_molecules', 'probe_samples', 'checkpoint_minutes',
+                'stage2_steps', 'stage2_validate_every', 'stage2_patience', 'stage2_checkpoint_minutes', 'samples',
+                'sample_batch', 'ladder_checkpoint_molecules')
+    for name in positive:
+        if cfg[name] <= 0:
+            raise ValueError(f'CONFIG[{name!r}] must be positive.')
+    if cfg['kill_check_hours'] > cfg['stage1_hours']:
+        raise ValueError('The recall check must fall within the stage 1 training budget.')
 
 
 def run(cfg, paths, out):
     import torch
-    from .class3_bench import require_stages, BENCH_FILES, JUDGE_FILES, completed, finite
+    from .class3_bench import finite
     from .class3_judge import Judge
     from .class3_eval import stage_report
-    from .qwen_generator import base_model, Generator, train
+    from .qwen_generator import base_model, Generator
     from .structure_decoder import soft_error_profile
     from .formula_v2 import override
-    started = time.monotonic(); out = Path(out); torch.manual_seed(cfg['seed'])
+
+    started = time.monotonic()
+    out = Path(out)
+    validate_config(cfg)
+    if (out / 'complete.json').exists():
+        print('Using the completed ladder evaluation in this run folder.', flush=True)
+        print_ladder(out, cfg)
+        return io.read_json(out / 'complete.json')['metrics']
+    torch.manual_seed(cfg['seed'])
     device = 'cuda' if torch.cuda.is_available() else 'cpu'
-    if cfg['require_gpu'] and device != 'cuda':
-        raise RuntimeError('exp_123 needs a GPU runtime (G4 recommended)')
-    runs = require_stages(cfg, paths, {'benchmark': BENCH_FILES, 'judge': JUDGE_FILES + ('adaptation.parquet', 'relatives.parquet')})
-    bench = Bench(runs['benchmark']); judge = Judge(runs['judge'], device)
+    if cfg['require_gpu'] and (device != 'cuda' or not torch.cuda.is_bf16_supported(including_emulation=False)):
+        raise RuntimeError('exp_123 needs a CUDA runtime with native BF16. Use a Colab G4 or A100.')
+    if device == 'cuda':
+        print(f"GPU: {torch.cuda.get_device_name()} ({torch.cuda.get_device_properties(0).total_memory / 2**30:.1f} GiB)",
+              flush=True)
+    cfg, runs = pinned_inputs(cfg, paths, out)
+    bench = Bench(runs['benchmark'])
+    judge = Judge(runs['judge'], device)
+    report_hypotheses = bench.hypotheses
     bench, formula_source = override(bench, cfg, paths)
-    adapt = pd.read_parquet(runs['judge'] / 'adaptation.parquet'); bench.assert_disjoint(adapt.key, 'adaptation molecules')
-    truth = np.stack([np.unpackbits(sd.chemistry(s)[-1]) for s in adapt.smiles]).astype(np.uint8)
-    profile = soft_error_profile(truth, np.stack([judge.fingerprint(m) for m in adapt.molecule_id]))
-    table, data_info = training_table(bench, cfg, paths)
-    print(f"Stage-1 structures: {data_info} | formula hypotheses for L3: {formula_source}", flush=True)
-    base, tok, asset = base_model(cfg, paths, device); gen = Generator(base, tok, cfg, device)
-    data = Data(bench, table.iloc[cfg['stage1_validation']:], cfg)
-    hold = Data(bench, table.iloc[:cfg['stage1_validation']], cfg)
-    valid = [hold.item(i, profile, np.random.default_rng(i)) for i in range(len(hold.table))]
+    print(f'Formula hypotheses for L3: {formula_source}', flush=True)
+
+    done1 = fit_paths(cfg, out, 'stage1')[1]
+    done2 = fit_paths(cfg, out, 'stage2')[1]
     answers = bench.answers().set_index('molecule_id')
     probe_ids = sorted(answers.index[answers.role.eq('calibration') & answers.cohort.eq('absent')])[:cfg['probe_molecules']]
+    if not done1.exists() and not probe_ids:
+        raise ValueError('The recall check needs calibration-role absent molecules.')
+    base, tok, asset = base_model(cfg, paths, device)
+    gen = Generator(base, tok, cfg, device)
+    adapt, data, draw1, valid = None, None, None, []
+    if not done1.exists() or not done2.exists():
+        adapt = pd.read_parquet(runs['judge'] / 'adaptation.parquet')
+        bench.assert_disjoint(adapt.key, 'adaptation molecules')
+        cut = max(1, int(len(adapt) * cfg['stage2_validation_fraction']))
+        if len(adapt) <= cut:
+            raise ValueError('Stage 2 needs both training and validation adaptation molecules.')
+    if not done1.exists():
+        truth = np.stack([np.unpackbits(sd.chemistry(s)[-1]) for s in adapt.smiles]).astype(np.uint8)
+        profile = soft_error_profile(truth, np.stack([judge.fingerprint(m) for m in adapt.molecule_id]))
+        table, data_info = training_table(bench, cfg, paths)
+        print(f'Stage-1 structures: {data_info}', flush=True)
+        data = Data(bench, table.iloc[cfg['stage1_validation'] :], cfg)
+        hold = Data(bench, table.iloc[:cfg['stage1_validation']], cfg)
+        if not len(data) or not len(hold):
+            raise ValueError('Stage 1 needs both training and validation structures.')
+        valid = [hold.item(i, profile, np.random.default_rng(i)) for i in range(len(hold))]
+        del hold, table
+        io.write_json(out / 'exp123_training_data.json', data_info)
+
+        def draw1(rng):
+            return data.item(rng.integers(len(data)), profile, rng)
 
     def probe(g):
         probe_cfg = dict(cfg, samples=cfg['probe_samples'], min_samples=cfg['probe_samples'])
-        rows, _ = sample_ladder(g, bench, judge, probe_ids, [1], probe_cfg, answers)
-        found = pd.DataFrame(rows, columns=['molecule_id', 'smiles', 'proposer', 'proposer_rank', 'proposer_score'])
-        hits = 0
-        for mid, grp in found.groupby('molecule_id'):
-            keys = {sd.chemistry(s)[0] for s in grp.smiles}
-            hits += answers.at[mid, 'answer_key'] in keys
+        rows, _ = sample_ladder(g, bench, judge, probe_ids, [1], probe_cfg, answers,
+                                progress=out / 'exp123_probe')
+        from .metric import smiles_to_inchikey14
+        hits = {row['molecule_id'] for row in rows
+                if smiles_to_inchikey14(row['smiles']) == answers.at[row['molecule_id'], 'answer_key']}
         return dict(level='L1 (true formula + true fingerprint), calibration absent', molecules=len(probe_ids),
-                    samples=cfg['probe_samples'], recall_any=hits / max(len(probe_ids), 1), exp105_L1_reference=0.064)
-    fit1 = stage1(gen, data, profile, valid, cfg, out, probe)
-    if fit1['killed']:
-        print(f"KILLED_AT_CHECK: L1 recall {fit1['probe']['recall_any']:.3f} < {cfg['kill_min_recall']}; no proposals written.", flush=True)
-        return finite(dict(verdict='KILLED_AT_CHECK', stage1={k: v for k, v in fit1.items() if k != 'log'}, stage1_log=fit1['log'],
-                           data=data_info, asset=asset, seconds=time.monotonic() - started))
-    rel_of = {m: judge.relatives(m, exclude_key=k, limit=1).smiles.tolist() for m, k in zip(adapt.molecule_id, adapt.key)}
-    items2 = [(judge.fingerprint(m), f, (rel_of[m] or [None])[0], s) for m, f, s in zip(adapt.molecule_id, adapt.formula, adapt.smiles)]
-    cut = max(1, int(len(items2) * cfg['stage2_validation_fraction'])); valid2, train2 = items2[:cut], items2[cut:]
-    rng2 = np.random.default_rng(cfg['seed'] + 2)
-    fit2 = train(gen, lambda g: train2[int(g.integers(len(train2)))], cfg['stage2_steps'], cfg['stage2_lr'],
-                 dict(cfg, validate_every=cfg['stage2_validate_every']), rng2, valid2, f"{cfg['exp_id'].replace('_', '')}_stage2", out)
+                    samples=cfg['probe_samples'], recall_any=len(hits) / max(len(probe_ids), 1), exp105_L1_reference=0.064)
+
+    if done2.exists():
+        fit1 = torch.load(done1, map_location='cpu', weights_only=False)['state']
+    else:
+        fit1 = fit(gen, draw1, valid, cfg, out, 'stage1', probe)
+    del data, draw1, valid
+    data_info = io.read_json(out / 'exp123_training_data.json')
+    report = dict(data=data_info, asset=asset, formula_source=formula_source,
+                  stage1={k: v for k, v in fit1.items() if k != 'log'}, stage1_log=fit1['log'])
+    if fit1['stop_reason'] == 'recall_gate':
+        print(f"KILLED_AT_CHECK: L1 recall {fit1['probe']['recall_any']:.3f} < {cfg['kill_min_recall']:.2f}", flush=True)
+        return finite(dict(verdict='KILLED_AT_CHECK', seconds_session=time.monotonic() - started, **report))
+
+    draw2, valid2 = None, []
+    if not done2.exists():
+        items2 = []
+        for row in adapt.itertuples(index=False):
+            relatives = judge.relatives(row.molecule_id, exclude_key=row.key, limit=1)
+            relative = (relatives.smiles.tolist() or [None])[0]
+            items2.append((judge.fingerprint(row.molecule_id), row.formula, relative, row.smiles))
+        valid2, train2 = items2[:cut], items2[cut:]
+
+        def draw2(rng):
+            return train2[rng.integers(len(train2))]
+
+    fit2 = fit(gen, draw2, valid2, cfg, out, 'stage2')
     ids = list(bench.queries.molecule_id)[:cfg['molecules_limit'] or None]
-    rows, seconds = sample_ladder(gen, bench, judge, ids, cfg['levels'], cfg, answers)
+    rows, seconds = sample_ladder(gen, bench, judge, ids, cfg['levels'], cfg, answers, progress=out)
+    del gen, base, tok
     proposals = pd.DataFrame(rows, columns=['molecule_id', 'smiles', 'proposer', 'proposer_rank', 'proposer_score'])
-    info = {f'qwen_scaled_L{lv}': dict(kind='generator', deployable=lv == 3, uses_labels=lv < 3, seconds=seconds[lv], molecules=len(ids),
-            imported_exposure='unknown (pretraining corpus undisclosed)') for lv in cfg['levels']}
-    metrics = stage_report(cfg, paths, out, 'qwen_scaled', proposals, info, dict(
-        asset=asset, data=data_info, formula_source=formula_source, stage1={k: v for k, v in fit1.items() if k != 'log'},
-        stage1_log=fit1['log'], stage2=fit2, seconds_total=time.monotonic() - started))
+    info = {f'qwen_scaled_L{lv}': dict(kind='generator', deployable=lv == 3, uses_labels=lv < 3, seconds=seconds[lv],
+                                      molecules=len(ids), imported_exposure='unknown (pretraining corpus undisclosed)')
+            for lv in cfg['levels']}
+    bench.hypotheses = report_hypotheses
+    metrics = stage_report(cfg, paths, out, 'qwen_scaled', proposals, info,
+                           dict(report, stage2=fit2, seconds_session=time.monotonic() - started),
+                           bench=bench, judge=judge)
     print_ladder(out, cfg)
     return metrics
 
