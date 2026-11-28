@@ -155,12 +155,15 @@ def score_with_judge(judge, proposals, batch=512):
     return pd.concat(parts, ignore_index=True) if parts else proposals.assign(judge_score=pd.Series(dtype=float))
 
 
-def stage_report(cfg, paths, out, stage, proposals, proposers, extra=None):
+def stage_report(cfg, paths, out, stage, proposals, proposers, extra=None, *, bench=None, judge=None):
     """Common tail for every proposer notebook: judge scores, leakage check, four measures."""
     from .class3_bench import Bench, upstream, completed
     from .class3_judge import Judge
-    bench = Bench(upstream(cfg, paths, 'benchmark')); folder = upstream(cfg, paths, 'judge')
-    judge = Judge(folder)
+    if bench is None:
+        bench = Bench(upstream(cfg, paths, 'benchmark'))
+    folder = upstream(cfg, paths, 'judge')
+    if judge is None:
+        judge = Judge(folder)
     proposals, stats = canonical(proposals)
     proposals = score_with_judge(judge, proposals)
     write_stage(out, proposals, proposers, bench)
