@@ -156,3 +156,9 @@ Calibration: predicted 0.470, got 0.399 (−0.071 vs prediction). exp_126's +0.0
 | not supplied | reported 11-21 | exp_121 mined edits inserted into the reproduced 0.481 lists, exp_128 open rule (δ 2.0, λ 0) | exp_129 v1 | exp_129_mined-edits-submission (80-second snapshot only) | casmi26-code (21560f7); casmi26-edit-pilot-v1; casmi26-mined-edits-v1; exp_113 v3 baseline set (datasetVersion ids 20444841, 21021253, 21057797, 21146315, 21147023, 21320784, 21343139, 21543924, 21884303, 21891944, 22123236, 22479661, 22517976; slug mapping unconfirmed) | unavailable/unavailable/unavailable/unavailable | 0.487 (0.476–0.500) | **0.463** | | No | J-reported. −0.018 vs 0.481, below the predicted range. Leader open; canary passed. See executed_experiments/exp_129/results.md. |
 
 Calibration: predicted 0.487, got 0.463 (−0.024 vs prediction). The slot-1 margin was chosen on the judge's own lists and did not carry over to the 0.481 lists. A saved version's Output tab is the visible run, so neither this nor exp_135's report can say what changed in the scored rerun.
+
+## Exp_147 v2 Enveda taxonomy board read, reported November 29
+
+| Sub tag | Date | Label | exp_id | Executed notebook | Kaggle datasets (pinned) | CV C1/C2/C3/all | Predicted LB | Public LB | Private LB | Final pick? | Notes |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Unrecorded | Reported 11-29 | Enveda taxonomy top-five rerank at lambda 0.02 | exp_147 v2 | exp-147.ipynb | casmi26-code f255b3f. DatasetVersion IDs 20444841, 21021253, 21057797, 21146315, 21147023, 21320784, 21343139, 21543924, 21884303, 21891944, 22123236, 22479661, 22632983, 22636442, 22852791, 23000402. Per-slug mapping unverified. | Unavailable | 0.485 (0.476-0.497) | **0.463** | | No | J-reported. Lost 0.018 versus 0.481. Visible run changed 18/400 lists and two leaders. Scored rerun changes and receipt unavailable. [Results](executed_experiments/exp_147/exp147_results.md) |
