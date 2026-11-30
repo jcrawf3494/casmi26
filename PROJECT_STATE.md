@@ -1,9 +1,32 @@
 # CASMI 2026 — PROJECT STATE
 
-## exp_123 v2 prepared for publication, November 26
+## Exp_123 v2 training in progress at last report, November 30
 
-- [Exp_123 v2](notebooks/exp_123_qwen-scaled-generator_v2.ipynb) batches tokenization, reduces training input and repeated SMILES processing, times completed GPU steps, and resumes both training stages and sampled molecule groups. Stage 2 restores the best validation weights and stops after four checks without improvement, with a 3,000-step cap. Best keeps the 30-hour stage 1 budget, 12-hour calibration recall check, and 256-sample ladder.
-- Run on Colab G4 High-RAM or A100 High-RAM after the updated casmi26-code publishes. Uses the existing exp_099/100/121/122 artifacts and the pinned exp_105 Qwen snapshot. The shared stage remains qwen_scaled for exp_107 and exp_120. No GPU run, score, or new external asset.
+- [Notebook](notebooks/exp_123_qwen-scaled-generator_v2.ipynb). PR #208 published the shared code used by this revision. J's latest log shows stage 1 on Colab G4, batch 64, with 702,714 real and 1,000,000 virtual training structures. The run reported zero virtual matches to the masked absent answers.
+- The 12-hour gate passed at 22/100 exact recoveries with the true formula and fingerprint (L1, 64 draws, minimum 10%). Validation loss reached 0.3028 at step 92,000. Completion, predicted-input L3 recall and a paired MRR gain are pending. The L1 check measures generation given true inputs, and the leaderboard decision depends on L3 and net gain after candidate displacement.
+
+## Exp_147 v2 Enveda taxonomy scored 0.463, November 29
+
+- [Exp_147 results](executed_experiments/exp_147/exp147_results.md). J reported 0.463 public MRR@25 versus the 0.481 control, down 0.018 and below the predeclared 0.478 stop threshold. Cell 03 confirms taxonomy-only, Enveda, lambda 0.02, depth five. The visible run matched exp_137's logged baseline output identifier and changed 18/400 lists, with two new leaders. Hidden changes and receipt remain unverified. Close this Enveda reranker and retain 0.481 as control.
+- Kaggle T4 x2 offline, RDKit 2026.03.3, code f255b3f, 158.2 minutes. Both packages passed preflight. Class-3 promotions remain unevaluated by this run. The exp_147 loader log confirms the code package from PR 208 was published and includes exp_123 v2.
+
+## Exp_146 class 3 ranker reviewed, November 28
+
+- [Exp_146](executed_experiments/exp_146/exp146_results.md) completed on Colab CPU in 7.4 minutes with code v39/b33ec9d, RDKit 2026.03.3 and exp_145 v2. The full ranker picked 15 of 134 absent answers with proposals versus 13 for the judge (+1.5 percentage points, 95% CI -1.5 to +4.5). The top-30 proposals contained 33 of 141 report absent answers.
+- RANKER_NOT_BETTER / PROMOTION_PAYS. The +0.0198 simulated MRR gain [0.0085, 0.0323] extrapolates an uncapped proxy to about 230 moves. Exp_147 defaults to 100 moves. Use a cap-matched replay and address mixed-polarity scoring before acting on the class-3 result. Hidden and paired MRR gains are unmeasured.
+- Kaggle accepted the upload request for casmi26-class3-ranker-v1. Both packages later passed exp_147 preflight. The review does not map the attached dataset-version IDs to individual packages.
+
+## Exp_145 v2 taxonomy package built and reviewed, November 26
+
+- [Exp_145 v2](executed_experiments/exp_145/exp145_results.md) completed in 34.5 minutes on Colab CPU, code v39/b33ec9d and RDKit 2026.03.3. All 151,885 LOTUS structures keyed; 17,682 standard and metric keys differ (88.36% agreement). LOTUS-only family+genus AUC 0.818 [0.783, 0.852] versus 0.819 in v1. The exact LOTUS snapshot's CC BY 4.0 licence is confirmed on Zenodo.
+- Selected Enveda lambda 0.005 gives 0.7571 to 0.7571 MRR@25 on 128 exposed C2-proxy report molecules with zero Enveda examples and zero leaders changed. Consensus replay +0.0013 [0, 0.0039] is weak and stays gated on a host ruling. The Enveda lambda 0.02 used in exp_147 v2 has no measured lift from this run.
+- Exp_146 used the validated revision-2 Drive package at ckpts/exp_145/v2/20261126-0633/package. Exp_147 later passed the Kaggle package check.
+
+## Test-set families and glycoside cover reviewed, November 26
+
+- [Exp_148](executed_experiments/exp_148/exp148_results.md) FAMILIES_SOME. 48 of 250 Enveda examples were seedable in one step and 38 had a spectral partner found at cosine 0.7. Exact-edit pair recall was 23/31 and precision 23/39. The scenario at 50% partner solve rate was +0.0102 versus the +0.005 follow-up bar. All 250 had the same key in another training library. Next is a masked-absent replay with baseline-predicted seeds and incremental reach versus exp_121.
+- [Exp_149](executed_experiments/exp_149/exp149_results.md) COVER_NARROW. 36 of 250 had a usable cover with the true sugar blocks, median three keys. The common-loss flag's 27.8% false-positive rate missed the 10% bar. Keep the standalone arm parked. Revisit with charge-aware loss evidence and blinded aglycone selection.
+- Both completed on Colab CPU with code v39 at b33ec9d and RDKit 2026.03.3. Runtime was 1.3 and 0.9 minutes respectively. Both are diagnostics on training-library examples. CV MRR and leaderboard gains remain unmeasured.
 
 ## Two class 3 checks built: exp_148 test-set families, exp_149 glycoside cover — 2026-11-25
 
@@ -2228,7 +2251,7 @@ Layered ensemble, fused per molecule, always fill 25 slots, dedupe by InChIKey14
 | MIST encoder checkpoints (`mist_msg_aug.ckpt`) | Weights | MIT (Zenodo 23303289; coleygroup/MIST) | ☐ working assumption J 2026-11-12 | MassSpecGym-trained variant only (MassSpecGym host-cleared by name, 742991). Provenance of the synthetic augmentation spectra unverified. exp_104 fine-tunes it on our train-role spectra. |
 | NPAtlas structure download | DB | Recorded as CC BY 4.0, UNVERIFIED | ☐ | exp_111 count-only diagnostic (no training, nothing redistributed). Confirm licence and URL on npatlas.org before running. |
 | Qwen/Qwen3-0.6B (official pretrained snapshot) | Weights | Apache-2.0 (model card + LICENSE, verified 2026-11-11 and live in exp_093) | ✔ J 2026-11-16 (working assumption) | Used by exp_094 (ranking) and exp_105 (generator). Redistribution of derivatives and weights permitted. Pretraining corpus undisclosed; the Qwen3 Technical Report (arXiv:2505.09388) names no NIST, mass-spectrometry or spectral-library data. J accepted it as a NIST-free general-purpose base under the v9 working-assumption posture, with the undisclosed-corpus and reproducibility (§5.5) risk retained. Not a host ruling; host question draft in docs/CLASS3_GENERATOR_RUNBOOK.md. Staged run `ckpts/exp_093/v1/20261117-0402`. |
-| LOTUS frozen metadata (`260413_frozen_metadata.csv.gz`, Zenodo record 19360665) | DB | CC BY 4.0 as listed for the Zenodo record (read 2026-11-24 from the record listing; zenodo.org is blocked from the agent container, so confirm on the record page before exp_145 runs) | ☐ | exp_145–147 taxonomy prior only: structure → organism family/genus. Redistributed as a derived key → family/genus table in the private Dataset `casmi26-taxonomy-v1` with attribution (Rutz et al. 2022, eLife 11:e70780). No spectra, nothing on a gradient path, no NIST content. LOTUS is one of COCONUT's sources and COCONUT is host-cleared by name (743234); LOTUS itself is not named in a host ruling. `REGISTERED_ASSETS['lotus']` added 2026-11-24. |
+| LOTUS frozen metadata (`260413_frozen_metadata.csv.gz`, Zenodo record 19360665) | DB | CC BY 4.0, confirmed in the [Zenodo record rights](https://zenodo.org/records/19360665#rights) | ✔ 2026-11-26 | exp_145–147 taxonomy prior only: structure → organism family/genus. Redistributed as a derived key → family/genus table in the private Dataset `casmi26-taxonomy-v1` with attribution (Rutz et al. 2022, eLife 11:e70780). No spectra, nothing on a gradient path, no NIST content. LOTUS is one of COCONUT's sources and COCONUT is host-cleared by name (743234); LOTUS itself is not named in a host ruling. `REGISTERED_ASSETS['lotus']` added 2026-11-24. |
 
 ## 8. Infrastructure
 - Repo: `<github url TBD>` — notebooks thin, logic in `src/`
