@@ -185,9 +185,11 @@ def _sparse(spectra, width, neutral_loss=False, smear=0):
     return sparse.csr_matrix((np.concatenate(v), (np.concatenate(r), np.concatenate(c))), shape=(len(spectra), width))
 
 
-def anchor_edges(queries, library, tau=0.6, min_matches=6, top_m=100, k=5, block=64):
+def anchor_edges(queries, library, tau=0.6, min_matches=6, top_m=100, k=5, block=64, prec_ppm=None):
     """For each query molecule, its k best train structures by modified cosine (>= tau on >= min_matches),
-    over [M+H]+/[M-H]-: {m: [(key, cos, delta, q_prec, lib_prec)]}. A binned dot product preselects."""
+    over the library's adducts: {m: [(key, cos, delta, q_prec, lib_prec)]}. A binned dot product preselects.
+    With ``prec_ppm`` only library spectra of the same adduct whose precursor is within ppm (the same neutral
+    mass) are considered, before the top_m preselection and the top k, so wrong-mass analogues never crowd out a hit."""
     from tqdm.auto import tqdm
     best = {}
     for ad, lib in library.items():
@@ -196,11 +198,14 @@ def anchor_edges(queries, library, tau=0.6, min_matches=6, top_m=100, k=5, block
             continue
         width = 200_000
         LF = _sparse(lib['spectra'], width).T.tocsr(); LN = _sparse(lib['spectra'], width, True).T.tocsr()
+        lib_prec = np.array([x[2] for x in lib['spectra']], float)
         for start in tqdm(range(0, len(qs), block), desc=f'Anchors: {ad} queries', miniters=1, maxinterval=20):
             part = qs[start:start + block]; spec = [queries[m][ad] for m in part]
             S = (_sparse(spec, width, smear=1) @ LF + _sparse(spec, width, True, smear=2) @ LN).toarray()
             for i, m in enumerate(part):
                 idx = np.flatnonzero(S[i] >= tau - 1e-9)
+                if prec_ppm is not None:
+                    idx = idx[np.abs(lib_prec[idx] - spec[i][2]) / spec[i][2] * 1e6 <= float(prec_ppm)]
                 if len(idx) > top_m:
                     idx = idx[np.lexsort((idx, -S[i][idx]))[:top_m]]
                 for j in sorted(int(x) for x in idx):
@@ -397,6 +402,25 @@ def library_hits(edges, structures, neutral, ppm, cache):
     return out
 
 
+def library_search(queries, library, structures, neutral, cfg):
+    """Best mass-consistent library structure per molecule: same-adduct precursor within ``lib_prec_ppm``
+    before any top-k cut, then the structure's exact mass within ``lib_ppm`` of the observed neutral mass."""
+    hits = anchor_edges(queries, library, float(cfg.get('lib_tau_rank2', 0.72)), int(cfg.get('lib_min_matches', 4)),
+                        k=20, prec_ppm=float(cfg.get('lib_prec_ppm', 20.0)))
+    return library_hits(hits, structures, neutral, float(cfg.get('lib_ppm', 15.0)), {})
+
+
+def backed_seeds(lists, hits, keys_of, min_cos):
+    """Confident seeds for ``linked``: a molecule's own leader, only when our library search matches that exact
+    structure (same metric key) at cosine >= min_cos. A strong library score elsewhere on the list does not count."""
+    seeds = {}
+    for m, v in lists.items():
+        h = hits.get(m)
+        if v and h and h[2] >= min_cos and keys_of(v[0]) is not None and keys_of(v[0]) == (keys_of(h[1]) or h[0]):
+            seeds[m] = v[0]
+    return seeds
+
+
 def library_overlay(cands, keys, hit, tau1, tau2):
     """Rank 1 for a strong hit (old leader to rank 2), rank 2 for a weaker one; dedupe by metric key.
     Returns the list and 'rank1', 'rank2' or ''."""
@@ -477,7 +501,7 @@ def board_context(cfg, layers, test, lists, keys_of, train_path, lib_max, worker
         spectra = query_spectra(test, 'molecule_id')
         ctx['graph'], ctx['deltas'] = build_graph(spectra, float(cfg.get('net_tau', 0.6)), int(cfg.get('net_min_matches', 6)))
         report['graph_molecules'] = len(ctx['graph']); report['graph_edges'] = sum(map(len, ctx['graph'].values())) // 2
-    if 'anchors' in layers or 'library' in layers:
+    if 'anchors' in layers or 'library' in layers or 'linked' in layers:
         q = query_spectra(test, 'molecule_id', LIBRARY_ADDUCTS)
         library, ctx['structures'], sources = library_spectra(train_path, adducts=LIBRARY_ADDUCTS)
         report['library_groups'] = {a: len(v['keys']) for a, v in library.items()}
@@ -485,23 +509,56 @@ def board_context(cfg, layers, test, lists, keys_of, train_path, lib_max, worker
             ctx['edges'] = anchor_edges(q, {a: library[a] for a in ANCHOR_ADDUCTS}, float(cfg.get('net_tau', 0.6)),
                                         int(cfg.get('net_min_matches', 6)), k=int(cfg.get('anchor_k', 5)))
             report['with_anchors'] = len(ctx['edges'])
-        if 'library' in layers:
-            hits = anchor_edges(q, library, float(cfg.get('lib_tau_rank2', 0.72)), int(cfg.get('lib_min_matches', 4)), k=5)
-            ctx['library_hits'] = library_hits(hits, ctx['structures'], observed_neutral(test, 'molecule_id'),
-                                               float(cfg.get('lib_ppm', 15.0)), {})
+        if 'library' in layers or 'linked' in layers:
+            ctx['library_hits'] = library_search(q, library, ctx['structures'], observed_neutral(test, 'molecule_id'), cfg)
             report['library_hits'] = len(ctx['library_hits'])
         del library
     if 'mass_sync' in layers:
         ctx['dual'] = dual_neutral(test, 'molecule_id'); report['dual_mode'] = len(ctx['dual'])
     if 'linked' in layers:
-        neutral = observed_neutral(test, 'molecule_id'); bar = float(cfg.get('linked_seed_library', 0.825))
-        seeds = {m: v[0] for m, v in lists.items() if v and float(lib_max.get(m, 0.)) >= bar}
+        neutral = observed_neutral(test, 'molecule_id')
+        seeds = backed_seeds(lists, ctx['library_hits'], keys_of, float(cfg.get('linked_seed_cos', 0.80)))
         ctx['proposals'] = linked_proposals(ctx['graph'], seeds, neutral, float(cfg.get('linked_ppm', 10.0)), workers=workers)
         report['linked_seeds'] = len(seeds); report['linked_targets'] = len(ctx['proposals'])
     return ctx, report
 
 
 # --------------------------------------------------------------------------- exp_152 check on the Enveda examples
+
+def linked_check(cfg, lists, truth, key_of, graph, neutral, hits, ctx):
+    """``linked`` on two groups, over simulated baseline orders. Seeds are each neighbour's simulated leader, kept
+    only when our library search backs that exact structure (as on Kaggle).
+    * masked: the target's answer is removed from its list (the baseline missed it entirely); counts targets
+      whose answer enters the top 25 through an inserted edit (new exact answers) and the MRR it adds.
+    * present: the answer stays in the list; the MRR change measures what the rank-3 insertions displace."""
+    from .np_priors import _key_job, mrr
+    masked_new, masked_gain, present, seeds_n, proposals_n = [], [], [], [], []
+    for draw in range(int(cfg['replay_draws'])):
+        r2 = np.random.default_rng(int(cfg['seed']) + 1000 + draw)
+        base = simulated_lists(lists, truth, key_of, float(cfg['base_top1']), r2)
+        seeds = backed_seeds(base, hits, lambda s: key_of.get(s) if s in key_of else _key_job(s), float(cfg['linked_seed_cos']))
+        props = linked_proposals(graph, seeds, neutral, float(cfg['linked_ppm']), workers=int(cfg.get('workers', 1)))
+        seeds_n.append(len(seeds)); proposals_n.append(sum(map(len, props.values())))
+        c = dict(ctx, proposals=props)
+        new, _ = apply(base, key_of.get, c, cfg, ('linked',))
+        for v in new.values():
+            for s in v:
+                if s not in key_of:
+                    key_of[s] = _key_job(s)
+        present.append(mrr(new, truth, key_of) - mrr(base, truth, key_of))
+        masked = {m: [s for s in v if key_of.get(s) != truth[m]] or [v[0]] for m, v in base.items()}
+        new_m, _ = apply(masked, key_of.get, c, cfg, ('linked',))
+        for v in new_m.values():
+            for s in v:
+                if s not in key_of:
+                    key_of[s] = _key_job(s)
+        found = [m for m, v in new_m.items() if truth[m] in [key_of.get(s) for s in v[:25]]]
+        masked_new.append(len(found)); masked_gain.append(mrr(new_m, truth, key_of) - mrr(masked, truth, key_of))
+    return dict(graph_edges=sum(map(len, graph.values())) // 2, seeds=float(np.mean(seeds_n)), proposals=float(np.mean(proposals_n)),
+                masked=dict(new_exact_answers=float(np.mean(masked_new)), min=int(np.min(masked_new)), max=int(np.max(masked_new)),
+                            mrr_gain=float(np.mean(masked_gain))),
+                present=dict(mean_delta=float(np.mean(present)), min=float(np.min(present)), max=float(np.max(present))))
+
 
 def simulated_lists(lists, truth, key_of, top1, rng):
     """The mock lists with the truth put at rank 1 with probability ``top1`` (the 0.481 lists' rate),
@@ -555,11 +612,10 @@ def check(cfg, paths, out, code):
                          k=int(cfg['anchor_k']) + 10)
     edges = {m: [e for e in v if e[0] not in own][:int(cfg['anchor_k'])] for m, v in edges.items()}
     edges = {m: v for m, v in edges.items() if v}
-    raw_hits = anchor_edges(spectra, library, float(cfg['lib_tau_rank2']), int(cfg['lib_min_matches']), k=5)
-    del library
     dual = dual_neutral(spec[spec.mid.isin(lists)], 'mid'); neutral = observed_neutral(spec[spec.mid.isin(lists)], 'mid')
+    hits = library_search(spectra, library, structures, neutral, cfg)
+    del library
     fp = Fingerprints()
-    hits = library_hits(raw_hits, structures, neutral, float(cfg['lib_ppm']), {})
     t1, t2 = float(cfg['lib_tau_rank1']), float(cfg['lib_tau_rank2'])
     tiers = {}
     for name, lo, hi in (('rank1', t1, 9.), ('rank2', t2, t1)):
@@ -594,23 +650,17 @@ def check(cfg, paths, out, code):
     cache, smiles_of = {}, dict(zip(cohort.key, cohort.smiles))
     summary['mass_sync'] = dict(truth_sunk=sum(1 for m, t in dual.items() if m in lists
                                                and abs(exact_mass(smiles_of.get(m, ''), cache) - t) / t * 1e6 > float(cfg['sync_ppm'])))
-    # linked: seeds are the neighbour's true structure (a solved neighbour), the scenario scales by solve rate
-    seeds = {m: lists[m][[key_of.get(x) for x in lists[m]].index(m)] for m in graph if m in lists}
-    proposals = linked_proposals(graph, seeds, neutral, float(cfg['linked_ppm']), workers=int(cfg.get('workers', 1)))
-    reach = sum(1 for m, v in proposals.items() if any(k == truth.get(m) for _, k, _, _ in v[:int(cfg['linked_max'])]))
     summary['library'] = summary_lib
-    summary['linked'] = dict(targets=len(proposals), truth_reached=reach, proposals=sum(map(len, proposals.values())))
-    # replay each layer on simulated baseline orders
     ctx = dict(fp=fp, graph=graph, deltas=deltas, edges=edges, structures=structures, dual=dual, lib_max={}, library_hits=hits)
+    summary['linked'] = linked_check(cfg, lists, truth, key_of, graph, neutral, hits, ctx)
+    # replay each layer on simulated baseline orders (answer present in every list)
     replay = {}
-    for layer in list(LAYERS) + ['network_free', 'all']:
-        use = LAYERS if layer == 'all' else (('network',) if layer == 'network_free' else (layer,))
+    for layer in ('network', 'anchors', 'mass_sync', 'library', 'network_free', 'all'):
+        use = tuple(l for l in LAYERS if l != 'linked') if layer == 'all' else (('network',) if layer == 'network_free' else (layer,))
         c = dict(cfg, network_lock1=layer != 'network_free'); deltas_ = []
         for draw in range(int(cfg['replay_draws'])):
             r2 = np.random.default_rng(int(cfg['seed']) + draw)
             base = simulated_lists(lists, truth, key_of, float(cfg['base_top1']), r2)
-            solved = {m for m in base if key_of.get(base[m][0]) == truth[m]}
-            ctx['proposals'] = {b: [p for p in v if p[2] in solved] for b, v in proposals.items()}
             new, _ = apply(base, key_of.get, ctx, c, use)
             for v in new.values():
                 for s in v:
@@ -630,7 +680,8 @@ def check(cfg, paths, out, code):
     r1 = summary['library']['rank1']
     if r1['n'] and r1['precision'] >= float(cfg['lib_precision_bar']) and replay['library']['mean_delta'] > 0:
         passed.append('library')
-    if summary['linked']['truth_reached'] >= int(cfg['linked_min_reached']) and replay['linked']['mean_delta'] > 0:
+    lk = summary['linked']
+    if lk['masked']['new_exact_answers'] >= float(cfg['linked_min_reached']) and lk['present']['mean_delta'] >= -float(cfg['linked_max_displacement']):
         passed.append('linked')
     verdict = 'NETWORK_READY' if passed else 'NETWORK_NOT_READY'
     print(f'Layers passing the pre-registered bar: {passed}; network rank 1 free beats locked: '

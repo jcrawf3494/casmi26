@@ -30,6 +30,8 @@
   "clip": 4.0,
   "npx_leader_p": 0.02,
   "npx_swap_p": 0.6,
+  "npx_leader_swap": false,
+  "aprior_mode": "observed",
   "net_tau": 0.6,
   "net_min_matches": 6,
   "net_lam": 0.35,
@@ -41,20 +43,16 @@
   "lib_tau_rank2": 0.72,
   "lib_min_matches": 4,
   "lib_ppm": 15.0,
+  "lib_prec_ppm": 20.0,
   "linked_ppm": 10.0,
   "linked_max": 2,
   "linked_slot": 3,
-  "linked_seed_library": 0.825,
+  "linked_seed_cos": 0.8,
   "layers": [
-    "anchors",
-    "mass_sync",
-    "library",
-    "aprior",
-    "npx",
-    "e180x"
+    "aprior"
   ],
   "host_ruling": null,
   "min_changed": 20,
   "max_leader_share": 0.15,
-  "predicted_lb": 0.487
+  "predicted_lb": 0.484
 }

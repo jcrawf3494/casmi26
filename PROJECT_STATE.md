@@ -1,5 +1,15 @@
 # CASMI 2026 — PROJECT STATE
 
+## exp_150–152 revised after J forwarded a GPT review — December 1
+
+- J forwarded a review of PR #210 (public notebook 0.502 by J's report; 0.509 cited for an earlier stack). Each finding was checked against the code and all held. Fixed in the same PR:
+  - **Linked analogues could not win in exp_152.** Every mock list held the answer and the insert skips listed keys, so the replay could only stay flat or lose. Now a masked group (answer removed; counts new exact answers in the top 25) and an answer-present group (what rank-3 insertions displace). Seeds are a neighbour's own leader only when our library search matches that exact structure (the old rule used the molecule's best library score anywhere on its list).
+  - **COCONUT membership was wrong.** `sprint_data.build_pool` keeps the competition row when a structure is also in COCONUT, so `source == external` missed every train natural product; NPX positives and the E180X set used it. Now read from `casmi26-coconut-pool` `canonical_key`; enveda-180 structures are matched by metric key.
+  - **E180X passed by construction.** Held-out answers were removed from the set it demotes. The set is now always the deployment set; exp_150 counts Enveda answers inside it and correct leaders it buries on the frozen lists.
+  - **APRIOR tested only on shuffled decoys.** exp_150 now replays every rule on the archived 0.481 lists of the exp_089 union (rank 1 fixed), helped/hurt and paired MRR, with `observed` (reward observed adducts only) against `full` (Bernoulli, penalizes missing ions) chosen on calibration and the report role read once. Exp_145/147 is why: decoy AUC 0.818, then 0.463 on the board.
+  - NPX leader swap off by default; NPX must beat APRIOR alone. Library search filters same-adduct precursor mass (20 ppm) before keeping top hits. The board writer always runs strict validation and requires parseable, unique keys on every row, never shorter than the baseline row.
+- exp_151 now defaults to `layers=['aprior']` (predicted 0.484): the first board slot is one interpretable change against 0.481. Linked analogues are the next research priority, judged by new exact answers next to exp_121's reach.
+
 ## Public-line layers reimplemented as our own: exp_150, exp_151, exp_152 built — November 30
 
 - J uploaded a public notebook (rajrajak99 "Apex v2450" lineage) that scored **0.509 public** and chose **"Reimplement their method"**: its ideas only, our code, our fits, no other team's files (rules.md §0.7). J then said "build all". UNIQ was left out: exp_139 found 2 shared leaders and −0.0017.

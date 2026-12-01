@@ -54,7 +54,8 @@ def world(tmp_path):
 CFG = dict(seed=42, workers=1, pool='workflow/pool_v1', train_path=None, decoy_ppm=10.0, max_len=25, net_tau=0.6, net_min_matches=6,
            anchor_k=5, net_lam=0.35, sync_ppm=3.0, linked_ppm=10.0, linked_max=2, linked_slot=3, base_top1=0.4,
            bootstrap_draws=20, replay_draws=3, auc_bar=0.55, linked_min_reached=1,
-           lib_tau_rank1=0.80, lib_tau_rank2=0.72, lib_min_matches=4, lib_ppm=15.0, lib_precision_bar=0.7)
+           lib_tau_rank1=0.80, lib_tau_rank2=0.72, lib_min_matches=4, lib_ppm=15.0, lib_precision_bar=0.7, lib_prec_ppm=20.0,
+           linked_seed_cos=0.80, linked_max_displacement=0.002)
 
 
 def test_spectrum_and_cosine():
@@ -99,11 +100,12 @@ def test_check_runs_end_to_end(world, tmp_path):
     metrics = sn.check(CFG, world, tmp_path / 'out152', {})
     assert metrics['molecules'] == 2 and metrics['graph_edges'] == 1
     assert metrics['mass_sync']['truth_sunk'] == 0
-    assert metrics['linked']['truth_reached'] >= 1
+    assert metrics['linked']['masked']['max'] >= 1  # a library-backed solved neighbour recovers a masked answer
+    assert metrics['linked']['present']['mean_delta'] <= 0  # nothing to gain when the answer is already listed
     assert metrics['library']['rank1']['n'] == 2 and metrics['library']['rank1']['right'] == 2
     assert metrics['library']['rank1']['by_source'] == {'gnps': {'n': 2, 'right': 2}}
     assert metrics['with_anchors'] == 2  # myricetin only: the examples' own keys are not anchors
-    assert set(metrics['replay']) == {'network', 'anchors', 'mass_sync', 'library', 'linked', 'network_free', 'all'}
+    assert set(metrics['replay']) == {'network', 'anchors', 'mass_sync', 'library', 'network_free', 'all'}
     assert metrics['verdict'] in ('NETWORK_READY', 'NETWORK_NOT_READY')
     assert (tmp_path / 'out152' / 'exp152_votes.parquet').exists()
 
@@ -117,3 +119,20 @@ def test_board_canary_and_order():
     with pytest.raises(RuntimeError):
         lb.canary(dict(changed=50, leaders_changed=11, molecules=100), cfg)
     assert set(lb.ORDER) == set(sn.LAYERS) | {'aprior', 'npx', 'e180x'}
+
+
+def test_backed_seeds_need_the_leader_itself():
+    from casmi.metric import smiles_to_inchikey14 as k
+    hits = {'a': (key(QUERCETIN), QUERCETIN, .9), 'b': (key(QUERCETIN), QUERCETIN, .9), 'c': (key(KAEMPFEROL), KAEMPFEROL, .7)}
+    lists = {'a': [QUERCETIN, LUTEOLIN], 'b': [LUTEOLIN, QUERCETIN], 'c': [KAEMPFEROL]}
+    assert sn.backed_seeds(lists, hits, k, .8) == {'a': QUERCETIN}
+
+
+def test_library_search_filters_mass_before_the_top_hits():
+    q = {'m': {'[M+H]+': sn.merge_spectrum([(FRAGS, np.linspace(1, .3, 8), mass(KAEMPFEROL) + 1.007276)])}}
+    wrong = [sn.merge_spectrum([(FRAGS, np.linspace(1, .3, 8), 400. + i)]) for i in range(6)]
+    right = sn.merge_spectrum([(FRAGS[:6], np.linspace(1, .3, 6), mass(KAEMPFEROL) + 1.007276)])
+    library = {'[M+H]+': dict(keys=[f'W{i}' for i in range(6)] + [key(KAEMPFEROL)], spectra=wrong + [right])}
+    structures = {key(KAEMPFEROL): KAEMPFEROL, **{f'W{i}': MYRICETIN for i in range(6)}}
+    hits = sn.library_search(q, library, structures, {'m': mass(KAEMPFEROL)}, dict(CFG, lib_tau_rank2=0.5))
+    assert hits['m'][0] == key(KAEMPFEROL)

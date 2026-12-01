@@ -9,7 +9,7 @@ To use another module, add the import and re-run that command. Notebooks written
 then carry an embedded copy (whole-package, or only their imports from 2026-10-25), are
 never re-stamped, and are listed below.
 
-122 modules, 31,536 lines.
+122 modules, 31,702 lines.
 
 | module | lines | what it is for |
 |---|---:|---|
@@ -62,7 +62,7 @@ never re-stamped, and are listed below.
 | `glycoside_cover.py` | 335 | exp_149: cover every attachment site of a glycoside instead of picking one (idea_112, Author: J) |
 | `ladder.py` | 114 | Experiment 016 (idea_051): one shared query set and one shared candidate slate, scored by |
 | `layer_a.py` | 344 | Layer A: precursor-filtered spectral library matching against the train spectra |
-| `layer_board.py` | 156 | exp_151: the 0.481 lists with our own layers, each switchable, on Kaggle (Author: J) |
+| `layer_board.py` | 166 | exp_151: the 0.481 lists with our own layers, each switchable, on Kaggle (Author: J) |
 | `leader_gate.py` | 268 | Cached core43 versus final leader decisions; development evidence only (Author: J) |
 | `leader_runner.py` | 60 | Frozen-pipeline child process for exp_116: the supplied run, plus a core43 snapshot |
 | `leader_submission.py` | 271 | exp_116: apply the frozen exp_115 leader rule to the scored baseline (Author: J) |
@@ -75,7 +75,7 @@ never re-stamped, and are listed below.
 | `next72.py` | 247 | Shared, auditable inputs and outputs for the 72-hour ranking/repair programme |
 | `nothing_fits.py` | 302 | exp_119 / idea_189: a "nothing fits" detector on the exp_099 benchmark (Author: J) |
 | `np_chemistry.py` | 230 | exp_054: ranking on the test's own chemistry, and the bar that chemistry implies |
-| `np_priors.py` | 364 | exp_150/151: three structure priors after the 0.481 lists, our own code trained at run time (Author: J) |
+| `np_priors.py` | 469 | exp_150/151: three structure priors after the 0.481 lists, our own code trained at run time (Author: J) |
 | `ownweights.py` | 407 | Competition-only multi-spectrum features, split hygiene, and trainable fingerprint heads |
 | `parallel_avenues.py` | 252 | Competition-only candidate edits, compact analog search, and fragment explanations |
 | `parallel_train.py` | 309 | Independent competition-only training ablations for exp_021 and exp_023 |
@@ -107,7 +107,7 @@ never re-stamped, and are listed below.
 | `router.py` | 369 | The pool-failure router (idea_090): will train + COCONUT fail on this molecule? |
 | `router_board.py` | 268 | exp_137: buy the router's hidden-set precision on the board (Author: J) |
 | `set_families.py` | 424 | exp_148: do test molecules come in families? (idea_096, Author: J) |
-| `set_network.py` | 642 | exp_152 / exp_151: our own spectral-network layers on top of the 0.481 lists (Author: J) |
+| `set_network.py` | 693 | exp_152 / exp_151: our own spectral-network layers on top of the 0.481 lists (Author: J) |
 | `slate.py` | 350 | exp_025 (idea_057): shrink the candidate slate BEFORE ranking, not after |
 | `slot1_checks.py` | 419 | exp_136: two CPU checks that decide whether class 3 can take slot 1 (Author: J) |
 | `source_bias.py` | 136 | exp_031: does the path-B ranker penalise external-pool structures? (2026-10-20) |

@@ -12,6 +12,8 @@
   ],
   "train_path": null,
   "pool": "workflow/pool_v1",
+  "coconut_pool": "candidates/casmi26-coconut-pool/coconut_pool.parquet",
+  "union_run": null,
   "workers": 8,
   "fp_bits": 1024,
   "aprior_train": 60000,
@@ -24,9 +26,9 @@
   "clip": 4.0,
   "npx_leader_p": 0.02,
   "npx_swap_p": 0.6,
+  "npx_leader_swap": false,
+  "aprior_mode": "observed",
   "decoy_ppm": 10.0,
   "max_len": 25,
-  "bootstrap_draws": 2000,
-  "replay_draws": 20,
-  "auc_bar": 0.55
+  "bootstrap_draws": 2000
 }

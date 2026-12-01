@@ -102,8 +102,10 @@ def infer(cfg, paths, out, edit_folder):
             del spectra, ctx; gc.collect()
         if pri:
             train = npp.read_train(comp / 'train.parquet')
-            pool_frame = pd.read_parquet(pool_files[0], columns=['key', 'smiles', 'source'])
-            priors = npp.Priors(cfg, train, pool_frame)
+            coconut_files = list(input_root.rglob('coconut_pool.parquet'))
+            if len(coconut_files) != 1:
+                raise ValueError('Attach casmi26-coconut-pool (exactly one coconut_pool.parquet): NPX and E180X need COCONUT membership')
+            priors = npp.Priors(cfg, train, npp.coconut_table(coconut_files[0]))
             print('PRIORS FIT:', priors.report, flush=True)
             observed = npp.observed_adducts(test, 'molecule_id')
             lists, report['prior_layers'] = npp.apply(lists, observed, priors, cfg, pri)
@@ -119,14 +121,22 @@ def infer(cfg, paths, out, edit_folder):
         canary(report, cfg)
         rows = []
         for mid in sorted(base.index):
-            smiles = lists[mid]; keys = [k for k in (smiles_to_inchikey14(x) for x in smiles) if k is not None]
-            if len(smiles) > 25 or len(set(keys)) != len(keys):
-                raise ValueError(f'Final list for {mid} is not unique/within 25')
+            smiles = lists[mid]; keys = [smiles_to_inchikey14(x) for x in smiles]
+            need = min(25, max(len(start_lists[mid]), 1))
+            if not need <= len(smiles) <= 25 or None in keys or len(set(keys)) != len(keys):
+                raise ValueError(f'Final list for {mid}: {len(smiles)} entries (baseline {len(start_lists[mid])}), '
+                                 f'{sum(k is None for k in keys)} unparseable, {len(set(keys) - {None})} unique metric keys. '
+                                 'Every row must hold parseable, unique keys and at least its baseline length. No submission.csv was written.')
             rows.append(dict(molecule_id=mid, smiles=';'.join(smiles)))
         pending = out / f'{t}_submission.pending.csv'; pd.DataFrame(rows).to_csv(pending, index=False)
         audit = edit_pilot.submittable(pd.read_csv(pending, dtype=str, keep_default_na=False), expected)
-        if audit['unparseable'] == 0 and audit['min_slots'] == 25:
-            validate(str(pending), expected)
+        if audit['unparseable'] != 0:
+            raise ValueError(f'Submission audit failed: {audit} (baseline {baseline_audit}). No submission.csv was written.')
+        validate(str(pending), expected)  # strict: every row parses and has unique keys, always run
+        short = audit['short_rows']
+        if short:
+            print(f'NOTE: {short} rows hold fewer than 25 entries, inherited from the baseline lists (baseline short rows: '
+                  f"{baseline_audit['short_rows']}).", flush=True)
         result = dict(verdict='LAYERS_WRITTEN', layers=list(layers), hidden_rerun=bresult['hidden_rerun'], baseline=bresult, report=report,
                       baseline_seconds=baseline_seconds, baseline_audit=baseline_audit, submission_audit=audit,
                       seconds=time.monotonic() - started, predicted_lb=cfg['predicted_lb'],

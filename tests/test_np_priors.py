@@ -50,12 +50,38 @@ def world(tmp_path):
         frame.append(dict(key=key(s), smiles=s, mass=ExactMolWt(m), formula=CalcMolFormula(m), source=src))
     pool = tmp_path / 'work' / 'workflow' / 'pool_v1'; pool.mkdir(parents=True)
     pd.DataFrame(frame).drop_duplicates('key').to_parquet(pool / 'pool.parquet', index=False)
+    # registered COCONUT table: the naturals, the Enveda answers, and ACIDS[1], an enveda-180 structure that is
+    # also a natural product (the union pool keeps its competition row, so its source column would miss it)
+    coconut = tmp_path / 'work' / 'candidates' / 'casmi26-coconut-pool'; coconut.mkdir(parents=True)
+    nat = NATURAL + ENVEDA + [ACIDS[1]]
+    pd.DataFrame(dict(canonical_key=[key(s) for s in nat], smiles=nat)).to_parquet(coconut / 'coconut_pool.parquet', index=False)
+    # a frozen exp_089-style union: 0.481 lists with the answer at rank 2, roles calibration and report
+    union = tmp_path / 'work' / 'union'; bench = tmp_path / 'work' / 'bench' / 'baseline_input'; bench.mkdir(parents=True); union.mkdir()
+    feats, queries, spectra = [], [], []
+    for i, (answer, decoys) in enumerate([(NATURAL[0], [ACIDS[2], NATURAL[3]]), (NATURAL[1], [BASES[2], NATURAL[4]]),
+                                          (NATURAL[2], [ACIDS[4], NATURAL[5]]), (NATURAL[7], [BASES[4], NATURAL[6]])]):
+        mid = f'u{i}'; order = [decoys[0], answer, decoys[1]]
+        feats += [dict(molecule_id=mid, candidate_key=key(s), smiles=s, baseline_rank=r + 1) for r, s in enumerate(order)]
+        queries.append(dict(molecule_id=mid, answer_key=key(answer), role='calibration' if i < 2 else 'report', novelty_proxy='C2',
+                            in_database=True, in_window=True, source='gnps'))
+        spectra.append(dict(molecule_id=mid, adduct='[M+H]+'))
+    pd.DataFrame(feats).to_parquet(union / 'features.parquet', index=False)
+    pd.DataFrame(queries).to_parquet(union / 'queries.parquet', index=False)
+    pd.DataFrame(spectra).to_parquet(bench / 'test.parquet', index=False)
+    import json
+    (union / 'inputs.json').write_text(json.dumps(dict(benchmark=str(bench.parent))))
     return SimpleNamespace(WORK=str(tmp_path / 'work'), TRAIN_PARQUET=str(train))
 
 
 CFG = dict(seed=42, workers=1, fp_bits=256, aprior_train=1000, gbm_rounds=30, min_leaf=2, npx_train_per_class=1000, npx_holdout=4,
            aprior_lam=0.5, npx_lam=0.35, clip=4.0, npx_leader_p=0.02, npx_swap_p=0.6, pool='workflow/pool_v1',
-           train_path=None, decoy_ppm=10.0, max_len=25, bootstrap_draws=50, replay_draws=3, auc_bar=0.55)
+           train_path=None, decoy_ppm=10.0, max_len=25, bootstrap_draws=50, replay_draws=3, auc_bar=0.55,
+           coconut_pool='candidates/casmi26-coconut-pool/coconut_pool.parquet', union_run='union', aprior_mode='observed',
+           npx_leader_swap=False)
+
+
+def coconut(world):
+    return npp.coconut_table(world.WORK + '/candidates/casmi26-coconut-pool/coconut_pool.parquet')
 
 
 def test_features_have_the_declared_width_and_fail_soft():
@@ -69,6 +95,10 @@ def test_auc_and_adduct_ll():
     p = np.array([[0.9, 0.9, np.nan, 0.1], [0.9, 0.1, np.nan, 0.1]])
     ll = npp.adduct_ll(p, {'[M+H]+', '[M-H]-'})
     assert ll[0] > ll[1]
+    # observed-only: a missing adduct the model expects costs nothing
+    q = np.array([[0.9, np.nan, np.nan, 0.9], [0.9, np.nan, np.nan, 0.1]])
+    assert npp.adduct_ll(q, {'[M+H]+'}, mode='observed')[0] == npp.adduct_ll(q, {'[M+H]+'}, mode='observed')[1]
+    assert npp.adduct_ll(q, {'[M+H]+'}, mode='full')[0] < npp.adduct_ll(q, {'[M+H]+'}, mode='full')[1]
 
 
 def test_reorder_tail_locks_rank_one():
@@ -78,9 +108,9 @@ def test_reorder_tail_locks_rank_one():
 
 def test_priors_learn_adducts_np_and_the_e180x_set(world):
     train = npp.read_train(world.TRAIN_PARQUET)
-    pool = pd.read_parquet(world.WORK + '/workflow/pool_v1/pool.parquet')
-    pri = npp.Priors(CFG, train, pool, exclude={key(s) for s in ENVEDA})
-    assert key(ACIDS[0]) in pri.e180x and key(NATURAL[0]) not in pri.e180x
+    pri = npp.Priors(CFG, train, coconut(world), exclude={key(s) for s in ENVEDA} | {key(ACIDS[0])})
+    assert key(ACIDS[0]) in pri.e180x and key(NATURAL[0]) not in pri.e180x  # held out of fits, still in the deploy set
+    assert key(ACIDS[1]) not in pri.e180x  # in COCONUT even though the union pool tags it competition
     p, pnp = pri.score([ACIDS[3], BASES[3], NATURAL[1]])
     j = npp.ADDUCTS.index('[M-H]-')
     assert p[0, j] > p[1, j]
@@ -89,8 +119,7 @@ def test_priors_learn_adducts_np_and_the_e180x_set(world):
 
 def test_apply_sinks_synthetic_and_keeps_the_leader_for_aprior(world):
     train = npp.read_train(world.TRAIN_PARQUET)
-    pool = pd.read_parquet(world.WORK + '/workflow/pool_v1/pool.parquet')
-    pri = npp.Priors(CFG, train, pool)
+    pri = npp.Priors(CFG, train, coconut(world))
     lists = {'m1': [NATURAL[0], ACIDS[0], NATURAL[3], BASES[0]], 'm2': [BASES[1], NATURAL[1], ACIDS[2]]}
     new, rep = npp.apply(lists, {'m1': {'[M+H]+'}, 'm2': {'[M+H]+'}}, pri, CFG, ('aprior',))
     assert new['m1'][0] == NATURAL[0] and new['m2'][0] == BASES[1] and sorted(new['m1']) == sorted(lists['m1'])
@@ -100,7 +129,10 @@ def test_apply_sinks_synthetic_and_keeps_the_leader_for_aprior(world):
 
 def test_check_runs_end_to_end(world, tmp_path):
     metrics = npp.check(CFG, world, tmp_path / 'out150', {})
-    assert metrics['molecules'] >= 1 and metrics['e180x']['truth_sunk'] == 0
-    assert set(metrics['replay']) == {'aprior', 'npx', 'e180x', 'all'}
+    assert metrics['enveda']['molecules'] >= 1 and metrics['enveda']['e180x']['true_answers_in_set'] == 0
+    assert set(metrics['frozen']) == {'aprior_observed', 'aprior_full', 'npx', 'e180x', 'aprior_npx', 'chosen_aprior_mode'}
+    e = metrics['frozen']['e180x']['report']
+    assert e['leaders']['lost'] == 0 and e['paired']['delta'] >= 0  # decoys at rank 1 are enveda-180: E180X helps here
+    assert metrics['aprior_mode'] in ('observed', 'full')
     assert metrics['verdict'] in ('PRIORS_READY', 'PRIORS_NOT_READY')
     assert (tmp_path / 'out150' / 'exp150_candidates.parquet').exists()
