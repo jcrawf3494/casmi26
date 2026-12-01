@@ -1,5 +1,13 @@
 # CASMI 2026 — PROJECT STATE
 
+## Public-line layers reimplemented as our own: exp_150, exp_151, exp_152 built — November 30
+
+- J uploaded a public notebook (rajrajak99 "Apex v2450" lineage) that scored **0.509 public** and chose **"Reimplement their method"**: its ideas only, our code, our fits, no other team's files (rules.md §0.7). J then said "build all". UNIQ was left out: exp_139 found 2 shared leaders and −0.0017.
+- **exp_150 `np_priors.py` (Colab CPU):** APRIOR (four gradient-boosted adduct classifiers on enveda-180, Bernoulli log-likelihood of the adducts a molecule shows, ranks 2–25), NPX (COCONUT vs enveda-180 classifier, ranks 2–25, leader swapped only below p 0.02 for a COCONUT p > 0.6 in ranks 2–5), E180X (enveda-180 structures not in COCONUT to the end). Fit with the 250 Enveda keys excluded; AUC against same-formula decoys and a replay. Pre-registered: AUC lower CI > 0.55 and replay > 0; E180X sinks no truth.
+- **exp_152 `set_network.py` (Colab CPU):** `network` (N-1c: matched test molecules' top 5 vote by Tanimoto, rank 1 locked unless `network_lock1` False), `anchors` (D-L1 library half: k best train spectra of other structures vote, half weight off edit masses, rank 1 locked), `mass_sync` (one neutral mass from both modes, wrong-mass ranks 2–25 sink), `library` (adduct-aware train-library match: cosine ≥ 0.80 and 15 ppm to rank 1, 0.72–0.80 to rank 2), `linked` (one edit of a confident neighbour's leader at rank 3). **"Our own GNPS/MassBank library" is train.parquet itself:** GNPS, MassBank, MoNA, RIKEN and MS-DIAL are already train libraries (exp_055: 99.73% of MassSpecGym keys in train), so a download would add almost nothing; exp_152 counts hits per source library on the 250 to show what it would.
+- **exp_151 `layer_board.py` (Kaggle):** the reproduced 0.481 lists, then CONFIG `layers` in order network, anchors, mass_sync, library, linked, aprior, npx, e180x. `network` and `linked` read the hidden molecules together (idea_185) and refuse to run without CONFIG `host_ruling`; the default leaves them out. Canary: ≥ 20 lists changed, ≤ 15% leaders changed. Predicted LB 0.487.
+- Next: J runs exp_150 and exp_152 on Colab, sets exp_151 `layers` to the union of `layers_passed`, then one board read.
+
 ## Exp_123 v2 training in progress at last report, November 30
 
 - [Notebook](notebooks/exp_123_qwen-scaled-generator_v2.ipynb). PR #208 published the shared code used by this revision. J's latest log shows stage 1 on Colab G4, batch 64, with 702,714 real and 1,000,000 virtual training structures. The run reported zero virtual matches to the masked absent answers.

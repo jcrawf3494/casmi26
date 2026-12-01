@@ -90,6 +90,19 @@ def mol_key(mol):
         return None
 
 
+def product_smiles(mol):
+    """Sanitized SMILES of an edit product, atom maps cleared; None when it will not sanitize."""
+    from rdkit import Chem
+    try:
+        m = Chem.Mol(mol)
+        for a in m.GetAtoms():
+            a.SetAtomMapNum(0)
+        Chem.SanitizeMol(m)
+        return Chem.MolToSmiles(m)
+    except Exception:
+        return None
+
+
 def reactions(name):
     from rdkit.Chem import AllChem
     if name not in _REACTIONS:
@@ -97,10 +110,11 @@ def reactions(name):
     return _REACTIONS[name]
 
 
-def add_products(mol, name, limit=500):
-    """Distinct metric keys of every single application of an ADD template to ``mol``."""
+def add_products(mol, name, limit=500, smiles=False):
+    """Distinct metric keys of every single application of an ADD template to ``mol``
+    (with ``smiles``: a dict key -> one product SMILES)."""
     from rdkit import Chem
-    keys = set()
+    keys = {} if smiles else set()
     for rxn in reactions(name):
         for products in rxn.RunReactants((mol,), maxProducts=limit):
             p = Chem.Mol(products[0])
@@ -109,7 +123,9 @@ def add_products(mol, name, limit=500):
             except Exception:
                 continue
             k = mol_key(p)
-            if k:
+            if k and smiles:
+                keys.setdefault(k, product_smiles(p))
+            elif k:
                 keys.add(k)
     return keys
 
@@ -124,11 +140,12 @@ def _radical_mass(mol, atoms):
     return total
 
 
-def remove_products(mol, delta, tol=0.003):
+def remove_products(mol, delta, tol=0.003, smiles=False):
     """Distinct metric keys after cutting one acyclic single bond and dropping a side whose
-    radical mass is ``delta + H`` (the lighter structure gets an H at the cut)."""
+    radical mass is ``delta + H`` (the lighter structure gets an H at the cut). With ``smiles``:
+    a dict key -> one product SMILES."""
     from rdkit import Chem
-    keys = set()
+    keys = {} if smiles else set()
     n = mol.GetNumAtoms(); target = delta + H
     for bond in mol.GetBonds():
         if bond.IsInRing() or bond.GetBondType() != Chem.BondType.SINGLE:
@@ -145,7 +162,9 @@ def remove_products(mol, delta, tol=0.003):
             for idx in sorted(drop, reverse=True):
                 rw.RemoveAtom(idx)
             k = mol_key(rw.GetMol())
-            if k:
+            if k and smiles:
+                keys.setdefault(k, product_smiles(rw.GetMol()))
+            elif k:
                 keys.add(k)
     return keys
 
@@ -170,13 +189,13 @@ def plain(smiles):
     return Chem.MolFromSmiles(Chem.MolToSmiles(mol, isomericSmiles=False)) if mol is not None else None
 
 
-def edit_keys(seed_mol, name, direction):
+def edit_keys(seed_mol, name, direction, smiles=False):
     """Keys one ``name`` step makes from the seed: 'add' (target heavier) or 'remove' (lighter)."""
     if direction == 'add':
-        return add_products(seed_mol, name)
+        return add_products(seed_mol, name, smiles=smiles)
     if name == 'hydrogenation':
-        return set()  # dehydrogenation has no single-cut form
-    return remove_products(seed_mol, DELTAS[name])
+        return {} if smiles else set()  # dehydrogenation has no single-cut form
+    return remove_products(seed_mol, DELTAS[name], smiles=smiles)
 
 
 def expected_rr(k, offset=0):

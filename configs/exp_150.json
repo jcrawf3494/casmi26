@@ -1,0 +1,32 @@
+{
+  "exp_id": "exp_150",
+  "runs_on": "colab",
+  "revision": "v1",
+  "seed": 42,
+  "tier": "Best",
+  "resume_run": null,
+  "external_data": true,
+  "cpu_threads": 2,
+  "external_assets": [
+    "coconut"
+  ],
+  "train_path": null,
+  "pool": "workflow/pool_v1",
+  "workers": 8,
+  "fp_bits": 1024,
+  "aprior_train": 60000,
+  "gbm_rounds": 200,
+  "min_leaf": 20,
+  "npx_train_per_class": 25000,
+  "npx_holdout": 4000,
+  "aprior_lam": 0.5,
+  "npx_lam": 0.35,
+  "clip": 4.0,
+  "npx_leader_p": 0.02,
+  "npx_swap_p": 0.6,
+  "decoy_ppm": 10.0,
+  "max_len": 25,
+  "bootstrap_draws": 2000,
+  "replay_draws": 20,
+  "auc_bar": 0.55
+}
