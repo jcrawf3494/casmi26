@@ -1,0 +1,23 @@
+{
+  "exp_id": "exp_153",
+  "revision": "v1",
+  "author": "J",
+  "runs_on": "kaggle",
+  "public_base": "PUBLIC BASE: our mined-edit tier inside the public 0.509 notebook under J's waiver, board read only",
+  "public_base_waiver": "J, 2026-12-01 (ET), in the project thread: chose 'Waive for a PUBLIC BASE arm' on the card 'Build our additions on the public 0.509 notebook, waiving the competitor-weights rule?'. Waives the no-competitor-weights rule for the exp_153 PUBLIC BASE board read only.",
+  "attach": [
+    "casmi26-code",
+    "casmi26-edit-pilot-v1",
+    "casmi26-mined-edits-v1",
+    "casmi26-wheels"
+  ],
+  "tier_limit": 300,
+  "window_margin_ppm": 1.0,
+  "workers": 4,
+  "seconds": 1800.0,
+  "latest_finish_hours": 7.25,
+  "min_left_seconds": 600.0,
+  "smoke_molecules": 12,
+  "transformers": "4.57.3",
+  "predicted_lb": "control + 0.003 (range -0.005 to +0.010)"
+}

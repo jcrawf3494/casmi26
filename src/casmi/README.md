@@ -133,6 +133,7 @@ never re-stamped, and are listed below.
 | `track_a_checks.py` | 254 | Track A CPU checks, exp_108–111 (Author: J) |
 | `training_runtime.py` | 285 | Resumable own-weights training loops and molecule-level evaluation helpers |
 | `union_reranker.py` | 253 | exp_126: one calibrated reranker over the candidate union, and its density slope (Author: J) |
+| `vt_mined_tier.py` | 271 | exp_153 (PUBLIC BASE): our exp_121 mined-edit products as an extra row set for the public notebook's virtual NP tier (Author: J) |
 | `window_recall.py` | 207 | exp_024 (idea_053): what does a +-N ppm candidate window cost in true answers? |
 | `window_sweep.py` | 125 | idea_077: what does narrowing the Layer B mass window buy, with the ranker in the loop? |
 
