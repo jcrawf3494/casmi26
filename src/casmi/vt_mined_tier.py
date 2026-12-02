@@ -1,5 +1,6 @@
-"""exp_153 (PUBLIC BASE): our exp_121 mined edits as an extra row set for the public notebook's
-virtual natural-product tier (Author: J).
+"""exp_153 (PUBLIC BASE): our mined edits as extra rows for the public notebook's VT tier (Author: J).
+
+The extra row set goes to the public notebook's virtual natural-product tier (Stage 8e).
 
 PUBLIC BASE. The base is the public 0.509 notebook (Apex v2450 line), which runs other teams'
 models; J's no-competitor-weights rule needs J's waiver for this board read. Everything here
