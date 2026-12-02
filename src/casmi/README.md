@@ -9,7 +9,7 @@ To use another module, add the import and re-run that command. Notebooks written
 then carry an embedded copy (whole-package, or only their imports from 2026-10-25), are
 never re-stamped, and are listed below.
 
-119 modules, 30,111 lines.
+122 modules, 31,702 lines.
 
 | module | lines | what it is for |
 |---|---:|---|
@@ -27,7 +27,7 @@ never re-stamped, and are listed below.
 | `census.py` | 104 | Positive-pair census for the contrastive encoder (idea_037, exp_008; recount in idea_039/exp_012) |
 | `channel_mix.py` | 115 | exp_034: do the two Layer B channels fail on the same molecules? (idea_083, 2026-10-21) |
 | `class3_bench.py` | 338 | Class 3 generator benchmark for exp_099–107 (Author: J) |
-| `class3_eval.py` | 178 | Shared proposal contract and the four gate measures for exp_100–107 (Author: J) |
+| `class3_eval.py` | 181 | Shared proposal contract and the four gate measures for exp_100–107 (Author: J) |
 | `class3_gate.py` | 96 | exp_107: Gate 1 for the class 3 generators (Author: J) |
 | `class3_judge.py` | 181 | Shared judge for exp_100–107: the four 076 development models (Author: J) |
 | `class3_proposers.py` | 154 | Model-free class 3 proposers: exp_101 edit baseline and exp_102 derivative proposer (Author: J) |
@@ -62,6 +62,7 @@ never re-stamped, and are listed below.
 | `glycoside_cover.py` | 335 | exp_149: cover every attachment site of a glycoside instead of picking one (idea_112, Author: J) |
 | `ladder.py` | 114 | Experiment 016 (idea_051): one shared query set and one shared candidate slate, scored by |
 | `layer_a.py` | 344 | Layer A: precursor-filtered spectral library matching against the train spectra |
+| `layer_board.py` | 166 | exp_151: the 0.481 lists with our own layers, each switchable, on Kaggle (Author: J) |
 | `leader_gate.py` | 268 | Cached core43 versus final leader decisions; development evidence only (Author: J) |
 | `leader_runner.py` | 60 | Frozen-pipeline child process for exp_116: the supplied run, plus a core43 snapshot |
 | `leader_submission.py` | 271 | exp_116: apply the frozen exp_115 leader rule to the scored baseline (Author: J) |
@@ -74,6 +75,7 @@ never re-stamped, and are listed below.
 | `next72.py` | 247 | Shared, auditable inputs and outputs for the 72-hour ranking/repair programme |
 | `nothing_fits.py` | 302 | exp_119 / idea_189: a "nothing fits" detector on the exp_099 benchmark (Author: J) |
 | `np_chemistry.py` | 230 | exp_054: ranking on the test's own chemistry, and the bar that chemistry implies |
+| `np_priors.py` | 469 | exp_150/151: three structure priors after the 0.481 lists, our own code trained at run time (Author: J) |
 | `ownweights.py` | 407 | Competition-only multi-spectrum features, split hygiene, and trainable fingerprint heads |
 | `parallel_avenues.py` | 252 | Competition-only candidate edits, compact analog search, and fragment explanations |
 | `parallel_train.py` | 309 | Independent competition-only training ablations for exp_021 and exp_023 |
@@ -91,10 +93,10 @@ never re-stamped, and are listed below.
 | `prefusion_runner.py` | 80 | Child process for exp114: execute the frozen baseline through core43 only |
 | `pubchem_slice.py` | 372 | PubChem natural-product slice (exp_033, idea_081 / idea_073): a filtered PubChem for fixed slots |
 | `query_profile.py` | 411 | idea_099: the query is a variable, and so far we have treated it as a constant |
-| `qwen_generator.py` | 230 | exp_105: Qwen3-0.6B + LoRA structure generator conditioned on fingerprint, formula and a relative (Author: J) |
+| `qwen_generator.py` | 236 | exp_105: Qwen3-0.6B + LoRA structure generator conditioned on fingerprint, formula and a relative (Author: J) |
 | `qwen_pilot.py` | 548 | exp_117/118: package the exp_105 Qwen generator and check it on the 0.481 baseline (Author: J) |
 | `qwen_rank.py` | 328 | exp_071 v3: random-initialized Qwen3 MS/MS-to-candidate ranking |
-| `qwen_scaled.py` | 268 | exp_123: the exp_105 Qwen generator trained at scale, with a kill check (Author: J) |
+| `qwen_scaled.py` | 498 | exp_123: the exp_105 Qwen generator trained at scale, with a kill check (Author: J) |
 | `qwen_spectra.py` | 305 | exp_071: newly initialized SMALL Qwen3 spectral classifier on permitted MS/MS pairs |
 | `rank_fusion.py` | 386 | exp_057 / exp_058: leader-locked reciprocal-rank fusion and gated same-formula swaps (idea_117, idea_118) |
 | `rank_profile.py` | 127 | idea_091: where in the 25 do our correct answers actually land? |
@@ -104,7 +106,8 @@ never re-stamped, and are listed below.
 | `reranker_submission.py` | 548 | exp_134/135: the exp_126 PUBLIC ARM reranker as one Kaggle board read (Author: J) |
 | `router.py` | 369 | The pool-failure router (idea_090): will train + COCONUT fail on this molecule? |
 | `router_board.py` | 268 | exp_137: buy the router's hidden-set precision on the board (Author: J) |
-| `set_families.py` | 405 | exp_148: do test molecules come in families? (idea_096, Author: J) |
+| `set_families.py` | 424 | exp_148: do test molecules come in families? (idea_096, Author: J) |
+| `set_network.py` | 693 | exp_152 / exp_151: our own spectral-network layers on top of the 0.481 lists (Author: J) |
 | `slate.py` | 350 | exp_025 (idea_057): shrink the candidate slate BEFORE ranking, not after |
 | `slot1_checks.py` | 419 | exp_136: two CPU checks that decide whether class 3 can take slot 1 (Author: J) |
 | `source_bias.py` | 136 | exp_031: does the path-B ranker penalise external-pool structures? (2026-10-20) |
@@ -124,7 +127,7 @@ never re-stamped, and are listed below.
 | `sprint_pipeline.py` | 262 | Notebook orchestration for exp_072–079; no hidden labels or network in inference |
 | `sprint_runtime.py` | 84 | Input preflight and resumable local staging for the paired transformer run |
 | `sprint_train.py` | 258 | Resumable paired training, full mass-window evaluation and production refit |
-| `structure_decoder.py` | 318 | Random-init formula/fingerprint-conditioned autoregressive character-level SMILES decoder |
+| `structure_decoder.py` | 323 | Random-init formula/fingerprint-conditioned autoregressive character-level SMILES decoder |
 | `submission.py` | 30 | Submission building + validation (see .claude/skills/kaggle-submission) |
 | `taxonomy_prior.py` | 603 | exp_145: a chemotaxonomy prior on the 0.481 lists (Author: J) |
 | `track_a_checks.py` | 254 | Track A CPU checks, exp_108–111 (Author: J) |
