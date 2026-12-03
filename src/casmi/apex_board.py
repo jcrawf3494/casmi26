@@ -1,5 +1,5 @@
 """Independent, offline overlays for the supplied Apex notebook."""
-from collections import defaultdict
+from collections import Counter, defaultdict
 import json
 from pathlib import Path
 import time
@@ -110,7 +110,7 @@ def exact_match(query, reference, cfg):
     return min(float(query.weight[forward].sum()), float(reference.weight[backward].sum()))
 
 
-def scan_references(path, requests, cfg, deadline, *, leader_keys=None):
+def scan_references(path, requests, cfg, deadline, *, leader_keys=None, exact_hits=None):
     """Collect measurable parent routes and check exact references against the actual leader."""
     import pyarrow.parquet as pq
 
@@ -142,10 +142,22 @@ def scan_references(path, requests, cfg, deadline, *, leader_keys=None):
                         if energy_diff > cfg["energy_tolerance"]:
                             continue
                     if exact:
-                        if (mid not in anchors and leader_keys
-                                and exact_match(query, reference, cfg) >= cfg["anchor_match"]
-                                and smiles_to_inchikey14(row.normalized_smiles) == leader_keys[mid]):
+                        if exact_hits is None and (not leader_keys or mid in anchors):
+                            continue
+                        match = exact_match(query, reference, cfg)
+                        minimum = cfg["reference_view_min"] if exact_hits is not None else cfg["anchor_match"]
+                        if match < minimum:
+                            continue
+                        key = smiles_to_inchikey14(row.normalized_smiles)
+                        if key is None:
+                            continue
+                        if leader_keys and key == leader_keys[mid] and match >= cfg["anchor_match"]:
                             anchors.add(mid)
+                        if exact_hits is not None:
+                            views = exact_hits.setdefault(mid, {}).setdefault(key, {})
+                            view = query.adduct, query.energy
+                            if view not in views or match > views[view][0]:
+                                views[view] = match, row.normalized_smiles, query
                         continue
                     score = measured_match(query, reference, query.precursor - reference.precursor, cfg)
                     if score < cfg["parent_min_match"]:
@@ -231,7 +243,7 @@ def update_ranks(ranks, offers, arm, limit):
         if arm == "fragment_duel":
             values.remove(candidate)
             values.insert(0, candidate)
-        elif arm == "joint_families":
+        elif arm in {"joint_families", "targeted_rank_one", "family_catalogue"}:
             key = smiles_to_inchikey14(candidate)
             values[:] = [candidate, *(s for s in values if smiles_to_inchikey14(s) != key)][:MAX_GUESSES]
         else:
@@ -241,7 +253,7 @@ def update_ranks(ranks, offers, arm, limit):
     return changed, decisions
 
 
-def run(cfg, work, competition, *, deadline, library=None):
+def run(cfg, work, competition, *, deadline, library=None, catalogue=None):
     """Validate and atomically replace the plan only after the selected overlay completes."""
     started = time.monotonic()
     output = work / "submission.csv"
@@ -259,13 +271,39 @@ def run(cfg, work, competition, *, deadline, library=None):
 
         offers, diagnostics = apex_families.family_offers(ranks, spectra, competition / "train.parquet",
                                                          library, cfg, deadline)
+    elif arm in {"targeted_rank_one", "family_catalogue"}:
+        from . import apex_targeted
+
+        family_decisions = []
+        if arm == "family_catalogue":
+            from . import apex_families
+
+            family_cfg = cfg["family_config"]
+            family_spectra = test_spectra(competition / "test.parquet", family_cfg)
+            family_offers, family_report = apex_families.family_offers(
+                ranks, family_spectra, competition / "train.parquet", library, family_cfg, deadline)
+            ranks, family_decisions = update_ranks(
+                ranks, family_offers, "joint_families", family_cfg["max_changes"])
+            del family_spectra
+        offers, diagnostics = apex_targeted.targeted_offers(
+            ranks, spectra, competition / "train.parquet", catalogue, library, cfg, deadline)
+        if arm == "family_catalogue":
+            diagnostics["family_stage"] = {**family_report, "changed": len(family_decisions)}
+            (work / f"{tag}_family_decisions.json").write_text(
+                json.dumps(family_decisions, indent=2), encoding="utf-8")
     else:
         raise ValueError(f"Unknown Apex experiment arm {arm!r}")
     updated, decisions = update_ranks(ranks, offers, arm, cfg["max_changes"])
     report = {"experiment": cfg["exp_id"], "arm": arm, "molecules": len(ranks),
               "eligible": len(offers), "changed": len(decisions),
-              "leaders_changed": len(decisions) if arm in {"fragment_duel", "joint_families"} else 0,
+              "leaders_changed": len(decisions) if arm != "reverse_edits" else 0,
+              "novel_leaders": sum("old_rank" in decision and decision["old_rank"] is None
+                                   for decision in decisions) if arm != "reverse_edits" else 0,
               "elapsed_seconds": round(time.monotonic() - started, 1), **diagnostics}
+    if arm in {"targeted_rank_one", "family_catalogue"}:
+        report["rank2_to_rank1"] = sum(decision["old_rank"] == 2 for decision in decisions)
+        report["deeper_to_rank1"] = sum((decision["old_rank"] or 0) > 2 for decision in decisions)
+        report["promotions_by_source"] = dict(Counter(decision["source"] for decision in decisions))
     (work / f"{tag}_decisions.json").write_text(json.dumps(decisions, indent=2), encoding="utf-8")
     (work / f"{tag}_report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     print(report, flush=True)

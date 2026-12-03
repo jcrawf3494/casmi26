@@ -1,5 +1,12 @@
 # CASMI 2026 — PROJECT STATE
 
+## Exp_163 and Exp_164 built for direct Kaggle scoring, December 3
+
+- J reported **0.509 public MRR@25** for Exp_161 against the reported 0.502 Apex reference. The saved fast commit identified code v42 at `b180cb1`. Hidden prediction changes and timings are unavailable.
+- Exp_163 v2 reuses the 0.502 Apex ranking and retains the targeted v1 decision rules. A measured reference or a supported structure absent from the list can take rank 1, and rank 2 can win on learned and unique-fragment evidence. Planning estimate 0.525.
+- Exp_164 applies the exact scored Exp_161 family settings, then gives ranks 2–5 and new proposals a joint comparison. It protects measured leaders, screens the complete tie at the mass cutoff, reserves independently localized products for the full comparison, and records each promotion relative to the Exp_161 list. Planning estimate 0.535. Both estimates are unmeasured.
+- Both builds use the same Apex inputs and existing project datasets. The normal main-merge Action publishes the required code. Run Exp_163 first, then Exp_164 against 0.509. [Kaggle run instructions](docs/EXP163_164_KAGGLE.md).
+
 ## Exp_161 code packaging, December 3
 
 - Exp_161 jointly scores related spectra against candidate pairs connected by measured, localized structural edits. It can promote an existing candidate or a new proposal to rank 1. Exact measured library hits protect the matching leader.
