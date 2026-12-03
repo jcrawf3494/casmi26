@@ -1,5 +1,11 @@
 # CASMI 2026 — PROJECT STATE
 
+## Exp_165–167 paired Kaggle comparisons, December 3
+
+- Built three independent variants of J's scored Exp_164. Exp_165 keeps the accepted family, measured and targeted leaders and allows up to 24 additional winners from ranks 6–25. Exp_166 runs the catalogue first and fixes measured-reference winners and measured incumbents inside the subsequent family assignment. Exp_167 changes the family edge weight from 1.25 to 1.75.
+- Each run reconstructs Exp_164 on the same Apex lists. Both orders share the reference search, catalogue fit and identical per-molecule inferences. Each records final rank-one and list differences, each promoted leader's rank in the control and superseded stage decisions. The fast commit reports setup only.
+- The assembler can read the scored Exp_164 notebook directly. Use its original input pins and update the attached `casmi26-code` to the build containing `apex_variants.py`. The validated `submission.csv` is the competition file. Existing assets only. No new Kaggle score or full-runtime measurement.
+
 ## Exp_163 and Exp_164 built for direct Kaggle scoring, December 3
 
 - J reported **0.509 public MRR@25 for each**. Exp_163 ties Exp_161 and is +0.007 versus the reported 0.502 Apex reference. Exp_164 is flat versus Exp_161 at leaderboard precision. The estimates were high by 0.016 and 0.026.

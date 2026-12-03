@@ -117,6 +117,11 @@ def expanded_candidates(ranking, views, catalogue, parents, library, cfg, deadli
 
 def multi_candidate_offer(ranking, views, matrices, novel, coefficients, cfg, deadline):
     """Let every mass-compatible contender compete for rank one, then check unique peaks."""
+    contenders = scored_contenders(ranking, views, matrices, novel, coefficients, cfg, deadline)
+    return winning_offer(contenders, views, cfg)
+
+
+def scored_contenders(ranking, views, matrices, novel, coefficients, cfg, deadline):
     leader = (ranking[0], 1, "incumbent", 0.0, matrices[0] @ coefficients)
     contenders = [leader]
     for rank, (smiles, values) in enumerate(zip(ranking[1:], matrices[1:]), start=2):
@@ -127,9 +132,14 @@ def multi_candidate_offer(ranking, views, matrices, novel, coefficients, cfg, de
         values = paired_features(smiles, views, cfg)
         if (values[:, -1] <= 1).any():
             contenders.append((smiles, None, source, parent_support, values @ coefficients))
+    return contenders
+
+
+def winning_offer(contenders, views, cfg):
     if len(contenders) < 2:
         return None
-    contenders.sort(key=lambda entry: -entry[-1].mean())
+    leader = contenders[0]
+    contenders = sorted(contenders, key=lambda entry: -entry[-1].mean())
     winner, runner = contenders[:2]
     smiles, rank, source, parent_support, scores = winner
     if rank == 1:
@@ -170,19 +180,30 @@ def measured_offers(ranks, reference_hits, cfg):
     return offers, protected
 
 
-def targeted_offers(ranks, spectra, train, catalogue_path, edit_path, cfg, deadline):
+def targeted_offers(ranks, spectra, train, catalogue_path, edit_path, cfg, deadline, *,
+                    cache=None, locks=None, fallback=None, fallback_locked=()):
     expanded = cfg["arm"] == "family_catalogue"
-    library, deltas = board.read_edits(edit_path, cfg)
-    requests = board.parent_requests(spectra, np.r_[0.0, deltas])
+    # A comparison calls this twice with the same data and evidence settings.
+    # Exact reference matches are independent of which candidate currently leads.
+    if cache is None:
+        cache = {}
+    if "references" not in cache:
+        library, deltas = board.read_edits(edit_path, cfg)
+        requests = board.parent_requests(spectra, np.r_[0.0, deltas])
+        reference_hits = {}
+        parents, _ = board.scan_references(train, requests, cfg, deadline, exact_hits=reference_hits)
+        cache["references"] = library, parents, reference_hits
+    library, parents, reference_hits = cache["references"]
     keys = {mid: smiles_to_inchikey14(values[0]) for mid, values in ranks.items()}
-    reference_hits = {}
-    parents, anchors = board.scan_references(train, requests, cfg, deadline, leader_keys=keys,
-                                            exact_hits=reference_hits)
+    anchors = {mid for mid, hits in reference_hits.items()
+               if any(match >= cfg["anchor_match"] for match, _, _ in hits.get(keys[mid], {}).values())}
     offers, protected = measured_offers(ranks, reference_hits, cfg)
     if expanded:
         # Preserve a measured incumbent even if another reference also matches.
         offers = {mid: offer for mid, offer in offers.items() if mid not in anchors}
     protected |= anchors - offers.keys()
+    if locks is not None:
+        locks.update(protected)
     pending = [mid for mid in ranks if mid not in offers and mid not in protected and spectra[mid]]
     stats = Counter(reference_molecules=len(reference_hits), exact_anchors=len(protected),
                     measured_promotions=len(offers), inferred_molecules=len(pending))
@@ -192,20 +213,42 @@ def targeted_offers(ranks, spectra, train, catalogue_path, edit_path, cfg, deadl
     if not pending:
         return offers, dict(stats)
 
-    catalogue = cat.Catalogue(catalogue_path)
-    if not len(catalogue.axis):
-        raise ValueError("The candidate catalogue has no valid structures")
-    examples = cat.reference_examples(train, cfg, deadline)
-    coefficients, stats["training_pairs"] = cat.fit_ranker(examples, catalogue, cfg, deadline)
+    if "ranker" not in cache:
+        catalogue = cat.Catalogue(catalogue_path)
+        if not len(catalogue.axis):
+            raise ValueError("The candidate catalogue has no valid structures")
+        examples = cat.reference_examples(train, cfg, deadline)
+        coefficients, pairs = cat.fit_ranker(examples, catalogue, cfg, deadline)
+        cache["ranker"] = catalogue, coefficients, pairs
+    catalogue, coefficients, stats["training_pairs"] = cache["ranker"]
+    row_cache = cache.setdefault("inferred", {})
     for mid in tqdm(pending, desc="Checking missing structures and listed challengers", miniters=5):
         board.check_deadline(deadline)
         ranking = ranks[mid]
+        row_key = mid, tuple(ranking)
+        if row_key in row_cache:
+            if row_cache[row_key] is not None:
+                offers[mid] = row_cache[row_key]
+            stats["reused_inferences"] += 1
+            continue
         views = cat.acquisition_views(spectra[mid])
         matrices = [paired_features(smiles, views, cfg) for smiles in ranking[:cfg["incumbent_depth"]]]
         if expanded:
             possible = expanded_candidates(ranking, views, catalogue, parents.get(mid, {}),
                                            library, cfg, deadline, stats)
-            offer = multi_candidate_offer(ranking, views, matrices, possible, coefficients, cfg, deadline)
+            contenders = scored_contenders(ranking, views, matrices, possible, coefficients, cfg, deadline)
+            offer = winning_offer(contenders, views, cfg)
+            if fallback is not None and offer is None and mid not in fallback_locked:
+                stats["deep_comparisons"] += 1
+                depth = len(matrices)
+                for rank, smiles in enumerate(ranking[depth:], start=depth + 1):
+                    board.check_deadline(deadline)
+                    values = paired_features(smiles, views, cfg)
+                    if (values[:, -1] <= 1).any():
+                        contenders.append((smiles, rank, "deep_listed_fragments", 0.0, values @ coefficients))
+                deep = winning_offer(contenders, views, cfg)
+                if deep and (deep[2]["old_rank"] or 0) > depth:
+                    fallback[mid] = deep
         else:
             possible, scanned = missing_candidates(ranking, views, catalogue, parents.get(mid, {}),
                                                    library, cfg, deadline)
@@ -219,4 +262,5 @@ def targeted_offers(ranks, spectra, train, catalogue_path, edit_path, cfg, deadl
             smiles, strength, detail = offer
             priority = float(np.exp(-np.logaddexp(0, -strength)))
             offers[mid] = smiles, priority, {**detail, "fragment_score": strength}
+        row_cache[row_key] = offers.get(mid)
     return offers, dict(stats)
