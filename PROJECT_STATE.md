@@ -2,6 +2,8 @@
 
 ## Exp_163 and Exp_164 built for direct Kaggle scoring, December 3
 
+- J reported **0.509 public MRR@25 for each**. Exp_163 ties Exp_161 and is +0.007 versus the reported 0.502 Apex reference. Exp_164 is flat versus Exp_161 at leaderboard precision. The estimates were high by 0.016 and 0.026.
+- Both downloads are clean fast commits, around four minutes, with code at `4852f4c` and identical input versions. Exp_163 uses the v1 scoring policy with a compatible loader. Exp_164's family settings match the scored Exp_161 source. The final overlay cell in each download reports `fast_commit_preflight` and `changed: None`. Neither captures the scored decision counts, so keep Exp_161 as the comparison point and avoid spending slots on identical reruns. [Scoreboard](scored_notebooks.md).
 - J reported **0.509 public MRR@25** for Exp_161 against the reported 0.502 Apex reference. The saved fast commit identified code v42 at `b180cb1`. Hidden prediction changes and timings are unavailable.
 - Exp_163 v2 reuses the 0.502 Apex ranking and retains the targeted v1 decision rules. A measured reference or a supported structure absent from the list can take rank 1, and rank 2 can win on learned and unique-fragment evidence. Planning estimate 0.525.
 - Exp_164 applies the exact scored Exp_161 family settings, then gives ranks 2–5 and new proposals a joint comparison. It protects measured leaders, screens the complete tie at the mass cutoff, reserves independently localized products for the full comparison, and records each promotion relative to the Exp_161 list. Planning estimate 0.535. Both estimates are unmeasured.

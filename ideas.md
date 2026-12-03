@@ -534,6 +534,6 @@ Not rebuilt (already exist): exp_123 (scaled Qwen), exp_124 (reach), exp_125 (cu
 
 | Idea | Experiment | Hypothesis | Status |
 |---|---|---|---|
-| idea_214 | Exp_163 | Exact measured matches, localized edits and rank-two comparisons can lift the 0.502 Apex base. | Built v2. Planning estimate 0.525. |
-| idea_215 | Exp_164 | Ranks 3–5 should be able to win the same multi-view fragment comparison as rank 2. | Built. Compare against Exp_161 at 0.509. |
-| idea_216 | Exp_164 | A single-cut fragment screen across tied structural isomers can surface candidates lost at the mass cutoff. | Built. Report cutoff ties and downstream promotions. |
+| idea_214 | Exp_163 | Exact measured matches, localized edits and rank-two comparisons can lift the 0.502 Apex base. | Scored 0.509, +0.007 against the reported reference. Per-route contribution unavailable. |
+| idea_215 | Exp_164 | Ranks 3–5 should be able to win the same multi-view fragment comparison as rank 2. | Scored 0.509, flat against Exp_161. Scored promotion counts unavailable. |
+| idea_216 | Exp_164 | A single-cut fragment screen across tied structural isomers can surface candidates lost at the mass cutoff. | Combined board read flat. Scored mass-tie and promotion counts unavailable. |
