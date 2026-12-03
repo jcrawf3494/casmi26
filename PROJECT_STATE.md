@@ -1,5 +1,11 @@
 # CASMI 2026 — PROJECT STATE
 
+## Exp_161 code packaging, December 3
+
+- Exp_161 jointly scores related spectra against candidate pairs connected by measured, localized structural edits. It can promote an existing candidate or a new proposal to rank 1. Exact measured library hits protect the matching leader.
+- The attached main-branch code at `563e124` predated the three Exp_161 modules. The v3 assembler checks package compatibility before Apex runs and skips Parallax during the fast commit. The Colab uploader publishes and verifies the prepared private code package independently of the main-branch publication workflow. [Deployment](docs/EXP161_KAGGLE.md).
+- Planning estimate 0.516 conditional on the reported Apex 0.502. Kaggle scoring is pending.
+
 ## exp_150–152 revised after J forwarded a GPT review — December 1
 
 - J forwarded a review of PR #210 (public notebook 0.502 by J's report; 0.509 cited for an earlier stack). Each finding was checked against the code and all held. Fixed in the same PR:
