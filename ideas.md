@@ -529,3 +529,11 @@ J asked for aggressive ideas to move the score, then (same thread) "build all th
 | idea_210 | Spectral-network layers from the same line, ours: test-set network (N-1c), train anchors (D-L1), dual-mode mass sync, adduct-aware train-library overlay (GNPS/MassBank/MoNA are already train libraries, exp_055), linked-neighbour analogues (exp_148) | 2026-11-30 | built → exp_152 (check), exp_151 (board) | unknown | 0.509 notebook stacks these on the same 0.48 base; network and linked read the hidden set together (idea_185) and need a host_ruling in CONFIG | exp_152 layers_passed |
 
 Not rebuilt (already exist): exp_123 (scaled Qwen), exp_124 (reach), exp_125 (cut probes), exp_129 v2 (protected tail). idea_184 (distinct answers) and idea_187 (key hedging) are built as exp_139 (audit) and exp_140 arms `distinct` and `hedge`; `distinct` refuses to write without a host ruling recorded in CONFIG.
+
+### Direct Apex rank-one improvements, December 3
+
+| Idea | Experiment | Hypothesis | Status |
+|---|---|---|---|
+| idea_214 | Exp_163 | Exact measured matches, localized edits and rank-two comparisons can lift the 0.502 Apex base. | Built v2. Planning estimate 0.525. |
+| idea_215 | Exp_164 | Ranks 3–5 should be able to win the same multi-view fragment comparison as rank 2. | Built. Compare against Exp_161 at 0.509. |
+| idea_216 | Exp_164 | A single-cut fragment screen across tied structural isomers can surface candidates lost at the mass cutoff. | Built. Report cutoff ties and downstream promotions. |

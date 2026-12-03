@@ -9,7 +9,11 @@ from casmi_code import find_cell
 
 
 ROOT = Path(__file__).resolve().parents[1]
-VARIANTS = {"exp161_joint-families_v3": "exp_161_apex-joint-families.ipynb"}
+VARIANTS = {
+    "exp161_joint-families_v3": "exp_161_apex-joint-families.ipynb",
+    "exp163_targeted-rank-one_v2": "exp_163_apex-targeted-rank-one_v2.ipynb",
+    "exp164_family-catalogue": "exp_164_apex-family-catalogue.ipynb",
+}
 
 
 def source(cell):
@@ -21,7 +25,7 @@ CODE_PREFLIGHT = '''
 from pathlib import Path as _CasmiBundlePath
 from zipfile import ZipFile as _CasmiZipFile
 
-def _exp161_preflight():
+def _apex_code_preflight():
     required = set(CASMI_MODULES) | {"apex_fragments"}
     seen = []
     for root in _attached("casmi26-code"):
@@ -41,26 +45,26 @@ def _exp161_preflight():
             seen.append(f"{root}: no casmi.zip or casmi package")
             continue
         if not missing and info.get("commit"):
-            print(f"[Exp_161 preflight] code commit {info['commit']} from {root}")
+            print(f"[Apex preflight] code commit {info['commit']} from {root}")
             return root
         seen.append(f"{root}: commit {info.get('commit', 'unknown')}, missing {', '.join(sorted(missing))}")
     raise RuntimeError(
-        "Exp_161 requires the casmi26-code bundle from commit 00141ed or a version containing "
-        "apex_board.py, apex_families.py and apex_fragments.py. Update the notebook input version. "
+        f"Attach a casmi26-code version containing {', '.join(sorted(required))}. "
+        "Attach the version published by the GitHub Action after the code PR merges. "
         + " | ".join(seen)
     )
 
-APEX_CODE_INPUT = _exp161_preflight()
+APEX_CODE_INPUT = _apex_code_preflight()
 '''
 
 
-def move_exp161_code_preflight(notebook):
+def move_code_preflight(notebook):
     """Keep the generated installer in place at runtime, with an early attachment check."""
     index = find_cell(notebook)
     cell = notebook["cells"][index]
     definitions, command = source(cell).split("\nCASMI_CODE_INFO = ", 1)
-    preflight_id = f"{cell['id']}-preflight" if "id" in cell else "exp161-preflight"
-    notebook["cells"].insert(2, {
+    preflight_id = f"{cell['id']}-preflight" if "id" in cell else "apex-preflight"
+    notebook["cells"].insert(1, {
         "cell_type": "code",
         "metadata": {},
         "id": preflight_id,
@@ -71,7 +75,7 @@ def move_exp161_code_preflight(notebook):
     command = command.replace("_attached('casmi26-code')[0]", "APEX_CODE_INPUT", 1)
     cell["source"] = ("# [cell 00] Load the verified casmi package\nCASMI_CODE_INFO = "
                       + command).splitlines(keepends=True)
-    ast.parse(source(notebook["cells"][2]))
+    ast.parse(source(notebook["cells"][1]))
     ast.parse(source(cell))
 
 
@@ -125,18 +129,21 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("baseline", type=Path)
     parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--variant", choices=VARIANTS)
+    parser.add_argument("--variant", choices=VARIANTS, default="exp161_joint-families_v3")
+    parser.add_argument("--mined-edits-version-id", type=int,
+                        help="Kaggle datasetVersion ID for the already-published edit table")
+    parser.add_argument("--edit-pilot-version-id", type=int,
+                        help="Kaggle datasetVersion ID for the already-published structure catalogue")
     args = parser.parse_args()
     base = json.loads(args.baseline.read_text(encoding="utf-8"))
     args.out.mkdir(parents=True, exist_ok=True)
     manifest = {}
     for tag, name in VARIANTS.items():
-        if args.variant and tag != args.variant:
+        if tag != args.variant:
             continue
         overlay = json.loads((ROOT / "notebooks" / name).read_text(encoding="utf-8"))
         combined = assemble(base, overlay)
-        if tag in {"exp161_joint-families_v3"}:
-            guard_parallax_preview(combined)
+        guard_parallax_preview(combined)
         if tag == "exp161_joint-families_v3":
             header, config = combined["cells"][:2]
             header["source"] = (source(header).replace("· v1", "· v3", 1)
@@ -145,7 +152,11 @@ def main():
                                 + "- v2 (2026-12-03) skips Parallax during the fast commit.\n"
                                 ).splitlines(keepends=True)
             config["source"] = source(config).replace("'revision': 'v1'", "'revision': 'v3'", 1).splitlines(keepends=True)
-            move_exp161_code_preflight(combined)
+        move_code_preflight(combined)
+        data_sources = combined["metadata"]["kaggle"]["dataSources"]
+        for version_id in (args.mined_edits_version_id, args.edit_pilot_version_id):
+            if version_id is not None and not any(src["sourceId"] == version_id for src in data_sources):
+                data_sources.append({"sourceType": "datasetVersion", "sourceId": version_id})
         for cell in overlay["cells"]:
             if cell["cell_type"] == "code":
                 ast.parse(source(cell))
@@ -153,7 +164,7 @@ def main():
         output.write_text(json.dumps(combined, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
         manifest[tag] = str(output.resolve())
         print(output.resolve())
-    prefix = args.variant.split("_", 1)[0] if args.variant else "exp161"
+    prefix = args.variant.split("_", 1)[0]
     (args.out / f"{prefix}_notebooks.json").write_text(
         json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 
