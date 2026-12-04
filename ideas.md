@@ -540,3 +540,12 @@ Not rebuilt (already exist): exp_123 (scaled Qwen), exp_124 (reach), exp_125 (cu
 | idea_217 | Exp_165 | A listed structure below fifth can win the existing fragment comparison for molecules left unresolved by Exp_164. Up to 24 additional deep winners can be promoted after the control decisions. | Built for paired comparison with Exp_164; score pending. |
 | idea_218 | Exp_166 | A catalogue correction can seed a related molecule when targeted comparison runs first and the family solver holds measured leaders fixed. | Built for paired comparison with Exp_164; score pending. |
 | idea_219 | Exp_167 | Increasing the family edge weight from 1.25 to 1.75 can resolve ambiguous assignments while the individual spectral and unique-fragment criteria stay fixed. | Built for paired comparison with Exp_164; score pending. |
+
+## Chemistry language model candidate generation
+
+| Idea | Experiment | Hypothesis | Status |
+|---|---|---|---|
+| idea_220 | Exp_168 and Exp_172 | A spectrum-conditioned decoder using measured mass can propose missing answers without a formula requirement. | Built. |
+| idea_221 | Exp_169 and Exp_170 | MS-GPT 50M across fingerprint thresholds and plausible formulas can recover absent answers. | Built. Checkpoint review and staging pending. |
+| idea_222 | Exp_171 | FRIGID diffusion adds complementary candidates under the same retrieval and scoring setup. | Built. Checkpoint review and staging pending. |
+| idea_223 | Exp_173 | Compare the deduped union of three generation paths against Exp_164. | Built. All model inputs required. |

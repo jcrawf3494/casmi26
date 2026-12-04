@@ -175,3 +175,9 @@ exp_164,2026-12-03,Exp_161 plus top-five comparisons and mass-tie screening,,,,,
 exp_165,2026-12-03,Recover leaders from ranks 6–25,,,,,,,Built. Paired comparison against the Exp_164 control. Kaggle scoring pending.
 exp_166,2026-12-03,Run the catalogue before family assignment,,,,,,,Built. Paired comparison against the Exp_164 control. Kaggle scoring pending.
 exp_167,2026-12-03,Increase the family evidence weight,,,,,,,Built. Paired comparison against the Exp_164 control. Kaggle scoring pending.
+exp_168,2026-12-04,Train the mass-conditioned language model,,,,,,,Measured mass and MS/MS peaks can condition an own-weights decoder to propose structures even when the formula is uncertain.
+exp_169,2026-12-04,Package MS-GPT and FRIGID for offline use,,,,,,,"Released models can generate candidates without CASMI training when their source, weights and inference dependencies travel together."
+exp_170,2026-12-04,MS-GPT 50M candidate generation,,,,,,,Built. Several MIST fingerprint thresholds and two observed-mass formula hypotheses can recover missing answers on unresolved Exp_164 molecules. Kaggle score pending.
+exp_171,2026-12-04,FRIGID candidate generation,,,,,,,Built. A formula-conditioned diffusion decoder can recover a complementary set of missing answers on the same unresolved Exp_164 molecules. Kaggle score pending.
+exp_172,2026-12-04,Mass-conditioned language model,,,,,,,Built. A model trained on CASMI spectra can recover structures missed by formula-conditioned generators when the correct formula is uncertain. Kaggle score pending.
+exp_173,2026-12-04,Combine three generators,,,,,,,Built. An identity-deduped union of three proposal pools can recover complementary answers with one physical merge on the original Exp_164 lists. Kaggle score pending.

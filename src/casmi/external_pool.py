@@ -49,6 +49,10 @@ REGISTERED_ASSETS = {
               'working assumption that FRIGID is cleared; NIST gradient provenance of the decoder pretraining set and host ruling open.',
     'mist_encoders': 'MIST encoder checkpoints (coleygroup/MIST), MIT (Zenodo 23303289); mist_msg_aug.ckpt only. Register row '
                      '2026-11-12. Same working assumption as frigid; MassSpecGym-based training, augmentation provenance open.',
+    'mist_msg_real_only': 'Official mist_msg_noaug.ckpt from Zenodo 23303289 (MIT), trained on measured MassSpecGym only. '
+                          'Public recipe in coleygroup/MIST; register row 2026-12-04.',
+    'ms_gpt_50m': 'VIKI623/MS-GPT 50M from-scratch MassSpecGym decoder and its paired tokenizer only. '
+                   'Exact checkpoint eligibility must be recorded in the offline package before loading; register row 2026-12-04.',
     'npatlas': 'The Natural Products Atlas structure download, count-only diagnostic in exp_111 (no training, nothing redistributed). '
                'Register row 2026-11-12; licence to confirm on npatlas.org before the run (recorded as CC BY 4.0, unverified).',
     'lotus': 'LOTUS frozen metadata (Zenodo record 19360665, file 260413_frozen_metadata.csv.gz), CC BY 4.0: structure to organism '

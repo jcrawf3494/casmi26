@@ -253,7 +253,7 @@ def update_ranks(ranks, offers, arm, limit):
     return changed, decisions
 
 
-def run(cfg, work, competition, *, deadline, library=None, catalogue=None):
+def run(cfg, work, competition, *, deadline, library=None, catalogue=None, measured_locks=None):
     """Validate and atomically replace the plan only after the selected overlay completes."""
     started = time.monotonic()
     output = work / "submission.csv"
@@ -285,8 +285,9 @@ def run(cfg, work, competition, *, deadline, library=None, catalogue=None):
             ranks, family_decisions = update_ranks(
                 ranks, family_offers, "joint_families", family_cfg["max_changes"])
             del family_spectra
+        lock_options = {"locks": measured_locks} if measured_locks is not None else {}
         offers, diagnostics = apex_targeted.targeted_offers(
-            ranks, spectra, competition / "train.parquet", catalogue, library, cfg, deadline)
+            ranks, spectra, competition / "train.parquet", catalogue, library, cfg, deadline, **lock_options)
         if arm == "family_catalogue":
             diagnostics["family_stage"] = {**family_report, "changed": len(family_decisions)}
             (work / f"{tag}_family_decisions.json").write_text(
@@ -294,6 +295,8 @@ def run(cfg, work, competition, *, deadline, library=None, catalogue=None):
     else:
         raise ValueError(f"Unknown Apex experiment arm {arm!r}")
     updated, decisions = update_ranks(ranks, offers, arm, cfg["max_changes"])
+    if measured_locks is not None:
+        measured_locks.update(d["molecule_id"] for d in decisions if d.get("source") == "measured_reference")
     report = {"experiment": cfg["exp_id"], "arm": arm, "molecules": len(ranks),
               "eligible": len(offers), "changed": len(decisions),
               "leaders_changed": len(decisions) if arm != "reverse_edits" else 0,

@@ -1,0 +1,19 @@
+{
+ "exp_id": "exp_169",
+ "revision": "v1",
+ "runs_on": "colab",
+ "seed": 42,
+ "external_data": true,
+ "external_assets": [
+  "frigid",
+  "mist_msg_real_only",
+  "ms_gpt_50m"
+ ],
+ "models": [
+  "frigid"
+ ],
+ "uv_version": "0.9.5",
+ "ms_gpt_release_dir": "external/ms-gpt-release",
+ "ms_gpt_review": null,
+ "frigid_review": "DLM.ckpt from Zenodo 23543494 is Apache-2.0. FRIGID paper appendix B.2 and GitHub training recipe document molecule-only SAFE-GPT corpus pretraining (Datamol CC BY 4.0 data, ZINC/UniChem). Use the official real-only mist_msg_noaug.ckpt (Zenodo 23303289, MIT, MassSpecGym). CASMI host discussion 744556 allows official FRIGID with its published recipe and data."
+}

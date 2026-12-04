@@ -16,6 +16,10 @@ VARIANTS = {
     "exp165_deep-fallback": "exp_165_apex-deep-fallback.ipynb",
     "exp166_catalogue-first": "exp_166_apex-catalogue-first.ipynb",
     "exp167_family-weight": "exp_167_apex-family-weight.ipynb",
+    "exp170_ms-gpt": "exp_170_apex-ms-gpt.ipynb",
+    "exp171_frigid": "exp_171_apex-frigid.ipynb",
+    "exp172_mass-lm": "exp_172_apex-mass-lm.ipynb",
+    "exp173_combined-generators": "exp_173_apex-combined-generators.ipynb",
 }
 
 
