@@ -171,3 +171,12 @@ Both previews loaded casmi26-code at 4852f4c from datasetVersion 23386617. The i
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | Unrecorded | Reported 12-03 | Measured, catalogue and rank-two challengers on Apex | exp_163 v1 | exp-163-target-missing-structures-and-rank-two-c.ipynb | Versions above | Unavailable | 0.525 | **0.509** | | | J-reported. +0.007 against reported Apex 0.502. Preview 239.1 s. Scored decisions unavailable. |
 | Unrecorded | Reported 12-03 | Family assignment plus top-five and mass-tie comparison | exp_164 v1 | exp-164.ipynb | Versions above | Unavailable | 0.535 | **0.509** | | | J-reported. Flat versus Exp_161. Preview 236.3 s. Scored decisions unavailable. |
+
+## Exp_165 and Exp_166, reported December 4
+
+| Sub tag | Date | Label | exp_id | Executed notebook | Kaggle datasets (pinned) | CV C1/C2/C3/all | Predicted LB | Public LB | Private LB | Final pick? | Notes |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Unrecorded | Reported 12-04 | Recover an existing leader from ranks 6–25 | exp_165 v1 | exp-165-recover-leaders-from-ranks-6-25.ipynb | Exp_164 inputs above with code version 23412992 | Unavailable | Unrecorded | **0.509** | | | Tied Exp_164 at displayed precision. Hidden rank changes unknown. |
+| Unrecorded | Reported 12-04 | Catalogue before family assignment | exp_166 v1 | exp-166-run-the-catalogue-before-family-assignme.ipynb | Same as Exp_165 | Unavailable | Unrecorded | **0.509** | | | Tied Exp_164 at displayed precision. Hidden rank changes unknown. |
+
+Both previews loaded fa82a48a and selected the intended variant. The final overlay ran only under the scoring-rerun flag. Both downloads report fast_commit_preflight and changed=None. The paired scorer permits the exact control to be written if all final metric keys agree. The previews and rounded scores do not identify the scored decisions.

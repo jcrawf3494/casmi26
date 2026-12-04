@@ -1,5 +1,12 @@
 # CASMI 2026 — PROJECT STATE
 
+## Exp_165 and Exp_166 tied the public control, December 4
+
+- J reports 0.509 public MRR@25 for each. Exp_161, Exp_163, Exp_164, Exp_165 and Exp_166 now all display 0.509. Exp_164 remains the paired control. C1/C2/C3 and full-precision deltas are unavailable.
+- Both downloaded notebooks have the same 45 inherited Apex cells (indices 3–47) as Exp_164. Both load fa82a48a and the expected variant on the original inputs with the updated code version. Their commit previews skipped the final overlay. The true scored changes cannot be inferred from their saved output. The comparison writer accepts a zero-difference result.
+- Exp_165 required an unresolved molecule, a candidate already at ranks 6–25 and a margin against every contender plus unique-fragment support. The 24 limit was an upper bound. Exp_166 reused the family and catalogue signals and changed their order and measured locks. Skip the remaining weight-only Exp_167 unless new evidence supports it.
+- In Exp_170–173, the generator merge throws out every identity already listed and requires new identities to win the fragment comparison for rank 1 or 2. Prioritize one paired check of independent spectrum-predicted fingerprint support for listed and unlisted candidates before spending more slots. The historical Exp_088 replay counted 196 of 512 answers below first on one C2 proxy, with known exposure. It is a direction, not a hidden gain estimate. [Scoreboard](scored_notebooks.md).
+
 ## Exp_168–173 chemistry generators, December 4
 
 - Exp_168 trains our own mass-conditioned SMILES decoder using competition spectra. Exp_169 stages official pretrained generators and shared offline dependencies. Exp_170 runs MS-GPT 50M, Exp_171 runs FRIGID October, Exp_172 runs our decoder, and Exp_173 scores a single union. All four inference notebooks branch from the same reported 0.509 Exp_164 and protect measured-reference locks.

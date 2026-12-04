@@ -172,8 +172,8 @@ exp_151,2026-11-30,"Board read: 0.481 lists with our own layers, each switchable
 exp_161,2026-12-02,Apex joint-family rank-one proposals,,,,,,0.516,Built. Packaging and upload notebook tested locally. Estimate conditional on the 0.502 control. Hidden scores pending.
 exp_163,2026-12-03,Targeted rank-one recovery on the supplied 0.502 Apex ranking,,,,,0.509,0.525,J-reported +0.007 against the reported Apex reference and tied with Exp_161. v1 config and updated loader. Saved preview only.
 exp_164,2026-12-03,Exp_161 plus top-five comparisons and mass-tie screening,,,,,0.509,0.535,J-reported flat against Exp_161. Saved preview only. Scored promotion counts unavailable.
-exp_165,2026-12-03,Recover leaders from ranks 6–25,,,,,,,Built. Paired comparison against the Exp_164 control. Kaggle scoring pending.
-exp_166,2026-12-03,Run the catalogue before family assignment,,,,,,,Built. Paired comparison against the Exp_164 control. Kaggle scoring pending.
+exp_165,2026-12-03,Recover leaders from ranks 6–25,,,,,0.509,,J-reported December 4. Tied Exp_164 at displayed precision. Fast commit only. Hidden rank changes unknown.
+exp_166,2026-12-03,Run the catalogue before family assignment,,,,,0.509,,J-reported December 4. Tied Exp_164 at displayed precision. Fast commit only. Hidden rank changes unknown.
 exp_167,2026-12-03,Increase the family evidence weight,,,,,,,Built. Paired comparison against the Exp_164 control. Kaggle scoring pending.
 exp_168,2026-12-04,Train the mass-conditioned language model,,,,,,,Measured mass and MS/MS peaks can condition an own-weights decoder to propose structures even when the formula is uncertain.
 exp_169,2026-12-04,Package MS-GPT and FRIGID for offline use,,,,,,,"Released models can generate candidates without CASMI training when their source, weights and inference dependencies travel together."
