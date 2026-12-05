@@ -1,5 +1,13 @@
 # CASMI 2026 — PROJECT STATE
 
+## Exp_174–176 built to clear 0.512, December 5
+
+- J asked to be above 0.512 today and approved anything within the competition rules (2026-12-05). Three notebooks, each one change from the scored Exp_164 (0.509) so the board reads are paired. All three keep Exp_164's overlay and inputs, and an overlay timeout now keeps Apex's own list instead of failing the run.
+- **Exp_174** switches off the inherited linked-analogue stage. Another team reports 0.512 for this public line without it and 0.509 with it ([Acceleratorer](https://github.com/Acceleratorer/enveda-casmi26)). Predicted 0.512.
+- **Exp_175** adds Apex's optional Source C, `casmi26-extlib2` (GNPS2, MassBank, MSnLib), which our copy had switched off. Rows whose provenance column names NIST are skipped at load (host rule 750330); without a provenance column, Source C is skipped. A commit-time cell checks the attachment and counts NIST rows. Synthetic Stage 7 test: the NIST-only match is ignored and the clean match leads. Predicted 0.515.
+- **Exp_176** also turns on Apex's cross-adduct library matching. Predicted 0.517.
+- `tools/apex_board_notebooks.py` reads CONFIG `apex_edits` and applies each edit to the inherited cells only when it matches exactly once. Assembled from the supplied Apex notebook with edit pilot 22123236, mined edits 22479661 and code 23412992. Precheck findings equal the Exp_164 assembly's apart from cell numbering. No Kaggle score yet.
+
 ## Exp_165 and Exp_166 tied the public control, December 4
 
 - J reports 0.509 public MRR@25 for each. Exp_161, Exp_163, Exp_164, Exp_165 and Exp_166 now all display 0.509. Exp_164 remains the paired control. C1/C2/C3 and full-precision deltas are unavailable. [Exp_165 results](executed_experiments/exp_165/exp165_results.md) · [Exp_166 results](executed_experiments/exp_166/exp166_results.md).
@@ -2307,6 +2315,7 @@ Layered ensemble, fused per molecule, always fill 25 slots, dedupe by InChIKey14
 | NPAtlas structure download | DB | Recorded as CC BY 4.0, UNVERIFIED | ☐ | exp_111 count-only diagnostic (no training, nothing redistributed). Confirm licence and URL on npatlas.org before running. |
 | Qwen/Qwen3-0.6B (official pretrained snapshot) | Weights | Apache-2.0 (model card + LICENSE, verified 2026-11-11 and live in exp_093) | ✔ J 2026-11-16 (working assumption) | Used by exp_094 (ranking) and exp_105 (generator). Redistribution of derivatives and weights permitted. Pretraining corpus undisclosed; the Qwen3 Technical Report (arXiv:2505.09388) names no NIST, mass-spectrometry or spectral-library data. J accepted it as a NIST-free general-purpose base under the v9 working-assumption posture, with the undisclosed-corpus and reproducibility (§5.5) risk retained. Not a host ruling; host question draft in docs/CLASS3_GENERATOR_RUNBOOK.md. Staged run `ckpts/exp_093/v1/20261117-0402`. |
 | LOTUS frozen metadata (`260413_frozen_metadata.csv.gz`, Zenodo record 19360665) | DB | CC BY 4.0, confirmed in the [Zenodo record rights](https://zenodo.org/records/19360665#rights) | ✔ 2026-11-26 | exp_145–147 taxonomy prior only: structure → organism family/genus. Redistributed as a derived key → family/genus table in the private Dataset `casmi26-taxonomy-v1` with attribution (Rutz et al. 2022, eLife 11:e70780). No spectra, nothing on a gradient path, no NIST content. LOTUS is one of COCONUT's sources and COCONUT is host-cleared by name (743234); LOTUS itself is not named in a host ruling. `REGISTERED_ASSETS['lotus']` added 2026-11-24. |
+| `nakhun/casmi26-extlib2` (GNPS2, MassBank, MSnLib reference spectra) | Spectral library | Public Kaggle Dataset; per-source licences not yet read | ☐ Used under J's 2026-12-05 approval of anything within the competition rules | Exp_175/176 only, read by the supplied Apex notebook's own Source C overlay, nothing trained on it. Rows whose provenance names NIST are skipped (host rule 750330); Source C is skipped when it has no provenance column. |
 
 ## 8. Infrastructure
 - Repo: `<github url TBD>` — notebooks thin, logic in `src/`

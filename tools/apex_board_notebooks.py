@@ -3,6 +3,7 @@ import argparse
 import ast
 import copy
 import json
+import re
 from pathlib import Path
 
 from casmi_code import find_cell
@@ -20,7 +21,51 @@ VARIANTS = {
     "exp171_frigid": "exp_171_apex-frigid.ipynb",
     "exp172_mass-lm": "exp_172_apex-mass-lm.ipynb",
     "exp173_combined-generators": "exp_173_apex-combined-generators.ipynb",
+    "exp174_linked-off": "exp_174_apex-linked-off.ipynb",
+    "exp175_extlib2": "exp_175_apex-extlib2.ipynb",
+    "exp176_extlib2-cross-adduct": "exp_176_apex-extlib2-cross-adduct.ipynb",
 }
+
+# Edits to the inherited Apex cells, read from the overlay's CONFIG['apex_edits'] (Exp_174 onward).
+APEX_EDIT_KEYS = {"linked_analogues", "extlib2", "cross_adduct"}
+LINKED_CALL = "\n_i1_root = str(globals().get('ROOT', '/kaggle/working'))\ntry:\n    i1_run(_i1_root)\n"
+LINKED_OFF = ("\n# Switched off by CONFIG['apex_edits']: the submission written by the stage before stands.\n"
+              "print('[i1] linked-neighbour analogues switched off; the pipeline submission is kept', flush=True)\n")
+EXT2_LOAD = "      meta2_df = pd.read_parquet(ext2_meta_hits[0])\n"
+EXT2_SCREEN = (
+    "      # Host rule 750330: drop NIST-derived rows; skip Source C when its provenance cannot be read.\n"
+    "      _ext2_prov = [c for c in meta2_df.columns if any(t in str(c).lower() for t in EXT2_PROVENANCE_TERMS)]\n"
+    "      if not _ext2_prov:\n"
+    "        raise ValueError('Source C has no provenance column, so NIST rows cannot be excluded')\n"
+    "      _ext2_nist = np.zeros(len(meta2_df), dtype=bool)\n"
+    "      for _ext2_col in _ext2_prov:\n"
+    "        _ext2_nist |= meta2_df[_ext2_col].astype(str).str.contains('nist', case=False, na=False).to_numpy()\n"
+    "      print(f'[apex-extlib] Source C compliance (rule 750330): columns={_ext2_prov} '\n"
+    "            f'excluded_rows={int(_ext2_nist.sum())} of {len(meta2_df)}')\n"
+)
+EXT2_LOOP = "      for idx in range(n2):\n        try:\n"
+EXT2_SKIP = "          if _ext2_nist[idx]:\n            continue\n"
+EXTLIB2_CHECK = '''# [cell 00c] ExtLib2 attachment and NIST screen (host rule 750330), checked before Apex runs
+import glob as _ext2_glob
+import pyarrow.parquet as _ext2_parquet
+EXT2_PROVENANCE_TERMS = ('source', 'library', 'origin', 'collection', 'provenance')
+_ext2_files = {name: sorted(_ext2_glob.glob(f'/kaggle/input/**/{name}', recursive=True), key=len)
+               for name in ('ext2_meta.parquet', 'ext2_offsets.npy', 'ext2_mz_flat.npy', 'ext2_in_flat.npy')}
+_ext2_missing = [name for name, hits in _ext2_files.items() if not hits]
+assert not _ext2_missing, f'Attach casmi26-extlib2 (Add Input); missing {_ext2_missing}'
+_ext2_table = _ext2_parquet.read_table(_ext2_files['ext2_meta.parquet'][0])
+_ext2_needed = {'ionization_mode', 'precursor_mz'} - set(_ext2_table.column_names)
+assert not _ext2_needed, f'ExtLib2 metadata lacks {sorted(_ext2_needed)}'
+_ext2_prov = [c for c in _ext2_table.column_names if any(t in c.lower() for t in EXT2_PROVENANCE_TERMS)]
+_ext2_frame = _ext2_table.select(_ext2_prov).to_pandas() if _ext2_prov else None
+EXT2_NIST_ROWS = (int(sum(_ext2_frame[c].astype(str).str.contains('nist', case=False, na=False).sum() for c in _ext2_prov))
+                  if _ext2_prov else None)
+if not _ext2_prov:
+    print('[cell 00c] WARNING: ExtLib2 has no provenance column, so Apex will skip Source C (NIST cannot be excluded)')
+print(f"[cell 00c done] ExtLib2 {_ext2_files['ext2_meta.parquet'][0]} · rows {_ext2_table.num_rows} · "
+      f"provenance columns {_ext2_prov} · NIST rows removed at load {EXT2_NIST_ROWS}")
+del _ext2_table, _ext2_frame
+'''
 
 
 def source(cell):
@@ -107,6 +152,62 @@ def guard_parallax_preview(notebook):
     ast.parse(source(cell))
 
 
+def replace_once(text, old, new, what):
+    if text.count(old) != 1:
+        raise ValueError(f"{what}: expected exactly one match in the supplied Apex notebook")
+    return text.replace(old, new, 1)
+
+
+def apex_edits(overlay):
+    """Read CONFIG['apex_edits'] from the overlay's config cell; an empty dict for older overlays."""
+    tree = ast.parse(source(overlay["cells"][2]))
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and any(getattr(t, "id", None) == "APEX_BOARD_CONFIG" for t in node.targets):
+            edits = ast.literal_eval(node.value).get("apex_edits", {})
+            unknown = set(edits) - APEX_EDIT_KEYS
+            if unknown:
+                raise ValueError(f"Unknown apex_edits {sorted(unknown)}")
+            return edits
+    raise ValueError("The overlay config cell must assign APEX_BOARD_CONFIG")
+
+
+def code_cell(cells, marker, what):
+    matching = [cell for cell in cells if cell["cell_type"] == "code" and marker in source(cell)]
+    if len(matching) != 1:
+        raise ValueError(f"Expected one inherited {what} cell")
+    return matching[0]
+
+
+def apply_apex_edits(notebook, edits):
+    """Switch inherited Apex stages as CONFIG['apex_edits'] says; each edit must match exactly once."""
+    cells = notebook["cells"]
+    if edits.get("linked_analogues", True) is False:
+        cell = code_cell(cells, "def i1_run(", "linked-analogue")
+        text = source(cell)
+        head = replace_once(text, LINKED_CALL, "\0", "linked-analogue call").split("\0")[0]
+        cell["source"] = (head + LINKED_OFF).splitlines(keepends=True)
+    config = code_cell(cells, "ENABLE_EXTLIB2 = ", "configuration")
+    text = source(config)
+    for key, flag in (("extlib2", "ENABLE_EXTLIB2"), ("cross_adduct", "EXTLIB_CROSS_ADDUCT")):
+        if key in edits:
+            pattern = re.compile(rf"^{flag} = (True|False)\b", re.M)
+            if len(pattern.findall(text)) != 1:
+                raise ValueError(f"Expected one {flag} line in the Apex configuration")
+            text = pattern.sub(f"{flag} = {bool(edits[key])}", text, count=1)
+    config["source"] = text.splitlines(keepends=True)
+    if edits.get("extlib2"):
+        cell = code_cell(cells, "def _apex_extlib_overlay(", "external library")
+        text = replace_once(source(cell), EXT2_LOAD, EXT2_LOAD + EXT2_SCREEN, "Source C load")
+        text = replace_once(text, EXT2_LOOP, EXT2_LOOP + EXT2_SKIP, "Source C row loop")
+        cell["source"] = text.splitlines(keepends=True)
+        cells.insert(2, {"cell_type": "code", "metadata": {}, "id": "apex-extlib2-check",
+                         "execution_count": None, "outputs": [],
+                         "source": EXTLIB2_CHECK.splitlines(keepends=True)})
+    for cell in cells:
+        if cell["cell_type"] == "code":
+            ast.parse(source(cell))
+
+
 def assemble(base, overlay):
     cells = base["cells"]
     # Also accept the actual scored Exp_164 download, retaining its upstream edits and input pins.
@@ -146,6 +247,8 @@ def main():
                         help="Kaggle datasetVersion ID for the already-published edit table")
     parser.add_argument("--edit-pilot-version-id", type=int,
                         help="Kaggle datasetVersion ID for the already-published structure catalogue")
+    parser.add_argument("--code-version-id", type=int,
+                        help="Kaggle datasetVersion ID for casmi26-code (e.g. 23412992, used by Exp_165/166)")
     args = parser.parse_args()
     base = json.loads(args.baseline.read_text(encoding="utf-8"))
     args.out.mkdir(parents=True, exist_ok=True)
@@ -165,8 +268,9 @@ def main():
                                 ).splitlines(keepends=True)
             config["source"] = source(config).replace("'revision': 'v1'", "'revision': 'v3'", 1).splitlines(keepends=True)
         move_code_preflight(combined)
+        apply_apex_edits(combined, apex_edits(overlay))
         data_sources = combined["metadata"]["kaggle"]["dataSources"]
-        for version_id in (args.mined_edits_version_id, args.edit_pilot_version_id):
+        for version_id in (args.mined_edits_version_id, args.edit_pilot_version_id, args.code_version_id):
             if version_id is not None and not any(src["sourceId"] == version_id for src in data_sources):
                 data_sources.append({"sourceType": "datasetVersion", "sourceId": version_id})
         for cell in overlay["cells"]:

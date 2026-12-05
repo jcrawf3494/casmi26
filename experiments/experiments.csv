@@ -181,3 +181,6 @@ exp_170,2026-12-04,MS-GPT 50M candidate generation,,,,,,,Built. Several MIST fin
 exp_171,2026-12-04,FRIGID candidate generation,,,,,,,Built. A formula-conditioned diffusion decoder can recover a complementary set of missing answers on the same unresolved Exp_164 molecules. Kaggle score pending.
 exp_172,2026-12-04,Mass-conditioned language model,,,,,,,Built. A model trained on CASMI spectra can recover structures missed by formula-conditioned generators when the correct formula is uncertain. Kaggle score pending.
 exp_173,2026-12-04,Combine three generators,,,,,,,Built. An identity-deduped union of three proposal pools can recover complementary answers with one physical merge on the original Exp_164 lists. Kaggle score pending.
+exp_174,2026-12-05,Exp_164 with the inherited linked-analogue stage switched off,,,,,,0.512,Built. Only change vs scored Exp_164 (0.509): linked analogues off; overlay timeout keeps Apex's list. Kaggle score pending.
+exp_175,2026-12-05,Exp_174 plus the ExtLib2 reference library (NIST rows removed),,,,,,0.515,"Built. Apex Source C on, same-adduct matching; rows whose provenance names NIST are skipped, Source C skipped without provenance. Synthetic Stage 7 test passed. Kaggle score pending."
+exp_176,2026-12-05,Exp_175 plus cross-adduct library matching,,,,,,0.517,Built. Apex EXTLIB_CROSS_ADDUCT on. Kaggle score pending.
