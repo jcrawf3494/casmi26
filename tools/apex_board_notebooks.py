@@ -13,6 +13,13 @@ VARIANTS = {
     "exp161_joint-families_v3": "exp_161_apex-joint-families.ipynb",
     "exp163_targeted-rank-one_v2": "exp_163_apex-targeted-rank-one_v2.ipynb",
     "exp164_family-catalogue": "exp_164_apex-family-catalogue.ipynb",
+    "exp165_deep-fallback": "exp_165_apex-deep-fallback.ipynb",
+    "exp166_catalogue-first": "exp_166_apex-catalogue-first.ipynb",
+    "exp167_family-weight": "exp_167_apex-family-weight.ipynb",
+    "exp170_ms-gpt": "exp_170_apex-ms-gpt.ipynb",
+    "exp171_frigid": "exp_171_apex-frigid.ipynb",
+    "exp172_mass-lm": "exp_172_apex-mass-lm.ipynb",
+    "exp173_combined-generators": "exp_173_apex-combined-generators.ipynb",
 }
 
 
@@ -92,6 +99,8 @@ def guard_parallax_preview(notebook):
              '        (ROOT / "spectral_parallax_report.json").write_text('
              'json.dumps(PARALLAX_DIAGNOSTICS, indent=2), encoding="utf-8")\n')
     text = source(cell)
+    if guard in text:
+        return
     if text.count(before) != 1:
         raise ValueError("The inherited Parallax runtime condition differs from the supplied notebook")
     cell["source"] = text.replace(before, guard + before, 1).splitlines(keepends=True)
@@ -100,6 +109,9 @@ def guard_parallax_preview(notebook):
 
 def assemble(base, overlay):
     cells = base["cells"]
+    # Also accept the actual scored Exp_164 download, retaining its upstream edits and input pins.
+    if source(cells[0]).startswith("# exp_164 ") and "Apex v2450" in source(cells[3]):
+        cells = cells[3:]
     linked = [index for index, cell in enumerate(cells)
               if cell["cell_type"] == "code" and "def i1_run(" in source(cell)
               and "submission_pre_i1.csv" in source(cell)]

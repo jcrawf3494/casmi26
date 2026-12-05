@@ -196,44 +196,63 @@ def solve_family(unary, edges, control, cfg):
     return gain, {mid: key for mid, key in zip(order, keys) if control[mid] != key}
 
 
-def family_offers(ranks, spectra, train, library_path, cfg, deadline):
-    library, deltas = board.read_edits(library_path, cfg)
-    links = measured_links(spectra, deltas, cfg, deadline)
-    families = connected_families(links, cfg)
-    active = {mid for members, _ in families for mid in members}
-    stats = {"candidate_links": len(links), "families_evaluated": len(families),
-             "family_molecules": len(active), "anchors": 0, "families_changed": 0, "novel_leaders": 0}
-    if not active:
-        return {}, stats
+def family_problem(members, edges, ranks, spectra, parents, anchors, library, cfg, deadline):
+    leaders = {mid: smiles_to_inchikey14(ranks[mid][0]) for mid in members}
+    measured = {mid: training_products(parents.get(mid, {}), library, cfg, deadline)
+                for mid in members if mid not in anchors}
+    sources = {mid: {smiles_to_inchikey14(s): s for s in ranks[mid][:cfg["top_k"]]} for mid in members}
+    for mid in members:
+        if mid in anchors:
+            sources[mid] = {leaders[mid]: ranks[mid][0]}
+        else:
+            sources[mid].update({key: product for key, (_, product) in measured[mid].items()
+                                 if key not in sources[mid]})
+    proposals = defaultdict(dict)
+    scores = {(edge.left, edge.right): edge_scores(edge, sources, proposals, library, cfg, deadline)
+              for edge in edges}
+    if not any(scores.values()):
+        return None
+    for mid in members:
+        if mid not in anchors:
+            new = {key: row for key, row in proposals[mid].items() if key not in sources[mid]}
+            sources[mid].update({key: product for key, (_, product)
+                                 in best_options(new, cfg["linked_candidates"])})
+    unary = {mid: candidate_scores(sources[mid], ranks[mid], spectra[mid], measured.get(mid, {}), cfg)
+             for mid in members}
+    return sources, unary, scores
 
+
+def family_offers(ranks, spectra, train, library_path, cfg, deadline, *, locked=(), cache=None):
+    if cache is None:
+        cache = {}
+    if "inputs" not in cache:
+        library, deltas = board.read_edits(library_path, cfg)
+        links = measured_links(spectra, deltas, cfg, deadline)
+        families = connected_families(links, cfg)
+        active = {mid for members, _ in families for mid in members}
+        anchor_hits = {}
+        parents = {}
+        if active:
+            requests = board.parent_requests({mid: spectra[mid] for mid in sorted(active)}, np.r_[0.0, deltas])
+            parents, _ = board.scan_references(train, requests, {**cfg, "reference_view_min": cfg["anchor_match"]},
+                                               deadline, exact_hits=anchor_hits)
+        cache["inputs"] = library, len(links), families, active, parents, anchor_hits
+    library, n_links, families, active, parents, anchor_hits = cache["inputs"]
     leaders = {mid: smiles_to_inchikey14(ranks[mid][0]) for mid in active}
-    requests = board.parent_requests({mid: spectra[mid] for mid in sorted(active)}, np.r_[0.0, deltas])
-    parents, anchors = board.scan_references(train, requests, cfg, deadline, leader_keys=leaders)
-    stats["anchors"] = len(anchors)
+    anchors = {mid for mid in active if leaders[mid] in anchor_hits.get(mid, {})}
+    anchors.update(active.intersection(locked))
+    stats = {"candidate_links": n_links, "families_evaluated": len(families),
+             "family_molecules": len(active), "anchors": len(anchors), "families_changed": 0, "novel_leaders": 0}
+    problems = cache.setdefault("problems", {})
     accepted = []
     for members, edges in tqdm(families, desc="Solving joint structure assignments", miniters=5):
         board.check_deadline(deadline)
-        measured = {mid: training_products(parents.get(mid, {}), library, cfg, deadline)
-                    for mid in members if mid not in anchors}
-        sources = {mid: {smiles_to_inchikey14(s): s for s in ranks[mid][:cfg["top_k"]]} for mid in members}
-        for mid in members:
-            if mid in anchors:
-                sources[mid] = {leaders[mid]: ranks[mid][0]}
-            else:
-                sources[mid].update({key: product for key, (_, product) in measured[mid].items()
-                                     if key not in sources[mid]})
-        proposals = defaultdict(dict)
-        scores = {(edge.left, edge.right): edge_scores(edge, sources, proposals, library, cfg, deadline)
-                  for edge in edges}
-        if not any(scores.values()):
+        key = tuple((mid, tuple(ranks[mid]), mid in anchors) for mid in members)
+        if key not in problems:
+            problems[key] = family_problem(members, edges, ranks, spectra, parents, anchors, library, cfg, deadline)
+        if problems[key] is None:
             continue
-        for mid in members:
-            if mid not in anchors:
-                new = {key: row for key, row in proposals[mid].items() if key not in sources[mid]}
-                sources[mid].update({key: product for key, (_, product)
-                                     in best_options(new, cfg["linked_candidates"])})
-        unary = {mid: candidate_scores(sources[mid], ranks[mid], spectra[mid], measured.get(mid, {}), cfg)
-                 for mid in members}
+        sources, unary, scores = problems[key]
         solution = solve_family(unary, scores, {mid: leaders[mid] for mid in members}, cfg)
         if solution:
             gain, chosen = solution

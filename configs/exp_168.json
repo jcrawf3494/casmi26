@@ -1,0 +1,19 @@
+{
+ "exp_id": "exp_168",
+ "revision": "v1",
+ "runs_on": "colab",
+ "seed": 42,
+ "external_data": false,
+ "external_assets": [],
+ "width": 256,
+ "peaks": 40,
+ "max_tokens": 140,
+ "train_molecules": 95000,
+ "validation_molecules": 3000,
+ "holdout_modulus": 23,
+ "read_batch": 16384,
+ "batch": 128,
+ "lr": 0.001,
+ "epochs": 12,
+ "precursor_gap": 1.5
+}

@@ -162,3 +162,21 @@ Calibration: predicted 0.487, got 0.463 (−0.024 vs prediction). The slot-1 mar
 | Sub tag | Date | Label | exp_id | Executed notebook | Kaggle datasets (pinned) | CV C1/C2/C3/all | Predicted LB | Public LB | Private LB | Final pick? | Notes |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | Unrecorded | Reported 11-29 | Enveda taxonomy top-five rerank at lambda 0.02 | exp_147 v2 | exp-147.ipynb | casmi26-code f255b3f. DatasetVersion IDs 20444841, 21021253, 21057797, 21146315, 21147023, 21320784, 21343139, 21543924, 21884303, 21891944, 22123236, 22479661, 22632983, 22636442, 22852791, 23000402. Per-slug mapping unverified. | Unavailable | 0.485 (0.476-0.497) | **0.463** | | No | J-reported. Lost 0.018 versus 0.481. Visible run changed 18/400 lists and two leaders. Scored rerun changes and receipt unavailable. [Results](executed_experiments/exp_147/exp147_results.md) |
+
+## Exp_163 and Exp_164, reported December 3
+
+Both previews loaded casmi26-code at 4852f4c from datasetVersion 23386617. The inputs are competition 143318 and dataset versions 19518628, 19749666, 19915656, 20273470, 21021253, 21057797, 21146315, 21147023, 21177404, 21320784, 21343139, 21575357, 21853724, 21911692, 21936015, 21936246, 21948928, 22070820, 22161749, 22123236, 22479661 and 23386617.
+
+| Sub tag | Date | Label | exp_id | Executed notebook | Kaggle datasets (pinned) | CV C1/C2/C3/all | Predicted LB | Public LB | Private LB | Final pick? | Notes |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Unrecorded | Reported 12-03 | Measured, catalogue and rank-two challengers on Apex | exp_163 v1 | exp-163-target-missing-structures-and-rank-two-c.ipynb | Versions above | Unavailable | 0.525 | **0.509** | | | J-reported. +0.007 against reported Apex 0.502. Preview 239.1 s. Scored decisions unavailable. |
+| Unrecorded | Reported 12-03 | Family assignment plus top-five and mass-tie comparison | exp_164 v1 | exp-164.ipynb | Versions above | Unavailable | 0.535 | **0.509** | | | J-reported. Flat versus Exp_161. Preview 236.3 s. Scored decisions unavailable. |
+
+## Exp_165 and Exp_166, reported December 4
+
+| Sub tag | Date | Label | exp_id | Executed notebook | Kaggle datasets (pinned) | CV C1/C2/C3/all | Predicted LB | Public LB | Private LB | Final pick? | Notes |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Unrecorded | Reported 12-04 | Recover an existing leader from ranks 6–25 | exp_165 v1 | exp-165-recover-leaders-from-ranks-6-25.ipynb | Exp_164 inputs above with code version 23412992 | Unavailable | Unrecorded | **0.509** | | | Tied Exp_164 at displayed precision. Hidden rank changes unknown. |
+| Unrecorded | Reported 12-04 | Catalogue before family assignment | exp_166 v1 | exp-166-run-the-catalogue-before-family-assignme.ipynb | Same as Exp_165 | Unavailable | Unrecorded | **0.509** | | | Tied Exp_164 at displayed precision. Hidden rank changes unknown. |
+
+Both previews loaded fa82a48a and selected the intended variant. The final overlay ran only under the scoring-rerun flag. Both downloads report fast_commit_preflight and changed=None. The paired scorer permits the exact control to be written if all final metric keys agree. The previews and rounded scores do not identify the scored decisions.
