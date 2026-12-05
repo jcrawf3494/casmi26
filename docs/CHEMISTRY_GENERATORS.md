@@ -18,6 +18,16 @@
 
 Exp_168 and Exp_169 can run in parallel. MS-GPT and FRIGID use inference weights, so neither requires retraining on CASMI. The published arms share a real-only MIST spectrum encoder trained on MassSpecGym. Exp_170 uses the from-scratch 50M decoder and multiple fingerprint thresholds. Exp_171 samples the diffusion decoder with a fixed fingerprint threshold and no separately trained length predictor. Exp_172 uses a small autoregressive model conditioned on the observed spectrum and precursor mass. It takes inspiration from MARLIN's use of mass and loads only weights trained by Exp_168.
 
+## Assemble the Kaggle notebooks locally
+
+The repository stores the overlay notebooks. Pass the complete Kaggle download of Exp_164 to the assembler, then import the file it writes. For example, to assemble the combined generator notebook, run this from the repository root.
+
+```text
+python tools/apex_board_notebooks.py path/to/exp-164.ipynb --out path/to/output --variant exp173_combined-generators
+```
+
+The single-model variants are `exp170_ms-gpt`, `exp171_frigid` and `exp172_mass-lm`. The Colab notebooks, Exp_168 and Exp_169, open directly. The assembler keeps Exp_164's Kaggle input pins, so update `casmi26-code` to a version containing the new modules and add the model attachments specified above.
+
 ## Weight provenance
 
 - **FRIGID** uses only `DLM.ckpt` from the [October release](https://zenodo.org/records/23543494), licensed Apache-2.0. The [source and training recipe](https://github.com/coleygroup/FRIGID/tree/5adba44b643e444b5b28e54645ce8dde11df2437) and [paper Appendix B.2](https://arxiv.org/html/2604.16648v2#A2.SS2) describe pretraining on the [molecule-only SAFE corpus](https://github.com/datamol-io/safe#license). The host's conditional clearance is recorded in [the host rulings log](COMPLIANCE_HOST_RULINGS.md).
