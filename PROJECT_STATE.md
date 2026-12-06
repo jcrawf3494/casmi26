@@ -1,5 +1,12 @@
 # CASMI 2026 — PROJECT STATE
 
+## Exp_176 scored 0.487; Exp_177 one shot built on the public 0.520 notebook, December 6
+
+- **Exp_176: 0.487 public** (J, 2026-12-06), −0.022 against Exp_164's 0.509. Exp_174 and Exp_175 were not submitted, so the ExtLib2 and cross-adduct effects cannot be separated. Likely cause: Apex Stage 7 moves any external match at cosine ≥ 0.80 on 4+ peaks to rank 1 and pins the old leader at rank 2. ExtLib2 adds 490,840 spectra (3,359 NIST rows skipped by the screen), many of them natural-product isomers that share fragments. The commit preview already forced 7 rank-1 changes on visible data. Stage 7 took 71 s, so runtime is not the cause. The Apex author had left both switches off as unvalidated. Keep both off.
+- J asked for a one-shot notebook aimed at 0.585, bound only by the competition rules, with J's own extra rules lifted for it (2026-12-05).
+- **Exp_177** runs the public `kozykappa/casmi26-lb-0-520-v66ag-overlay-ice-gl` (0.520 public; V66AG reproduction plus NLC, formula-consensus overlay and ICE+GL) verbatim, then our Exp_164 family and catalogue overlay as failure-safe cells. Any setup error, overlay error or timeout keeps the base list. The deadline counts from the kernel's start (8.5 h). No ExtLib2, no cross-adduct. `tools/one_shot_notebook.py` assembles any base and writes a single paste-in cell for a Copy & Edit of the base. Tests in `tests/test_one_shot_notebook.py`.
+- No component in hand is measured to add to 0.520. The base's final ICE+GL stage runs until about 8.67 h, so our overlay only acts if the base finishes early. Expected score is about the base's 0.520.
+
 ## Exp_174–176 built to clear 0.512, December 5
 
 - J asked to be above 0.512 today and approved anything within the competition rules (2026-12-05). Three notebooks, each one change from the scored Exp_164 (0.509) so the board reads are paired. All three keep Exp_164's overlay and inputs, and an overlay timeout now keeps Apex's own list instead of failing the run.
