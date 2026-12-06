@@ -1,4 +1,4 @@
-"""One-change variants of the public 0.520 base notebook, one Kaggle submission each (Exp_179 onward).
+"""Small-change variants of the public 0.520 base notebook, one Kaggle submission each (Exp_179 onward).
 
 Each variant is the base notebook with a header cell and exact text edits that must each match once.
 Everything else runs as the base ran when it scored 0.520.
@@ -14,6 +14,19 @@ from pathlib import Path
 NLC = ("NLC_RANK1 = False", "NLC_RANK1 = True")
 ICEGL = ("[0.5, 0.5], top_n=25, min_covered=2)", "[1.0, 1.0], top_n=25, min_covered=2)")
 AGREE = ("AGREE_W = 0.5\n", "AGREE_W = 1.0\n")
+
+
+def icegl(weight):
+    """ICEBERG/GLACIER weights in the last stage, both set to `weight`."""
+    return ("[0.5, 0.5], top_n=25, min_covered=2)", f"[{weight}, {weight}], top_n=25, min_covered=2)")
+
+
+# Lock rank 1 in the ICE+GL stage, so the simulators reorder ranks 2-25 only (the same shield as APRIOR_KEEP1).
+# Moves the old leader back to the front without dropping or duplicating any entry.
+KEEP1 = ("                _reordered = [_top25[i] for i in _order]\n",
+         "                _reordered = [_top25[i] for i in _order]\n"
+         "                _k1 = _reordered.index(_top25[0])\n"
+         "                _reordered = [_reordered[_k1]] + _reordered[:_k1] + _reordered[_k1 + 1:]  # rank 1 locked\n")
 
 VARIANTS = {
     "exp179_nlc-rank1": dict(
@@ -37,6 +50,24 @@ VARIANTS = {
         title="0.520 notebook with all three changes from Exp_179, Exp_180 and Exp_181",
         hypothesis="If each single change helps, together they help most.",
         edits=[NLC, ICEGL, AGREE]),
+    "exp183_icegl-keep1-w1": dict(
+        title="0.520 notebook with ICEBERG/GLACIER weights doubled and rank 1 locked",
+        hypothesis=("At 0.5/0.5 the simulators already lifted this line by reordering ranks 2-25 without moving a "
+                    "leader. Doubling their weight with rank 1 locked takes more of that measured gain while keeping "
+                    "the leader the board tuned, so the score rises above 0.520 with little downside."),
+        edits=[icegl(1.0), KEEP1]),
+    "exp184_icegl-keep1-w2": dict(
+        title="0.520 notebook with ICEBERG/GLACIER weights at 2.0 and rank 1 locked",
+        hypothesis=("Same as Exp_183 with four times the base weight: ranks 2-25 follow the simulated spectra almost "
+                    "entirely while rank 1 stays, so the score rises above 0.520 if the simulators order isomers "
+                    "better than the base below the leader."),
+        edits=[icegl(2.0), KEEP1]),
+    "exp185_icegl-weight075": dict(
+        title="0.520 notebook with ICEBERG/GLACIER weights at 0.75",
+        hypothesis=("A smaller step than Exp_180 on the same signal: enough to move a leader only when both "
+                    "simulators clearly prefer a same-formula challenger, so the score rises above 0.520 even if "
+                    "1.0 overshoots."),
+        edits=[icegl(0.75)]),
 }
 
 
@@ -46,7 +77,9 @@ def source(cell):
 
 def header(tag, spec):
     exp_id = "exp_" + tag[3:6]
-    changes = "; ".join(f"`{old.strip()}` → `{new.strip()}`" for old, new in spec["edits"])
+    changes = "; ".join(f"`{old.strip()}` → `{new.strip()}`" for old, new in spec["edits"] if old != KEEP1[0])
+    if KEEP1 in spec["edits"]:
+        changes += "; ICE+GL rank 1 locked (two lines after `_reordered = [_top25[i] for i in _order]`)"
     return (f"# {exp_id} · {spec['title']}\n\n"
             f"- **Author** J · 2026-12-06 · v1\n"
             f"- **Hypothesis** {spec['hypothesis']}\n"
