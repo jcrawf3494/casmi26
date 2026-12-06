@@ -9,7 +9,7 @@ To use another module, add the import and re-run that command. Notebooks written
 then carry an embedded copy (whole-package, or only their imports from 2026-10-25), are
 never re-stamped, and are listed below.
 
-133 modules, 34,428 lines.
+136 modules, 35,176 lines.
 
 | module | lines | what it is for |
 |---|---:|---|
@@ -86,7 +86,10 @@ never re-stamped, and are listed below.
 | `nothing_fits.py` | 302 | exp_119 / idea_189: a "nothing fits" detector on the exp_099 benchmark (Author: J) |
 | `np_chemistry.py` | 230 | exp_054: ranking on the test's own chemistry, and the bar that chemistry implies |
 | `np_priors.py` | 469 | exp_150/151: three structure priors after the 0.481 lists, our own code trained at run time (Author: J) |
+| `one_shot_search.py` | 480 | Offline CASMI retrieval with open five-fold spectra models and measured analogues |
 | `ownweights.py` | 407 | Competition-only multi-spectrum features, split hygiene, and trainable fingerprint heads |
+| `panel_inference.py` | 211 | Offline inference for the V4B ranking engine and fold-safe PubChem search |
+| `panel_retrieval.py` | 57 | Ranking policy for molecular identification |
 | `parallel_avenues.py` | 252 | Competition-only candidate edits, compact analog search, and fragment explanations |
 | `parallel_train.py` | 309 | Independent competition-only training ablations for exp_021 and exp_023 |
 | `paths.py` | 38 | Single source of truth for paths |
