@@ -1,0 +1,63 @@
+{
+  "n_development": 125,
+  "n_audit": 125,
+  "threshold": "5.0",
+  "seed": 585,
+  "development": {
+    "inf": {
+      "reference_in_other_libraries": 0.9816,
+      "structure_in_pool_no_reference": 0.988,
+      "structure_removed_from_pool": 0.5171428571428571
+    },
+    "7.0": {
+      "reference_in_other_libraries": 0.9816,
+      "structure_in_pool_no_reference": 0.988,
+      "structure_removed_from_pool": 0.6011428571428571
+    },
+    "6.0": {
+      "reference_in_other_libraries": 0.9816,
+      "structure_in_pool_no_reference": 0.988,
+      "structure_removed_from_pool": 0.6671428571428571
+    },
+    "5.0": {
+      "reference_in_other_libraries": 0.9816,
+      "structure_in_pool_no_reference": 0.988,
+      "structure_removed_from_pool": 0.7691428571428571
+    }
+  },
+  "audit": {
+    "reference_in_other_libraries": {
+      "primary": 0.978,
+      "gentle": 0.9776,
+      "selected": 0.9669333333333334,
+      "wins": 0,
+      "losses": 2,
+      "paired_ci": [
+        -0.026666666666666672,
+        0.0
+      ]
+    },
+    "structure_in_pool_no_reference": {
+      "primary": 0.9886153846153847,
+      "gentle": 0.9884705882352941,
+      "selected": 0.9778039215686274,
+      "wins": 0,
+      "losses": 2,
+      "paired_ci": [
+        -0.02666666666666667,
+        0.0
+      ]
+    },
+    "structure_removed_from_pool": {
+      "primary": 0.3541333333333333,
+      "gentle": 0.47457004830917876,
+      "selected": 0.699503381642512,
+      "wins": 39,
+      "losses": 1,
+      "paired_ci": [
+        0.16599666666666668,
+        0.28934000000000004
+      ]
+    }
+  }
+}

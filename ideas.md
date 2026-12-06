@@ -541,6 +541,14 @@ Not rebuilt (already exist): exp_123 (scaled Qwen), exp_124 (reach), exp_125 (cu
 | idea_218 | Exp_166 | A catalogue correction can seed a related molecule when targeted comparison runs first and the family solver holds measured leaders fixed. | Scored 0.509, tied with Exp_164. No hidden change counts in the download. |
 | idea_219 | Exp_167 | Increasing the family edge weight from 1.25 to 1.75 can resolve ambiguous assignments while the individual spectral and unique-fragment criteria stay fixed. | Built for paired comparison with Exp_164; score pending. |
 
+
+## Spectrum retrieval and PubChem promotion
+
+| Idea | Experiment | Hypothesis | Status |
+|---|---|---|---|
+| idea_231 | Exp_188 | Use five fingerprint models to search the measured mass window, then rerank with two contrastive encoders and measured analogue edits. | Visible run finished. Reported scores await version confirmation. |
+| idea_232 | Exp_189 | Promote a documented, spectrum-supported PubChem leader missing from the primary top 60 when measured reference support is weak. | Paired panel audit and reduced offline integration complete. Kaggle score pending. |
+
 ## Chemistry language model candidate generation
 
 | Idea | Experiment | Hypothesis | Status |

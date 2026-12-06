@@ -180,3 +180,7 @@ Both previews loaded casmi26-code at 4852f4c from datasetVersion 23386617. The i
 | Unrecorded | Reported 12-04 | Catalogue before family assignment | exp_166 v1 | exp-166-run-the-catalogue-before-family-assignme.ipynb | Same as Exp_165 | Unavailable | Unrecorded | **0.509** | | | Tied Exp_164 at displayed precision. Hidden rank changes unknown. |
 
 Both previews loaded fa82a48a and selected the intended variant. The final overlay ran only under the scoring-rerun flag. Both downloads report fast_commit_preflight and changed=None. The paired scorer permits the exact control to be written if all final metric keys agree. The previews and rounded scores do not identify the scored decisions.
+
+## Exp_188 score report under the original Exp_178 Kaggle label
+
+The downloaded notebook is named `exp-178-one-shot-spectrum-and-structure-search.ipynb`. Josh reported .278 and later referred to .269. The downloaded output archive records a successful 51.84-minute visible run with 400 molecules and seven checkpoints. It carries no submission ID or score. Leave the official score blank until a Kaggle submission version can be matched to the report.
