@@ -9,12 +9,18 @@ To use another module, add the import and re-run that command. Notebooks written
 then carry an embedded copy (whole-package, or only their imports from 2026-10-25), are
 never re-stamped, and are listed below.
 
-122 modules, 31,702 lines.
+133 modules, 34,210 lines.
 
 | module | lines | what it is for |
 |---|---:|---|
 | `analog.py` | 240 | Experiment 014: train-only modified-cosine analog propagation (ideas 041, 043, 044) |
 | `analog_pool.py` | 172 | exp_032: analog propagation against the external union pool, on the honest CV (2026-10-20) |
+| `apex_board.py` | 318 | Independent, offline overlays for the supplied Apex notebook |
+| `apex_catalogue.py` | 209 | Train a fragment-pair ranker offline and challenge Apex across the mass catalogue |
+| `apex_families.py` | 272 | Joint rank-one assignment for measured molecular families |
+| `apex_fragments.py` | 168 | Candidate-specific fragment evidence for Apex board experiments |
+| `apex_targeted.py` | 266 | Two routes to rank one for exact recoveries and rank-two corrections |
+| `apex_variants.py` | 103 | Compare one change with Exp_164 on the same Apex lists and spectra |
 | `audited_experiments.py` | 344 | Thin notebook stages for exp_017 v3, exp_020 v2 and exp_021 v3 |
 | `baseline_audit.py` | 473 | Instrumented visible-data baseline execution; original source remains unchanged |
 | `baseline_audit_runner.py` | 62 | Diagnostic subprocess adapter for the unmodified frozen engine cells (Author: J) |
@@ -26,6 +32,9 @@ never re-stamped, and are listed below.
 | `catalogue_coverage.py` | 192 | exp_124: are the test-like libraries' structures in vendor catalogues and not in our pool? (Author: J) |
 | `census.py` | 104 | Positive-pair census for the contrastive encoder (idea_037, exp_008; recount in idea_039/exp_012) |
 | `channel_mix.py` | 115 | exp_034: do the two Layer B channels fail on the same molecules? (idea_083, 2026-10-21) |
+| `chemgen_assets.py` | 199 | Prepare, validate and open the shared offline generator bundle |
+| `chemgen_board.py` | 259 | Route unresolved Apex molecules to candidate generators and verify their proposals |
+| `chemgen_driver.py` | 137 | Offline subprocess adapters for the published FRIGID and MS-GPT decoders |
 | `class3_bench.py` | 338 | Class 3 generator benchmark for exp_099–107 (Author: J) |
 | `class3_eval.py` | 181 | Shared proposal contract and the four gate measures for exp_100–107 (Author: J) |
 | `class3_gate.py` | 96 | exp_107: Gate 1 for the class 3 generators (Author: J) |
@@ -44,7 +53,7 @@ never re-stamped, and are listed below.
 | `evidence_ranker.py` | 427 | exp_059 (rebuild step 1, docs/REBUILD_PLAN.md): a learned evidence ranker over a deeper slate |
 | `exp019_audit.py` | 85 | exp_106: one-day, model-free lessons audit of the retired exp_019 decoder (Author: J) |
 | `experiment_validation.py` | 280 | Shared, frozen validation contract for the repaired own-weights experiments |
-| `external_pool.py` | 329 | External candidate pool (path B, J 2026-10-18) and the external-data switch both paths obey |
+| `external_pool.py` | 333 | External candidate pool (path B, J 2026-10-18) and the external-data switch both paths obey |
 | `external_spectra.py` | 363 | exp_055: ingest an external MS/MS library as TRAINING data, not as a candidate pool |
 | `formula_model.py` | 405 | Own bounded molecular-formula enumeration and spectrum-conditional scoring, no SIRIUS |
 | `formula_v2.py` | 298 | exp_122 (idea_193): timsTOF-aware formula hypotheses (Author: J) |
@@ -68,6 +77,7 @@ never re-stamped, and are listed below.
 | `leader_submission.py` | 271 | exp_116: apply the frozen exp_115 leader rule to the scored baseline (Author: J) |
 | `list_arms.py` | 360 | exp_139 / exp_140: cheap list post-processing on the 0.481 lists (Author: J) |
 | `masked_peak.py` | 309 | exp_026 (idea_064): masked-peak self-supervised pretraining on competition spectra only |
+| `mass_conditioned_lm.py` | 210 | An own-weights spectrum-to-SMILES model conditioned on measured neutral mass |
 | `metadata_pilot.py` | 251 | exp_045: paired from-scratch CE/adduct conditioning pilot on eligible data |
 | `metric.py` | 104 | MRR@25 metric replicating the competition scoring |
 | `mined_edits.py` | 415 | exp_121 (idea_188): a mined edit library as a class 3 proposer (Author: J) |
@@ -130,6 +140,7 @@ never re-stamped, and are listed below.
 | `structure_decoder.py` | 323 | Random-init formula/fingerprint-conditioned autoregressive character-level SMILES decoder |
 | `submission.py` | 30 | Submission building + validation (see .claude/skills/kaggle-submission) |
 | `taxonomy_prior.py` | 603 | exp_145: a chemotaxonomy prior on the 0.481 lists (Author: J) |
+| `timstof_isomer.py` | 363 | exp_178: a timsTOF-only isomer ranker (Author: J) |
 | `track_a_checks.py` | 254 | Track A CPU checks, exp_108–111 (Author: J) |
 | `training_runtime.py` | 285 | Resumable own-weights training loops and molecule-level evaluation helpers |
 | `union_reranker.py` | 253 | exp_126: one calibrated reranker over the candidate union, and its density slope (Author: J) |

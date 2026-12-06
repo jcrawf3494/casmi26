@@ -6,6 +6,8 @@
 - J asked for a one-shot notebook aimed at 0.585, bound only by the competition rules, with J's own extra rules lifted for it (2026-12-05).
 - **Exp_177** runs the public `kozykappa/casmi26-lb-0-520-v66ag-overlay-ice-gl` (0.520 public; V66AG reproduction plus NLC, formula-consensus overlay and ICE+GL) verbatim, then our Exp_164 family and catalogue overlay as failure-safe cells. Any setup error, overlay error or timeout keeps the base list. The deadline counts from the kernel's start (8.5 h). No ExtLib2, no cross-adduct. `tools/one_shot_notebook.py` assembles any base and writes a single paste-in cell for a Copy & Edit of the base. Tests in `tests/test_one_shot_notebook.py`.
 - No component in hand is measured to add to 0.520. The base's final ICE+GL stage runs until about 8.67 h, so our overlay only acts if the base finishes early. Expected score is about the base's 0.520.
+- J rejected Exp_177 as a copy of a public score and asked again for 0.585. Told J plainly that no notebook in hand is expected to reach it, and named the two remaining routes: a team merge by the Dec 7 deadline (J's call) and our own timsTOF isomer model.
+- **Exp_178** (`timstof_isomer.py`, Colab A100) trains that isomer ranker: timsTOF train spectra only, same-formula negatives from train and COCONUT, enveda-np-examples held out as the report set and never used as a decoy. Pre-registered GO for a Kaggle rerank read: report contested top-1 ≥ 0.45 and MRR lift over random ≥ 0.20. Needs the PR merged so `casmi26-code` carries the module.
 
 ## Exp_174–176 built to clear 0.512, December 5
 
