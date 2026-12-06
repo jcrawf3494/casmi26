@@ -1,0 +1,14 @@
+{
+  "exp_id": "exp_188",
+  "target_mrr": 0.585,
+  "seed": 42,
+  "ppm": 15,
+  "reference_ppm": 22,
+  "reference_cap": 48,
+  "pc_keep": 140,
+  "local_keep": 96,
+  "max_generated": 72,
+  "contrastive_weight": 0.6,
+  "fragment_weight": 2.0,
+  "runs_on": "kaggle"
+}
