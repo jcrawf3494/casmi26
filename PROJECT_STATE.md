@@ -8,6 +8,7 @@
 - No component in hand is measured to add to 0.520. The base's final ICE+GL stage runs until about 8.67 h, so our overlay only acts if the base finishes early. Expected score is about the base's 0.520.
 - J rejected Exp_177 as a copy of a public score and asked again for 0.585. Told J plainly that no notebook in hand is expected to reach it, and named the two remaining routes: a team merge by the Dec 7 deadline (J's call) and our own timsTOF isomer model.
 - **Exp_178** (`timstof_isomer.py`, Colab A100) trains that isomer ranker: timsTOF train spectra only, same-formula negatives from train and COCONUT, enveda-np-examples held out as the report set and never used as a decoy. Pre-registered GO for a Kaggle rerank read: report contested top-1 ≥ 0.45 and MRR lift over random ≥ 0.20. Needs the PR merged so `casmi26-code` carries the module.
+- J then asked to at least beat 0.520. **Exp_179–182** (`tools/base_variants.py`) are one-change variants of the 0.520 notebook for today's five submissions with Exp_177: NLC rank-1 rule on, ICE+GL weights 1.0/1.0, agreement bonus 1.0, and all three. Each edit must match once; nothing else changes. The commit preview showed ICE+GL moved no leader at 0.5/0.5 and NLC found losses on 1 of 12 molecules, so these act on few molecules. Picking the best of five public scores carries some selection luck into the private board.
 
 ## Exp_174–176 built to clear 0.512, December 5
 
