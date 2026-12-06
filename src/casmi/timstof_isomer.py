@@ -361,3 +361,160 @@ def load(path, device="cpu"):
     model.load_state_dict(payload["state"])
     model.eval()
     return model, payload["config"]
+
+
+# ---- exp_186: deciding rank 1 inside a finished submission ---------------------------------------
+
+RERANK_FILE = "{tag}_decisions.json"
+
+
+def gate(metrics, rerank_cfg):
+    """(passed, reason) for the pre-registered exp_178 GO rule, read from its report-set metrics."""
+    report = (metrics or {}).get("report") or {}
+    top1, mrr, floor = report.get("top1_contested"), report.get("mrr"), report.get("random_mrr")
+    if top1 is None or mrr is None or floor is None:
+        return False, "no report-set metrics next to the weights"
+    lift = mrr - floor
+    passed = top1 >= rerank_cfg["gate_top1"] and lift >= rerank_cfg["gate_lift"]
+    return passed, f"report contested top-1 {top1:.3f} (needs {rerank_cfg['gate_top1']}), " \
+                   f"MRR over random {lift:.3f} (needs {rerank_cfg['gate_lift']})"
+
+
+def molecule_records(rows, cfg, limit):
+    """Spectrum records for one test molecule, from its timsTOF rows with an adduct the model knows."""
+    terms = tuple(term.lower() for term in cfg["instrument_terms"])
+    spec_cfg = {"precursor_gap": cfg["precursor_gap"], "max_peaks": cfg["peaks"]}
+    records = []
+    for row in rows:
+        if not is_timstof(row.instrument_type, terms):
+            continue
+        spec = fragments.spectrum(row, spec_cfg)
+        if spec is not None and len(spec.mz) >= cfg["min_peaks"]:
+            records.append(observation(spec, cfg))
+    return records[:limit]
+
+
+def score_candidates(model, cfg, records, smiles, fingerprints, device="cpu"):
+    """Mean log-probability over a molecule's spectra for each candidate, softmax over these candidates."""
+    import torch
+
+    fps = torch.from_numpy(fingerprints.dense([fingerprints.sparse(s, s) for s in smiles])).to(device)
+    peaks, meta = (torch.from_numpy(x).to(device) for x in features(records, cfg))
+    with torch.no_grad():
+        logits = model(peaks, meta, fps[None].expand(len(records), -1, -1))
+    return logits.log_softmax(-1).mean(0).cpu().numpy()
+
+
+def decide(smiles, scores, slots, rerank_cfg):
+    """New order of a list, given ranker scores for the leader's formula group at list positions `slots`.
+
+    `slots[0]` is 0, the leader. In mode "rank1" the best challenger moves to rank 1 when it beats the
+    leader by `margin` nats and every other entry shifts down one place, so the old leader sits at rank
+    2. In mode "group" the group is reordered by score inside its own slots, the leader kept first unless
+    a challenger clears the margin. Entries outside the group never move relative to each other.
+    """
+    best = max(range(len(slots)), key=lambda k: (scores[k], -k))
+    wins = best != 0 and scores[best] - scores[0] >= rerank_cfg["margin"]
+    if rerank_cfg["mode"] == "rank1":
+        if not wins:
+            return list(smiles), None
+        moved = slots[best]
+        return [smiles[moved]] + [s for i, s in enumerate(smiles) if i != moved], smiles[moved]
+    if rerank_cfg["mode"] != "group":
+        raise ValueError(f"unknown mode {rerank_cfg['mode']!r}")
+    rest = sorted((k for k in range(len(slots)) if k != (best if wins else 0)), key=lambda k: (-scores[k], k))
+    members = [best if wins else 0] + rest
+    out = list(smiles)
+    for slot, k in zip(slots, members):
+        out[slot] = smiles[slots[k]]
+    return out, smiles[slots[best]] if wins else None
+
+
+def rerank_submission(submission, test, model, cfg, rerank_cfg, device="cpu", deadline=None):
+    """Apply the ranker to every list of a submission frame; returns (new frame, report, decisions)."""
+    import time
+
+    column = "smiles" if "smiles" in submission.columns else "predicted_smiles"
+    rows_by_molecule = defaultdict(list)
+    for row in test.itertuples(index=False):
+        rows_by_molecule[str(row.molecule_id)].append(row)
+    fingerprints = Fingerprints(cfg["fp_bits"], cfg["fp_radius"])
+    parsed_cache, out, decisions = {}, [], []
+    counts = defaultdict(int)
+    for raw, molecule in zip(submission[column], submission["molecule_id"].astype(str)):
+        if deadline is not None and time.monotonic() > deadline:
+            raise TimeoutError("exp_186 reranking ran out of time")
+        sep = ";" if ";" in raw else " "
+        smiles = [s for s in raw.split(sep) if s]
+        out.append(raw)
+        head = smiles[:rerank_cfg["depth"]]
+        for s in head:
+            if s not in parsed_cache:
+                parsed_cache[s] = standard_structure(s)
+        parsed = [parsed_cache[s] for s in head]
+        if not parsed or parsed[0] is None:
+            counts["leader_unparsed"] += 1
+            continue
+        seen, slots = set(), []
+        for i, p in enumerate(parsed):
+            if p is not None and p[2] == parsed[0][2] and p[0] not in seen:
+                seen.add(p[0])
+                slots.append(i)
+        if len(slots) < 2:
+            counts["no_isomers"] += 1
+            continue
+        records = molecule_records(rows_by_molecule.get(molecule, []), cfg, rerank_cfg["max_spectra"])
+        if not records:
+            counts["no_timstof_spectra"] += 1
+            continue
+        scores = score_candidates(model, cfg, records, [parsed[i][1] for i in slots], fingerprints, device)
+        new_head, winner = decide(head, scores, slots, rerank_cfg)
+        counts["scored"] += 1
+        if new_head != head:
+            counts["reordered"] += 1
+            out[-1] = sep.join(new_head + smiles[len(head):])
+        if winner is not None:
+            counts["rank1_changed"] += 1
+        decisions.append({"molecule_id": molecule, "group": len(slots), "spectra": len(records),
+                          "leader_score": round(float(scores[0]), 4),
+                          "best_score": round(float(max(scores)), 4), "rank1_changed": winner is not None})
+    frame = submission.copy()
+    frame[column] = out
+    report = {"lists": len(frame), "mode": rerank_cfg["mode"], "margin": rerank_cfg["margin"],
+              "depth": rerank_cfg["depth"], **counts}
+    return frame, report, decisions
+
+
+def apply_submission(work, test_path, weights_path, rerank_cfg, deadline=None, tag="exp186"):
+    """Rerank work/submission.csv in place. Writes only after every list is done and checked.
+
+    `tag` names the run's own files (rules.md §1c): <tag>_submission_before.csv, <tag>_decisions.json.
+    """
+    import os
+
+    import pandas as pd
+    import torch
+
+    work, weights_path = Path(work), Path(weights_path)
+    metrics_path = weights_path.with_name(METRICS_FILE)
+    metrics = json.loads(metrics_path.read_text(encoding="utf-8")) if metrics_path.is_file() else None
+    passed, reason = gate(metrics, rerank_cfg)
+    if not passed and not rerank_cfg.get("force"):
+        return {"status": "gate_failed_base_list_kept", "gate": reason}
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    model, cfg = load(weights_path, device)
+    target = work / "submission.csv"
+    before = pd.read_csv(target, dtype=str, keep_default_na=False)
+    test = pd.read_parquet(test_path)
+    after, report, decisions = rerank_submission(before, test, model, cfg, rerank_cfg, device, deadline)
+    column = "smiles" if "smiles" in before.columns else "predicted_smiles"
+    assert after["molecule_id"].tolist() == before["molecule_id"].tolist(), "molecule order changed"
+    for a, b in zip(before[column], after[column]):
+        assert sorted(a.replace(";", " ").split()) == sorted(b.replace(";", " ").split()), "candidate set changed"
+    (work / f"{tag}_submission_before.csv").write_bytes(target.read_bytes())
+    temporary = work / f"{tag}_submission.tmp.csv"
+    after.to_csv(temporary, index=False)
+    assert pd.read_csv(temporary, dtype=str, keep_default_na=False).equals(after), "round trip"
+    os.replace(temporary, target)
+    (work / RERANK_FILE.format(tag=tag)).write_text(json.dumps(decisions, indent=2) + "\n", encoding="utf-8")
+    return {"status": "applied", "gate": reason, "device": device, **report}
