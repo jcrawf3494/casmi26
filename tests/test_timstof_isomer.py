@@ -45,11 +45,39 @@ def _cfg(**over):
     return cfg
 
 
-def test_standard_structure_drops_salts_charges_and_stereo():
+def test_standard_structure_drops_salts_and_stereo_and_keeps_charges():
     assert ti.standard_structure("CC.O") is None
-    assert ti.standard_structure("C[N+](C)(C)C") is None
+    key, smiles, formula = ti.standard_structure("C[N+](C)(C)C")
+    assert formula == "C4H12N+" and len(key) == 14
     key, smiles, formula = ti.standard_structure("C[C@H](O)CC")
     assert "@" not in smiles and formula == "C4H10O" and len(key) == 14
+
+
+def test_tautomers_of_one_metric_key_get_one_smiles_and_one_fingerprint():
+    from casmi.metric import smiles_to_inchikey14
+
+    keto, enol = ti.standard_structure("CC(=O)CC(C)=O"), ti.standard_structure("CC(O)=CC(C)=O")
+    assert keto[0] == enol[0] == smiles_to_inchikey14("CC(=O)CC(C)=O")
+    assert keto[1] == enol[1]
+    pyridone, hydroxypyridine = ti.standard_structure("O=c1cccc[nH]1"), ti.standard_structure("Oc1ccccn1")
+    assert pyridone[:2] == hydroxypyridine[:2]
+
+
+def test_adduct_table_matches_the_shared_one_and_every_adduct_parses():
+    from casmi.ranker_prod import ADDUCT_SHIFTS
+
+    assert ti.ADDUCT_SHIFTS == ADDUCT_SHIFTS
+    cfg = _cfg()
+    for adduct in ti.ADDUCTS:
+        row = pd.Series({"adduct": adduct, "precursor_mz": 300.0, "collision_energy_ev": [20.0, 40.0],
+                         "ms2_mzs": np.array([100.0, 150.0, 299.5]),
+                         "ms2_normalized_intensities": np.array([1.0, 0.5, 0.9])})
+        spec = ti.parse_spectrum(row, cfg)
+        assert list(spec["mz"]) == [100.0, 150.0] and spec["energy"] == 30.0
+    assert abs(ti.neutral_mass(300.0, "[M+2H]2+") - (600.0 - 2.014552)) < 1e-9
+    assert abs(ti.neutral_mass(300.0, "[M-H2O+H]+") - 317.003289) < 1e-9
+    peaks, meta = ti.features([ti.observation(spec, cfg)], cfg)
+    assert meta.shape == (1, ti.META_FEATURES) and meta[0, 2 + ti.ADDUCTS.index("[M+2H]2+")] == 1
 
 
 def test_collect_indexes_isomers_from_all_instruments_and_observes_timstof_only(tmp_path):
@@ -57,6 +85,7 @@ def test_collect_indexes_isomers_from_all_instruments_and_observes_timstof_only(
     _rows().to_parquet(path)
     data = ti.collect(path, _cfg())
     assert data["counts"]["timstof_spectra"] == 12 * 5
+
     assert all(len(v) == 4 for v in data["by_formula"].values() if len(v) > 1)
     report = data["roles"]["report"]
     assert len(report) == 1 and data["smiles_of"][report[0]] == "CCOCC"
@@ -163,3 +192,28 @@ def test_apply_submission_writes_only_when_the_gate_passes(tmp_path):
     assert sorted(after.smiles[0].split(";")) == sorted(family)
     assert (work / "exp186_submission_before.csv").read_bytes() == original
     assert (work / ti.RERANK_FILE.format(tag="exp186")).is_file()
+
+
+def test_collect_reads_rarer_adducts_and_pool_isomers_in_canonical_form(tmp_path):
+    rows = _rows()
+    rows.loc[rows.index[:5], "adduct"] = "[M-H2O+H]+"
+    path = tmp_path / "train.parquet"
+    rows.to_parquet(path)
+    pool = pd.DataFrame({"canonical_key": ["x", "y", "z"], "formula": ["C4H10O", "C4H10O", "C20H30O"],
+                         "smiles": ["CC(C)(C)O", "COC(C)C", "CCCCCCCCCCCCCCCCCCCCO"]})
+    pool.to_parquet(tmp_path / "pool.parquet")
+    data = ti.collect(path, _cfg(), tmp_path / "pool.parquet")
+    assert data["counts"]["timstof_spectra"] == 12 * 5
+    assert data["counts"]["pool_structures"] == 2           # the C20 decoy has no observed formula
+    family = data["by_formula"]["C4H10O"]
+    assert len(family) == 6 and all(data["smiles_of"][k] == ti.standard_structure(data["smiles_of"][k])[1]
+                                    for k in family)
+
+
+def test_standardize_many_in_parallel_matches_serial():
+    smiles = ["CC(=O)CC(C)=O", "CC(O)=CC(C)=O", "C[N+](C)(C)C", "CC.O", "not a smiles", None] + \
+             [f"C{'C' * n}O" for n in range(30)]
+    serial = ti.standardize_many(smiles, workers=1)
+    parallel = ti.standardize_many(smiles, workers=2, serial_below=0)
+    assert serial == parallel and serial["CC.O"] is None and serial["not a smiles"] is None
+    assert serial["CC(=O)CC(C)=O"] == serial["CC(O)=CC(C)=O"]

@@ -3,7 +3,7 @@
   "revision": "v1",
   "runs_on": "kaggle",
   "seed": 42,
-  "runtime_hours": 8.6,
+  "runtime_hours": 8.85,
   "weights_dataset": "casmi26-exp178-ranker",
   "external_data": true,
   "external_assets": [

@@ -6,7 +6,9 @@ learns that one decision: given a molecule's timsTOF spectra, which of the same-
 is it?
 
 * Supervision: competition train spectra whose `instrument_type` names timsTOF (the test is all
-  timsTOF). Other instruments never enter training.
+  timsTOF). Other instruments never enter training. Every adduct in train and test is read.
+* Structures: stereo removed and the tautomer canonicalized exactly as the metric does, so one
+  metric key always has one fingerprint, at training and at test time. Charged structures stay.
 * Negatives: other structures with exactly the same formula, from every train structure plus the
   registered COCONUT pool, so the model is graded only on what separates isomers.
 * Report set: every molecule with a spectrum in `report_library` (enveda-np-examples, Enveda's own
@@ -20,40 +22,71 @@ ranked by the mean log-probability over its spectra.
 """
 import json
 import math
+import os
 from collections import defaultdict
 from pathlib import Path
 
 import numpy as np
 from rdkit import Chem, RDLogger
 from rdkit.Chem import rdFingerprintGenerator, rdMolDescriptors
+from rdkit.Chem.MolStandardize import rdMolStandardize
 from tqdm.auto import tqdm
-
-from . import apex_fragments as fragments
-from .metric import smiles_to_inchikey14
 
 RDLogger.DisableLog("rdApp.*")
 
 WEIGHTS_FILE = "exp178_isomer_ranker.pt"
 RECEIPT_FILE = "exp178_training.json"
 METRICS_FILE = "exp178_metrics.json"
-ADDUCTS = tuple(fragments.PRECURSOR_OFFSETS)
+# Neutral mass = precursor m/z * charge - shift, for every adduct in train and test (same values as
+# casmi.ranker_prod.ADDUCT_SHIFTS; a test checks they agree).
+ADDUCT_SHIFTS = {"[M+H]+": (1.007276, 1), "[M-H]-": (-1.007276, 1), "[M+Na]+": (22.989218, 1),
+                 "[M+K]+": (38.963158, 1), "[M+NH4]+": (18.033823, 1), "[M+Cl]-": (34.969402, 1),
+                 "[M+CH2O2-H]-": (44.998201, 1), "[M+C2H4O2-H]-": (59.013851, 1),
+                 "[M-H2O+H]+": (-17.003289, 1), "[M-H2O-H]-": (-19.017841, 1),
+                 "[M-2H2O+H]+": (-35.013854, 1), "[M+2H]2+": (2.014552, 2)}
+ADDUCTS = tuple(ADDUCT_SHIFTS)
 PEAK_FEATURES = 4 * 16 + 1          # sinusoids of m/z and of the neutral loss, plus sqrt intensity
 META_FEATURES = 2 + len(ADDUCTS)
 
 
 # ---- structures ---------------------------------------------------------------------------------
 
+_TAUTOMERS = rdMolStandardize.TautomerEnumerator()
+
+
 def standard_structure(raw):
-    """(metric key, stereo-free SMILES, formula) for a neutral single-component structure, else None."""
+    """(metric key, canonical SMILES, formula) for a single-component structure, else None.
+
+    Stereo is removed before the tautomer is canonicalized, as the metric does, and the fingerprint
+    is taken from that canonical SMILES, so every tautomer of a structure looks the same to the
+    model. Charged structures (zwitterions, quaternary ammonium) are kept.
+    """
     if not isinstance(raw, str) or "." in raw:
         return None
     mol = Chem.MolFromSmiles(raw)
-    if mol is None or any(atom.GetFormalCharge() for atom in mol.GetAtoms()):
+    if mol is None:
         return None
-    Chem.RemoveStereochemistry(mol)
-    smiles = Chem.MolToSmiles(mol)
-    key = smiles_to_inchikey14(smiles)
-    return (key, smiles, rdMolDescriptors.CalcMolFormula(mol)) if key else None
+    try:
+        Chem.RemoveStereochemistry(mol)
+        mol = _TAUTOMERS.Canonicalize(mol)
+        key = Chem.MolToInchiKey(mol)[:14]
+    except Exception:
+        return None
+    return (key, Chem.MolToSmiles(mol), rdMolDescriptors.CalcMolFormula(mol)) if key else None
+
+
+def standardize_many(smiles, workers=None, desc="Canonicalizing structures", serial_below=2000):
+    """standard_structure over many SMILES in parallel (about 10 ms each); returns a dict."""
+    unique = sorted({s for s in smiles if isinstance(s, str)})
+    workers = workers or os.cpu_count() or 1
+    if workers == 1 or len(unique) < serial_below:
+        return {s: standard_structure(s) for s in tqdm(unique, desc=desc, miniters=1000)}
+    import multiprocessing
+
+    with multiprocessing.get_context("fork").Pool(workers) as pool:
+        parsed = list(tqdm(pool.imap(standard_structure, unique, chunksize=256), total=len(unique),
+                           desc=desc, miniters=1000))
+    return dict(zip(unique, parsed))
 
 
 class Fingerprints:
@@ -91,14 +124,40 @@ def sinusoids(values, n_freq=16, shortest=0.01, longest=1000.0):
     return np.concatenate([np.sin(angle), np.cos(angle)], axis=-1).astype(np.float32)
 
 
+def parse_spectrum(row, cfg):
+    """Peaks below the precursor (strongest `peaks`, m/z order), or None; any adduct in ADDUCT_SHIFTS."""
+    adduct = row.adduct
+    if adduct not in ADDUCT_SHIFTS or row.precursor_mz is None:
+        return None
+    mz = np.asarray(row.ms2_mzs, dtype=float)
+    weight = np.asarray(row.ms2_normalized_intensities, dtype=float)
+    precursor = float(row.precursor_mz)
+    if mz.ndim != 1 or mz.shape != weight.shape or not np.isfinite(precursor):
+        return None
+    keep = (np.isfinite(mz) & np.isfinite(weight) & (mz > 0)
+            & (mz < precursor - cfg["precursor_gap"]) & (weight > 0))
+    if not keep.any():
+        return None
+    mz, weight = mz[keep], weight[keep]
+    strongest = np.argsort(-weight, kind="stable")[:cfg["peaks"]]
+    order = strongest[np.argsort(mz[strongest], kind="stable")]
+    energy = np.atleast_1d(np.asarray(row.collision_energy_ev, dtype=float))
+    return dict(mz=mz[order], weight=weight[order], adduct=adduct, precursor=precursor,
+                energy=float(np.mean(energy[np.isfinite(energy)])) if np.isfinite(energy).any() else 0.0)
+
+
+def neutral_mass(precursor, adduct):
+    shift, charge = ADDUCT_SHIFTS[adduct]
+    return precursor * charge - shift
+
+
 def observation(spec, cfg):
     """A compact spectrum record: strongest peaks, precursor, adduct and mean energy (featurized per batch)."""
-    count = min(cfg["peaks"], len(spec.mz))
-    index = np.argsort(-spec.weight, kind="stable")[:count]
-    intensity = spec.weight[index] / spec.weight[index].max()
-    energy = float(np.mean(spec.energy)) if spec.energy else 0.0
-    return (spec.mz[index].astype(np.float32), intensity.astype(np.float32), float(spec.precursor),
-            ADDUCTS.index(spec.adduct), energy)
+    count = min(cfg["peaks"], len(spec["mz"]))
+    index = np.argsort(-spec["weight"], kind="stable")[:count]
+    intensity = spec["weight"][index] / spec["weight"][index].max()
+    return (spec["mz"][index].astype(np.float32), intensity.astype(np.float32), float(spec["precursor"]),
+            ADDUCTS.index(spec["adduct"]), spec["energy"])
 
 
 def features(records, cfg):
@@ -108,7 +167,7 @@ def features(records, cfg):
     for row, (mz, intensity, precursor, adduct, energy) in enumerate(records):
         n = len(mz)
         peaks[row, :n] = np.column_stack((sinusoids(mz), sinusoids(precursor - mz), np.sqrt(intensity)))
-        meta[row, :2] = (precursor - fragments.PRECURSOR_OFFSETS[ADDUCTS[adduct]]) / 1000, energy / 100
+        meta[row, :2] = neutral_mass(precursor, ADDUCTS[adduct]) / 1000, energy / 100
         meta[row, 2 + adduct] = 1
     return peaks, meta
 
@@ -131,18 +190,18 @@ def collect(train_path, cfg, pool_path=None):
     columns = ["ingest_lib", "normalized_smiles", "instrument_type", "adduct", "precursor_mz",
                "collision_energy_ev", "ms2_mzs", "ms2_normalized_intensities"]
     terms = tuple(term.lower() for term in cfg["instrument_terms"])
-    spec_cfg = {"precursor_gap": cfg["precursor_gap"], "max_peaks": cfg["peaks"]}
-    structures, by_formula, smiles_of = {}, defaultdict(set), {}
+    workers = cfg.get("workers")
+    raw = pq.read_table(train_path, columns=["normalized_smiles"]).column(0).to_pylist()
+    structures = standardize_many(raw, workers, "Canonicalizing train structures")
+    del raw
+    by_formula, smiles_of = defaultdict(set), {}
     observations, report_keys = defaultdict(list), set()
     counts = defaultdict(int)
     batches = pq.ParquetFile(train_path).iter_batches(batch_size=cfg["read_batch"], columns=columns)
     for batch in tqdm(batches, desc="Reading train spectra", miniters=5):
         frame = batch.to_pandas()
         for row in frame.itertuples(index=False):
-            raw = row.normalized_smiles
-            if raw not in structures:
-                structures[raw] = standard_structure(raw)
-            parsed = structures[raw]
+            parsed = structures.get(row.normalized_smiles)
             if parsed is None:
                 counts["unparsed"] += 1
                 continue
@@ -157,20 +216,23 @@ def collect(train_path, cfg, pool_path=None):
                 continue
             if len(observations[key]) >= cfg["spectra_per_molecule"]:
                 continue
-            spec = fragments.spectrum(row, spec_cfg)
-            if spec is None or len(spec.mz) < cfg["min_peaks"]:
+            spec = parse_spectrum(row, cfg)
+            if spec is None or len(spec["mz"]) < cfg["min_peaks"]:
                 counts["unusable_spectrum"] += 1
                 continue
             observations[key].append(observation(spec, cfg))
             counts["timstof_spectra"] += 1
     if pool_path is not None and Path(pool_path).exists():
-        pool = pq.read_table(pool_path, columns=["canonical_key", "smiles", "formula"]).to_pandas()
-        pool = pool.dropna()
-        for key, smiles, formula in tqdm(pool.itertuples(index=False), total=len(pool),
-                                         desc="Adding pool isomers", miniters=1000):
-            by_formula[formula].add(key)
-            smiles_of.setdefault(key, smiles)
-        counts["pool_structures"] = len(pool)
+        # Only formulas of observed molecules can ever supply a decoy; canonicalize just those.
+        observed_formulas = {formula for formula, keys in by_formula.items() if keys & observations.keys()}
+        pool = pq.read_table(pool_path, columns=["smiles", "formula"]).to_pandas().dropna()
+        pool = pool[pool["formula"].isin(observed_formulas)]
+        parsed_pool = standardize_many(pool["smiles"].tolist(), workers, "Canonicalizing pool isomers")
+        for parsed in parsed_pool.values():
+            if parsed is not None and parsed[2] in observed_formulas:
+                by_formula[parsed[2]].add(parsed[0])
+                smiles_of.setdefault(parsed[0], parsed[1])
+        counts["pool_structures"] = len(parsed_pool)
     formula_of = {key: formula for formula, keys in by_formula.items() for key in keys}
     roles = defaultdict(list)
     for key in sorted(observations):
@@ -383,13 +445,12 @@ def gate(metrics, rerank_cfg):
 def molecule_records(rows, cfg, limit):
     """Spectrum records for one test molecule, from its timsTOF rows with an adduct the model knows."""
     terms = tuple(term.lower() for term in cfg["instrument_terms"])
-    spec_cfg = {"precursor_gap": cfg["precursor_gap"], "max_peaks": cfg["peaks"]}
     records = []
     for row in rows:
         if not is_timstof(row.instrument_type, terms):
             continue
-        spec = fragments.spectrum(row, spec_cfg)
-        if spec is not None and len(spec.mz) >= cfg["min_peaks"]:
+        spec = parse_spectrum(row, cfg)
+        if spec is not None and len(spec["mz"]) >= cfg["min_peaks"]:
             records.append(observation(spec, cfg))
     return records[:limit]
 

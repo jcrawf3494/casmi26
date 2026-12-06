@@ -3,17 +3,20 @@
   "revision": "v1",
   "runs_on": "kaggle",
   "seed": 42,
-  "runtime_hours": 8.6,
+  "runtime_hours": 8.85,
   "weights_dataset": "casmi26-exp178-ranker",
   "external_data": true,
-  "external_assets": ["public_baseline", "coconut"],
+  "external_assets": [
+    "public_baseline",
+    "coconut"
+  ],
   "rerank": {
     "mode": "rank1",
     "margin": 0.5,
     "depth": 10,
     "max_spectra": 16,
     "gate_top1": 0.45,
-    "gate_lift": 0.20,
+    "gate_lift": 0.2,
     "force": false
   }
 }
