@@ -1,6 +1,6 @@
 # exp_020 executed review — 2026-10-16
 
-- Source: `C:/Users/Josh/Downloads/exp_020_analog_graph_edits (1).ipynb`; archive printed: `exp_020_analog-graph-edits__20261016-0409.ipynb`. Compared with original uploaded exp_020.
+- Source: `exp_020_analog_graph_edits (1).ipynb`; archive printed: `exp_020_analog-graph-edits__20261016-0409.ipynb`. Compared with original uploaded exp_020.
 - Execution: completed evaluation and archive after the drop-in cell repair; no saved error. RDKit 2026.03.3, casmi stamp `bb2d8a0f93b5`, declared CPU High-RAM, Best. Full train-role reference pool = 164,512 structures; report = 300 (first 100 canonical keys/class), fold 2. Best does not mean full report population.
 - Hypothesis: at least 5% C2/C3 proposal recall within 256 proposals from training analog graph edits.
 - Cell 07: C1/C2/C3/all MRR = 0.0232692308 / 0.0100000000 / 0.0525000000 / 0.0285897436. C2/C3 proposal recall at 128 and 256 = 0.045 (9/200); at 32 = 0.040 (8/200). C3 alone at 256 = 0.08 (8/100); median proposals = 0.

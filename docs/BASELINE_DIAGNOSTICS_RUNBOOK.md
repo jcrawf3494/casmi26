@@ -26,8 +26,8 @@ These notebooks explain the reproduced community baseline for which J reports pu
 Merge this PR and wait for casmi26-code publication before opening the new notebook. Use a fresh Kaggle session with GPU T4, internet disabled. Attach competition data and the exact sources from 073:
 
 - casmi26-code: new version containing baseline_audit/baseline_audit_runner/baseline_diagnostics/baseline_replay.
-- jcrawf1077/casmi26-baseline-source: completed exp_072 v3 package, containing resolved_assets.json.
-- jcrawf1077/casmi26-wheels.
+- casmi26-baseline-source: completed exp_072 v3 package, containing resolved_assets.json.
+- casmi26-wheels.
 - dmitriigluzdov/casmi26-attributed-v4g-reproduction-assets v9.
 - dmitriigluzdov/casmi26-pubchem-popularity-prior v13.
 - dmitriigluzdov/casmi26-natural-product-panel-benchmark v10.

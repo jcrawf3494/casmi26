@@ -1,7 +1,7 @@
 # Exp_163 and Exp_164 on Kaggle
 
-1. Merge the code PR and wait for **publish casmi code** to complete on main. Attach the new version of `jcrawf1077/casmi26-code`.
-2. Import the **assembled** notebook. Keep its original Apex and competition inputs, plus `jcrawf1077/casmi26-edit-pilot-v1` (datasetVersion ID 22123236, from the Exp_113 and Exp_129 notebook inputs) and `jcrawf1077/casmi26-mined-edits-v1` (ID 22479661, used by Exp_161).
+1. Merge the code PR and wait for **publish casmi code** to complete on main. Attach the new version of `casmi26-code`.
+2. Import the **assembled** notebook. Keep its original Apex and competition inputs, plus `casmi26-edit-pilot-v1` (datasetVersion ID 22123236, from the Exp_113 and Exp_129 notebook inputs) and `casmi26-mined-edits-v1` (ID 22479661, used by Exp_161).
 3. Use T4 and internet off. Save Version → Save & Run All. The fast commit checks the attachments and package. After it succeeds, submit `submission.csv` to the competition. Kaggle runs the full pipeline on the scoring data.
 4. Submit Exp_163 first against the reported 0.502 Apex reference. Submit Exp_164 separately against Exp_161's reported 0.509.
 

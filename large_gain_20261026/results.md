@@ -3,7 +3,7 @@
 Verdict: REJECTED for scaling this implementation to a >=0.02 paired C2 gain under the recorded evaluation; hard-vs-random C2 +0.002951, CI95 [-0.010950, 0.016831]. General hard-negative mining remains unresolved because many training slates contain identical negative identities in both arms. Corrected fusion evaluation remains required before deployment decisions.
 
 ## Execution and provenance
-- Reviewed `C:/Users/Josh/Downloads/exp_049_hard_negative_ranking.ipynb` without modifying it. SHA256 `cdb9239fe38421119b2995a5e9a4e4d04ddd364b22964ff5c6a35a5827cdcbc0`.
+- Reviewed `exp_049_hard_negative_ranking.ipynb` without modifying it. SHA256 `cdb9239fe38421119b2995a5e9a4e4d04ddd364b22964ff5c6a35a5827cdcbc0`.
 - All nine code cells have increasing execution counts 1–9 and outputs; no error outputs. Embedded 49-file source matches the authored bundle exactly, stamp `8f6128791aec`. Cell 02 reports A100-SXM4 80GB, PyTorch 2.11.0+cu130, RDKit 2026.03.3, Python 3.13.16. Both arms used BF16 training and FP32 evaluation. The pandas concat FutureWarning is nonfatal.
 - Cell 08 reports 41.857 minutes, below the provisional 3–10 h estimate; successful Drive results/notebook archival. Original output `ckpts/exp_049/v1/1079b2d57e211131ed56`. This is local wildcard 049, not a Kaggle submission; no hidden score.
 

@@ -1,6 +1,6 @@
 # exp_028 v4 — current scored source-prior baseline
 
-Reviewed2026-10-28; Author:J. Executed notebook: `C:/Users/Josh/Downloads/fork-of-fork-of-fork-of-exp-028-fused-sub-fe140c.ipynb`. User reports **public LB0.244** from this notebook; score not independently fetched from Kaggle. Kaggle execution2026-10-25, source021abdbf384a. Hypothesis: external-candidate prior lambda+1.0 improves the prior0.237 path-B setting.
+Reviewed2026-10-28; Author:J. Executed notebook: `fork-of-fork-of-fork-of-exp-028-fused-sub-fe140c.ipynb`. User reports **public LB0.244** from this notebook; score not independently fetched from Kaggle. Kaggle execution2026-10-25, source021abdbf384a. Hypothesis: external-candidate prior lambda+1.0 improves the prior0.237 path-B setting.
 
 Configuration: existing own exp027 ranker-b,704,172-structure train/COCONUT pool,10ppm ranker window, lambda+1.0 window-standard-deviation premium for external candidates. Independent entropy library20ppm,128 peaks, quality20ppm, gate0.7, leads3/3, analog off. The embedded `rank_with_prior` actually applies the premium before ordering. This differs from local wildcard046/050 weights and lead1 fusion.
 

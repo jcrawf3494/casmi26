@@ -4,7 +4,7 @@
 
 ## Run and integrity
 
-- User executed file: `C:/Users/Josh/Downloads/exp_049_hard_negative_ranking_v2.ipynb`, SHA256 `6a8ff007cf1918e47d0c1be67d42c20e1fef3b7e87222047c215d743985ba9a6`. User file is unchanged.
+- User executed file: `exp_049_hard_negative_ranking_v2.ipynb`, SHA256 `6a8ff007cf1918e47d0c1be67d42c20e1fef3b7e87222047c215d743985ba9a6`. User file is unchanged.
 - All 11 code cells have counts 1–11, every cell has output, no error outputs. Embedded 54-file source matches the authored revision exactly, stamp `a66e040c8e34`. All six seed/arm progress bars reached 2,000/2,000.
 - Cell 02: A100-SXM4 80GB, CUDA13.0, PyTorch2.11.0+cu130, Python3.13.16, RDKit2026.03.3. BF16 training, FP32 evaluation, configured high matmul precision. Cell 10: 56.330 minutes, below provisional A1001.5–4h, successful results/notebook archive. Original 049 took41.9min; this revision took56.3min. No Kaggle submission-runtime claim.
 - Run directory: `ckpts/exp_049/v2-subset-finals/bf7105993425ab7bcf95`. Archive: `executed_experiments/exp_049/bf7105993425ab7bcf95/exp_049_hard-negative-ranking-v2__20261027-2103.ipynb`. Archive filename uses notebook runtime time; user-facing review date is2026-10-27 America/New_York.
