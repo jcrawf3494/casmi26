@@ -16,6 +16,6 @@ Follow-up source audit: execution completion is not proof of optimal/correct fus
 
 A100-SXM4-80GB, 51.9-minute session versus provisional 2–6 hours. Source 9a79585a7477; RDKit 2026.03.3. FP32 parity max error 1.90735e-6; BF16 dtype failure handled by FP32 fallback. Same original eligible competition/COCONUT/own-weight assets; no training or hidden score. Complete increasing execution counts 1–9; no error outputs; archive succeeded.
 
-Executed input: `C:/Users/Josh/Downloads/exp_046_wildcard_molecular_sudoku_v2.ipynb`; SHA256 `98721a2d6bd7a929469c44242feeb63929ef6fc34633d1ad80bbd2c1fb8fac6e`. Drive run: `ckpts/exp_046/v2-recovery/16c91d31b29ff96569c0`.
+Executed input: `exp_046_wildcard_molecular_sudoku_v2.ipynb`; SHA256 `98721a2d6bd7a929469c44242feeb63929ef6fc34633d1ad80bbd2c1fb8fac6e`. Drive run: `ckpts/exp_046/v2-recovery/16c91d31b29ff96569c0`.
 
 Next: cheap inference-only fusion audit before final adoption; exp_049 ranking controls and independent exp_050/051 remain justified. Do not rerun 046 solely for BF16. The library-only control includes database tail padding; its C2 score is not spectral-library recovery. Detailed NP reach and legacy-filter summaries were saved on Drive but not printed in the uploaded notebook. Production/wildcard ensembling must use their shared unseen fold-4 identities; the current production ranker trained on many of the full NP examples.

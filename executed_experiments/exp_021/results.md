@@ -1,6 +1,6 @@
 # exp_021 v2 executed review — 2026-10-16
 
-- Source: `C:/Users/Josh/Downloads/exp_021_pool_excluded_bit_labels_v2.ipynb`; archive printed: `exp_021_pool-excluded-bit-labels_v2__20261016-0411.ipynb` under `r2_c4_s4202_better`.
+- Source: `exp_021_pool_excluded_bit_labels_v2.ipynb`; archive printed: `exp_021_pool-excluded-bit-labels_v2__20261016-0411.ipynb` under `r2_c4_s4202_better`.
 - Execution: all code cells completed in order and archive succeeded; RDKit 2026.03.3, casmi stamp `bb2d8a0f93b5`, A100-SXM4-80GB, Better, 12.2 min. Training 20,000 (17,963 eligible and 2,037 excluded), 4 epochs; calibration 600; report random 300/class = 900, seed 4202; train folds 0/1/3, calibration 4, report 2. Not Best/full-training or multi-fold confirmation.
 - Hypothesis: adding pool-excluded training bit labels improves C3 ECE by at least 0.010 without losing more than 0.020 C2 MRR; matched initialization/optimizer steps and eligible rank examples.
 - Cell 07: excluded-label arm C1/C2/C3/all MRR = 0.3919070836 / 0.4345832418 / 0 / 0.2754967751. Control C2 = 0.4363392196; delta = -0.0017559778. C3 ECE control/excluded = 0.0090042190 / 0.0097752670; change is slightly worse (improvement -0.0007710480).

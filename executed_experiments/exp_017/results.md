@@ -1,6 +1,6 @@
 # exp_017 v2 executed review — 2026-10-16
 
-- Source: `C:/Users/Josh/Downloads/exp_017_calibrated_fingerprint_v2.ipynb`; compared with the original uploaded exp_017. Archive printed: `exp_017_calibrated-fingerprint_v2__20261016-0411.ipynb`.
+- Source: `exp_017_calibrated_fingerprint_v2.ipynb`; compared with the original uploaded exp_017. Archive printed: `exp_017_calibrated-fingerprint_v2__20261016-0411.ipynb`.
 - Execution: all code cells completed in order, archive succeeded; RDKit 2026.03.3, casmi stamp `154d980e9ae0`, A100-SXM4-80GB, Better, 15.1 min. Training 20,000 molecules, calibration 600, report 300 (100/class), train folds 0/1/3, calibration 4, report 2. Not full-data or independent-fold confirmation.
 - Hypothesis: reduce bit ECE by at least 0.020 without losing more than 0.020 C2 MRR versus merged control, judged on calibrated_mlp.
 - Cell 07: calibrated_mlp C1/C2/C3/all MRR = 0.3271767677 / 0.2612259387 / 0 / 0.1961342354; merged-control C2 = 0.2936412279; delta = -0.0324152892. Report ECE 0.0090137928 versus 0.4496128413 (gain 0.4405990485). Formal verdict REJECTED: ranking guardrail failed.

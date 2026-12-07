@@ -4,7 +4,7 @@
 
 ## Execution integrity and provenance
 
-- Reviewed user file `C:/Users/Josh/Downloads/exp_050_forward_fragment_evidence.ipynb`; original is unchanged. Embedded 49-file source matches the authored `large_gain_20261026/src/casmi` package exactly, code version `8f6128791aec`. No new file/run checksum was computed for this review.
+- Reviewed user file `exp_050_forward_fragment_evidence.ipynb`; original is unchanged. Embedded 49-file source matches the authored `large_gain_20261026/src/casmi` package exactly, code version `8f6128791aec`. No new file/run checksum was computed for this review.
 - All nine code cells have visible outputs; no unhandled error outputs. **WARNING:** all nine execution counts are null, and no execution timestamps survive in cell metadata. Thus a fresh top-to-bottom execution cannot be proven from this export. Printed records reach step 6,000, checkpoint loading, calibrated policy, complete NP report and final logging; no missing-result or partial-training indication was found in those outputs. Do not label this an independently verified fresh-run ordering.
 - Cell02 reports Colab A100-SXM4 80GB, CUDA13.0, PyTorch2.11.0+cu130, Python3.13.16, RDKit2026.03.3. BF16 was configured; no fallback message is visible. Evaluation code uses FP32. The persistent training summary contains the selected active precision, but its contents are not separately supplied here.
 - Cell08 reports **195.248 minutes (~3h15m)**, below the provisional A1004–12h estimate. The initial50-update projection was6.49h for training alone and overestimated the eventual session; cold fragment/Drive work can make such early estimates pessimistic. Exact stage timings are not available in this export.

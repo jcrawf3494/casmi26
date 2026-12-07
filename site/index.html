@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A CASMI 2026 project report on identifying molecules from tandem mass spectra, running reproducible experiments, and learning from the results.">
+  <meta name="theme-color" content="#f7f7ef">
+  <title>CASMI 2026 · From fragments to a molecule</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script defer src="./report.js"></script>
+</head>
+<body id="top">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="masthead shell">
+    <a class="brand" href="#top"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span> CASMI / 2026</a>
+    <nav aria-label="Report sections">
+      <a href="#problem">The problem</a>
+      <a href="#workflow">Workflow</a>
+      <a href="#results">Results</a>
+    </nav>
+    <span class="masthead-note">Project report</span>
+  </header>
+
+  <main id="main">
+    <section class="hero shell" aria-labelledby="title">
+      <div class="hero-copy">
+        <p class="eyebrow"><span></span> Molecular identification</p>
+        <h1 id="title">From fragments<br class="hero-break"> to a <em>molecule.</em></h1>
+        <p class="hero-intro">A mass spectrometer can break an unknown molecule into pieces and measure the charged fragments. In CASMI 2026, we use those measurements to rank the structures that could have produced them.</p>
+        <a class="button dark-button" href="#problem">Explore the problem</a>
+      </div>
+
+      <figure class="spectrum" aria-labelledby="spectrum-title">
+        <div class="spectrum-heading">
+          <div>
+            <p class="eyebrow">A measured example</p>
+            <h2 id="spectrum-title">What caffeine leaves behind</h2>
+          </div>
+          <span class="ion">C₈H₁₀N₄O₂</span>
+        </div>
+        <p class="spectrum-intro">Each line is a charged particle the instrument detected. The peak near 195.09 is intact caffeine. The peaks to its left are smaller pieces that broke off.</p>
+        <div class="spectrum-controls">
+          <p class="control-label" id="energy-label">Compare collision energy</p>
+          <div class="segments" role="group" aria-labelledby="energy-label" aria-describedby="energy-note">
+            <button type="button" data-energy="30" aria-pressed="false">30%</button>
+            <button type="button" data-energy="45" aria-pressed="false">45%</button>
+            <button type="button" data-energy="60" aria-pressed="true">60%</button>
+          </div>
+          <p id="energy-note">More collision energy changes which pieces show up and how strong their signals are. Each button shows a separate measurement of the same molecule.</p>
+        </div>
+        <div class="spectrum-panel">
+          <div class="plot-title">Signal (% of tallest peak)</div>
+          <div class="plot-frame">
+            <div class="y-ticks" aria-hidden="true"><span>100</span><span>75</span><span>50</span><span>25</span><span>0</span></div>
+            <div class="plot" id="peak-plot" role="group" aria-label="Spectrum peaks by mass-to-charge ratio">
+              <i class="precursor-guide" aria-hidden="true"></i>
+            </div>
+            <div class="x-ticks" aria-hidden="true"><span>50</span><span>75</span><span>100</span><span>125</span><span>150</span><span>175</span><span>200</span></div>
+          </div>
+          <div class="plot-x-label">Mass-to-charge ratio (m/z)</div>
+        </div>
+        <div class="spectrum-console">
+          <p class="spectrum-observation" id="energy-result" aria-live="polite"><strong>At 60%</strong> The 138.07 fragment is the tallest peak. The intact ion is 44% as strong.</p>
+          <div class="peak-readout" id="peak-readout" aria-live="polite">
+            <span class="control-label">Fragment ion</span>
+            <strong>138.0662 <small>m/z</small></strong>
+            <span>100% relative intensity</span>
+          </div>
+        </div>
+        <figcaption>Left to right shows mass per unit charge (m/z). Taller lines mean stronger signals relative to the tallest peak in that measurement. Select a peak for its exact values. <a id="spectrum-source" href="https://raw.githubusercontent.com/MassBank/MassBank-data/2026.11/Eawag/MSBNK-Eawag-EA030305.txt">MassBank record</a></figcaption>
+        <noscript><p class="figure-fallback">At 60% nominal collision energy, the most intense recorded fragment was m/z 138.0662. The precursor peak at m/z 195.0877 was about 44% as intense.</p></noscript>
+      </figure>
+    </section>
+
+    <section class="stats shell" aria-label="Project at a glance">
+      <div><strong>96</strong><span>experiment IDs with archived results</span></div>
+      <div><strong id="hours-stat">≈103.7 h</strong><span id="hours-label">documented notebook time across 111 sessions</span></div>
+      <div><strong>0.509</strong><span>best public MRR@25 recorded by the project</span></div>
+      <a href="#results">Results and sources</a>
+    </section>
+
+    <section id="problem" class="section shell">
+      <header class="section-head">
+        <p class="eyebrow section-label">The identification problem</p>
+        <div>
+          <h2>How far can the evidence take us?</h2>
+          <p>Break a selected ion apart, measure the resulting peaks, then work backward to a structure. Collision energy can change the peak pattern even for the same molecule, so we combine evidence across its spectra into one ranked list.</p>
+        </div>
+      </header>
+      <div class="classes">
+        <article>
+          <span class="class-label">C1 · Reference spectrum available</span>
+          <h3>Match the spectrum</h3>
+          <p>Find library spectra with compatible precursor masses and compare their peak patterns with the query.</p>
+        </article>
+        <article>
+          <span class="class-label">C2 · Structure in a database</span>
+          <h3>Search structures</h3>
+          <p>Retrieve plausible structures from databases such as PubChem or COCONUT, then rank them using the measured spectra.</p>
+        </article>
+        <article>
+          <span class="class-label">C3 · Structure outside the catalogue</span>
+          <h3>Propose a structure</h3>
+          <p>Generate new candidates and test whether their chemistry and expected fragments agree with the observations.</p>
+        </article>
+      </div>
+      <p class="section-source">The competition keeps each molecule’s class and the hidden class mix private. <a href="https://www.kaggle.com/competitions/enveda-CASMI26-molecule-id-mass-spectra/data">Competition data description</a></p>
+
+      <div class="metric-demo">
+        <div class="metric-explain">
+          <p class="eyebrow">How Kaggle scores it</p>
+          <h3>First place matters.</h3>
+          <p>Mean Reciprocal Rank at 25 averages each molecule’s score. A correct answer at rank 1 earns 1.0, at rank 2 earns 0.5, and at rank 25 earns 0.04. A missing answer earns zero.</p>
+          <a href="https://www.kaggle.com/competitions/enveda-CASMI26-molecule-id-mass-spectra/overview/evaluation">Official evaluation</a>
+        </div>
+        <div class="metric-lab">
+          <label for="rank">Move the correct answer <span id="rank-label">Rank 4</span></label>
+          <input id="rank" type="range" min="1" max="26" value="4" aria-describedby="rank-note">
+          <div class="rank-scale" aria-hidden="true"><span>1st</span><span>25th / Miss</span></div>
+          <div class="rank-results" aria-live="polite">
+            <div><strong id="reciprocal-rank">0.250</strong><span>Reciprocal rank</span></div>
+            <div><strong id="example-mrr">0.317</strong><span>Example MRR@25</span></div>
+          </div>
+          <p id="rank-note">Try rank 1, then move all the way to the right for a miss. The other two molecules stay at ranks 2 and 5.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="workflow" class="workflow section">
+      <div class="shell">
+        <header class="section-head">
+          <p class="eyebrow section-label">Repository workflow</p>
+          <div>
+            <h2>Every run leaves a trail.</h2>
+            <p>GitHub holds the code and ledgers. Colab runs experiments and saves outputs to Drive. Kaggle runs the scored notebook offline with versioned attachments.</p>
+          </div>
+        </header>
+        <div class="workflow-layout">
+          <div class="workflow-steps" aria-label="Experiment workflow">
+            <button type="button" data-step="plan" aria-controls="step-plan" aria-pressed="true"><span>01</span> Plan the experiment</button>
+            <button type="button" data-step="author" aria-controls="step-author" aria-pressed="false"><span>02</span> Author the notebook</button>
+            <button type="button" data-step="precheck" aria-controls="step-precheck" aria-pressed="false"><span>03</span> Precheck and run</button>
+            <button type="button" data-step="review" aria-controls="step-review" aria-pressed="false"><span>04</span> Review and archive</button>
+            <button type="button" data-step="submit" aria-controls="step-submit" aria-pressed="false"><span>05</span> Submit to Kaggle</button>
+          </div>
+          <div class="step-panels">
+            <article id="step-plan" class="step-panel">
+              <p class="eyebrow">Shared agent instructions</p>
+              <h3>Start with the ledger.</h3>
+              <p><code>AGENTS.md</code> gives coding agents the reading order. <code>CLAUDE.md</code> points Claude Code to the same <code>rules.md</code> and notebook skills. Both start with <code>PROJECT_STATE.md</code> so the next session can pick up the previous decision.</p>
+              <p>Record the hypothesis and decision it will inform in <code>ideas.md</code>. Give the experiment its own ID, a row in <code>experiments/experiments.csv</code>, and a configuration.</p>
+            </article>
+            <article id="step-author" class="step-panel">
+              <p class="eyebrow">Skill <code>notebook-authoring</code></p>
+              <h3>Set up a clean run.</h3>
+              <p>Start with the hypothesis, inputs, run plan and eligibility. Follow with one <code>CONFIG</code> block and a setup cell that records the Git revision and pins RDKit.</p>
+              <p>Put reusable logic in <code>src/casmi/</code>. The notebook runs the steps, prints progress, and records the configuration used.</p>
+            </article>
+            <article id="step-precheck" class="step-panel">
+              <p class="eyebrow">Skill <code>notebook-precheck</code></p>
+              <h3>Catch problems before renting a GPU.</h3>
+              <p>The checker looks for syntax errors, undefined names, missing imports, and cells that only work in the wrong order. Then the agent reviews the data and evaluation logic.</p>
+              <p>Run top to bottom. Long jobs checkpoint to Drive and print progress so a new runtime can pick up from a saved stage.</p>
+            </article>
+            <article id="step-review" class="step-panel">
+              <p class="eyebrow">Skill <code>notebook-review</code></p>
+              <h3>Read the executed output.</h3>
+              <p>Check execution order, errors, and the split before interpreting metrics. Record the verdict, runtime, and class-by-class results where available.</p>
+              <p>Archive the notebook with outputs and update the idea, experiment and project ledgers. The next run starts from that evidence.</p>
+            </article>
+            <article id="step-submit" class="step-panel">
+              <p class="eyebrow">Skill <code>kaggle-submission</code></p>
+              <h3>Reproduce the run offline.</h3>
+              <p>Attach eligible versioned data, wheels and weights. Validate <code>submission.csv</code> for complete molecule coverage and 25 unique, parseable candidates per molecule.</p>
+              <p>Log the predicted score before submission. Record the public score in <code>scored_notebooks.md</code> when it returns.</p>
+            </article>
+          </div>
+        </div>
+        <div class="workflow-rules">
+          <div><h3>One definition of a match</h3><p>RDKit 2026.03.3, tautomer canonicalization, and the first 14 characters of the InChIKey govern matching and deduplication.</p></div>
+          <div><h3>One offline runtime</h3><p>Kaggle runs with internet disabled and a nine-hour cap. Dependencies and model assets come from versioned attachments.</p></div>
+          <div><h3>Review the inputs</h3><p>Record asset provenance and licensing. The project requires commercial reuse and redistribution, excludes NIST, and keeps credentials out of Git.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="results" class="section shell">
+      <header class="section-head">
+        <p class="eyebrow section-label">Experiment results</p>
+        <div>
+          <h2>What the runs taught us.</h2>
+          <p>Library matching gave us a baseline. Retrieval widened the pool of possible answers. Later experiments showed how hard it is to move the correct structure to the front without knocking a good answer out.</p>
+        </div>
+      </header>
+
+      <div class="board">
+        <div class="board-head"><h3>Selected public scores</h3><p>Pick a run to see what changed.</p></div>
+        <div class="board-runs" aria-label="Public score milestones">
+          <button type="button" data-score="library" aria-pressed="true" aria-controls="board-detail"><span>Oct 13 · Exp 002</span><strong>0.149</strong><span>Library baseline</span></button>
+          <button type="button" data-score="fusion" aria-pressed="false" aria-controls="board-detail"><span>Oct 25 · Exp 028</span><strong>0.244</strong><span>Library + retrieval</span></button>
+          <button type="button" data-score="reproduction" aria-pressed="false" aria-controls="board-detail"><span>Nov 11 · Exp 079</span><strong>0.481</strong><span>Reproduced pipeline</span></button>
+          <button type="button" data-score="apex" aria-pressed="false" aria-controls="board-detail"><span>Dec 3 · Exp 164</span><strong>0.509</strong><span>Apex-based run</span></button>
+        </div>
+        <p id="board-detail" aria-live="polite"><strong>Library baseline.</strong> Entropy similarity with a 20 ppm precursor window scored 0.149. Widening the window to 30 ppm left the reported score unchanged.</p>
+        <p class="board-note">These are selected public leaderboard scores from different runs. The November and December entries used different public starting pipelines.</p>
+      </div>
+
+      <div class="findings">
+        <article>
+          <p class="eyebrow">Exp 009 · Evaluation</p>
+          <h3>1,213 / 1,213</h3>
+          <p>Every visible test spectrum had an exact training twin in the project’s check. We used that file to exercise the submission pipeline and used separate splits to evaluate the models.</p>
+        </article>
+        <article>
+          <p class="eyebrow">Exp 042 · Candidate coverage</p>
+          <h3>236 / 240</h3>
+          <p>The COCONUT pool contained the correct structure for 236 molecules in one natural-product development set. Ranking those candidates mattered on that set. Coverage across all labelled structures in the same census was 9.1%.</p>
+        </article>
+        <article>
+          <p class="eyebrow">Exp 176 · Ranking</p>
+          <h3>0.509 → 0.487</h3>
+          <p>Adding an external library and cross-adduct search coincided with a lower public score. The run changed both together, so their individual effects remain unknown.</p>
+        </article>
+      </div>
+
+      <details class="methodology" id="sources">
+        <summary>How the counts and runtime were calculated</summary>
+        <div class="method-body">
+          <p>The project register contains <strong>147 distinct experiment IDs</strong>. <strong>96 distinct IDs</strong> have a results write-up under <code>executed_experiments/</code>. That count includes diagnostics and packaging work with a write-up and counts reruns under the same ID once.</p>
+          <p><strong>103.7 hours</strong> is the subtotal for completed notebook sessions with recorded wall times. It includes experiments, diagnostics, packaging, and full visible Kaggle runs. Each concurrent session contributes its own duration. The full project total requires timings for other sessions and hidden Kaggle reruns.</p>
+          <div class="table-scroll">
+            <table>
+              <caption>Notebook runtimes used in the sample</caption>
+              <thead><tr><th scope="col">Experiment</th><th scope="col">Run</th><th scope="col">Minutes</th></tr></thead>
+              <tbody id="runtime-rows"></tbody>
+            </table>
+          </div>
+          <p class="section-source" id="repository-links"></p>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="shell footer-inner">
+      <div><a class="brand" href="#top">CASMI / 2026</a><p>Independent project report for the Enveda challenge on Kaggle.</p></div>
+      <p>MassBank caffeine records EA030303–EA030305 by M. Stravs, E. Schymanski and H. Singer, Eawag (© 2012). Peaks redrawn and normalized to each record’s tallest peak. <a href="https://creativecommons.org/licenses/by/4.0/">CC BY</a>.</p>
+    </div>
+  </footer>
+</body>
+</html>

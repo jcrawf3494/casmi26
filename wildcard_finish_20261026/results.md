@@ -16,7 +16,7 @@ C3 proposal reach 16/240, six top-25 hits, zero top-3. Cap replay on 24 calibrat
 
 A100-SXM4-80GB, 63.0-minute wall-clock session versus provisional 45–150 minutes. Source 178489afe2ec plus visible empty-array runtime hotfix; helpers match authored source after that one-line change. Exact v2 replay reproduced all prior MRRs; cached-score parity max error 1.90735e-6. No error outputs remain; archive succeeded. Early execution counts are missing, so strict fresh-run order is not independently proven. Existing competition/registered COCONUT/own-weight assets only; no training or external asset adopted.
 
-Input: `C:/Users/Josh/Downloads/exp_046_wildcard_molecular_sudoku_v3.ipynb`; SHA256 `0fbeffc365c89cfad61258de48c74bf68e0a63e53d4d22a1bade635774117cd5`. Drive run `ckpts/exp_046/v3-finishing/b72a8047058cc2f3eaa5`. NP is iterative development.
+Input: `exp_046_wildcard_molecular_sudoku_v3.ipynb`; SHA256 `0fbeffc365c89cfad61258de48c74bf68e0a63e53d4d22a1bade635774117cd5`. Drive run `ckpts/exp_046/v3-finishing/b72a8047058cc2f3eaa5`. NP is iterative development.
 
 Next: preserve both packaged and final checkpoints; proceed to 049/050 discrimination experiments and 051 broader reach. Corrected replay remains available when those runs finish. No further 046 rerun is justified by this result alone; current production/wildcard ensembling still needs a shared unseen fold-4 evaluation.
 

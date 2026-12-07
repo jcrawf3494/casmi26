@@ -2,6 +2,12 @@
 
 Kaggle: enveda-CASMI26-molecule-id-mass-spectra · Metric: MRR@25 (InChIKey14) · Deadline: 2026-12-14
 
+## Project report
+
+Open the [interactive project report](site/index.html) directly in a browser. It covers the identification problem, the notebook workflow, and the recorded results.
+
+To publish with GitHub Pages, select **GitHub Actions** in **Settings → Pages** and run **Publish project site** from the **Actions** tab. The workflow publishes the files in `site/`.
+
 ## Start here
 1. `PROJECT_STATE.md` — current state, decisions, experiment history (read first, update last).
 2. `CLAUDE.md` — always-on rules for Claude Code.

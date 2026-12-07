@@ -30,7 +30,7 @@ Next: obtain NEW /kaggle/working/baseline_audit_evidence.zip (announced complete
 
 ## v4 evidence archive reviewed — 2026-11-13
 
-Source: C:/Users/Josh/Downloads/baseline_audit_evidence (1).zip, matched to run20261113-1633/code89c0cefd1d39. evidence.json complete=true; execution receipt512; reference_exclusion.json records4,996 removed reference rows/512keys. Archive has2,698entries; selected JSON/CSV/Parquet evidence inspected without executing bundled code. Huge source_windows table was not scanned.
+Source: baseline_audit_evidence (1).zip, matched to run20261113-1633/code89c0cefd1d39. evidence.json complete=true; execution receipt512; reference_exclusion.json records4,996 removed reference rows/512keys. Archive has2,698entries; selected JSON/CSV/Parquet evidence inspected without executing bundled code. Huge source_windows table was not scanned.
 
 All512 are C2 proxies; C1/C3 n0/null. Final MRR25=0.7477838161187771,top1=307/512 (59.9609%),recall25=503/512 (98.2422%):196answers at ranks2–25,9missing. Report128:MRR0.7571090367965367,top1=81,recall25=126; calibration128:MRR0.7870768229166667,top1=84,recall25=126. Saved final trace reproduces evidence.json aggregates.
 

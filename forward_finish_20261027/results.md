@@ -1,6 +1,6 @@
 # exp_050 v2 — scoring-only forward evidence replay
 
-Reviewed 2026-10-28; Author: J. Executed download: `C:/Users/Josh/Downloads/exp_050_forward_fragment_evidence_v2.ipynb`. Run: `exp_050/v2-evidence-replay/20261027-2213`; code `fd9daf2ab40b` matches all eight local embedded modules. Hypothesis: forward evidence improves final046 under corrected independent-library fusion, beyond uniform fragments/mass support.
+Reviewed 2026-10-28; Author: J. Executed download: `exp_050_forward_fragment_evidence_v2.ipynb`. Run: `exp_050/v2-evidence-replay/20261027-2213`; code `fd9daf2ab40b` matches all eight local embedded modules. Hypothesis: forward evidence improves final046 under corrected independent-library fusion, beyond uniform fragments/mass support.
 
 Cell07 reports NP C1 n210, C2/C3 n240. Common fusion: independent20ppm, lead1; generation off. Weights selected on the original96 calibration identities: learned0.50, uniform0.25, coverage0.25.
 

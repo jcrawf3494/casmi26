@@ -2,7 +2,7 @@
 
 Author: J · Run: 2026-11-10 02:35 (folder timestamp; timezone not printed).
 
-Notebook supplied: `C:/Users/Josh/Downloads/exp_076_qwen_compact_training_v2.ipynb` (preserved unchanged). Code: casmi26-code v16, commit `8380b91043ee6d5b9e3b0c0caa7a0b5471e89362`. All five code cells executed in order, without error; final verdict `TRAINED_EVALUATED`.
+Notebook supplied: `exp_076_qwen_compact_training_v2.ipynb` (preserved unchanged). Code: casmi26-code v16, commit `8380b91043ee6d5b9e3b0c0caa7a0b5471e89362`. All five code cells executed in order, without error; final verdict `TRAINED_EVALUATED`.
 
 Hypothesis: A full-budget Qwen3 candidate ranker contributes useful ranking evidence compared with a matched bidirectional compact transformer.
 
@@ -15,7 +15,7 @@ Best tier: compact/Qwen, seeds 42/1337, 40,000 steps each, batch 96, float32, 96
 | Qwen | 42 | 0.785555 | 0.798467 | 70.7% | 96.4% | 37,000 | 40:46 |
 | Qwen | 1337 | 0.788995 | 0.793308 | 69.9% | 96.7% | 38,000 | 41:15 |
 
-Sources: workflow cell 03 validation/progress outputs, plus J's subsequently supplied `C:/Users/Josh/Downloads/pair_results.json`. Every model has 1,000 report queries, all labeled C2 by the explicit in-pool proxy; overall equals proxy C2, while C1/C3 have n=0 and null metrics. Checkpoints were selected by calibration, not report. Mean calibration advantage: +0.016710. Mean report MRR compact 0.768707 versus Qwen 0.795888: +0.027181 (mean of two individual models, not an ensemble). Seed-matched report gains +0.031596/+0.022766 and net +44/+36 correct leaders. Aggregate JSON cannot establish paired confidence intervals, overlap or ensemble benefit.
+Sources: workflow cell 03 validation/progress outputs, plus J's subsequently supplied `pair_results.json`. Every model has 1,000 report queries, all labeled C2 by the explicit in-pool proxy; overall equals proxy C2, while C1/C3 have n=0 and null metrics. Checkpoints were selected by calibration, not report. Mean calibration advantage: +0.016710. Mean report MRR compact 0.768707 versus Qwen 0.795888: +0.027181 (mean of two individual models, not an ensemble). Seed-matched report gains +0.031596/+0.022766 and net +44/+36 correct leaders. Aggregate JSON cannot establish paired confidence intervals, overlap or ensemble benefit.
 
 All models miss the same count of 23 mass-window answers; there are no database-missing failures in this closed pool. Qwen42 has 707 correct leaders, 257 answers at ranks2–25, 13 below25, and 23 outside the window. Its loss relative to MRR1 decomposes into 0.023 window loss and 0.178533 ranking loss (0.165533 within ranks2–25, 0.013 below25); this describes only the development pool. Qwen1337 has 699/268/10/23 in those categories. Ranking is the largest measured remaining loss.
 

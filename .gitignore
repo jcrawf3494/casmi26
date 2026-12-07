@@ -1,6 +1,4 @@
 # secrets — NEVER commit
-kaggle.json          # legacy credentials file, if ever used
-access_token         # modern KGAT token, if ever written to disk
 *.token
 .env
 
@@ -40,6 +38,16 @@ kaggle.json
 access_token
 .env.*
 !.env.example
+.kaggle/
+.netrc
+_netrc
+id_rsa
+id_ed25519
+client_secret*.json
+service-account*.json
+service_account*.json
+*.pfx
+*.p12
 
 # Training arrays and graph-cache binaries stay on Drive
 *.npy
