@@ -1,0 +1,36 @@
+{
+  "exp_id": "exp_190",
+  "revision": "v1",
+  "runs_on": "colab",
+  "seed": 42,
+  "tier": "Best",
+  "resume_run": null,
+  "external_data": true,
+  "external_assets": [
+    "coconut"
+  ],
+  "cache": "workflow/cache_v1",
+  "pool": "workflow/pool_v1",
+  "pair_run": "workflow/exp076_metric_reconciled_v1",
+  "model_run": "ckpts/exp_076/v2/20261110-0235",
+  "selection_run": "ckpts/exp_077/v1/20261110-1702",
+  "library": "enveda-np-examples",
+  "roles": [
+    "calibration",
+    "report"
+  ],
+  "candidate_ppm": 10.0,
+  "bootstrap_draws": 2000,
+  "external_pools": [
+    {
+      "path": "candidates/casmi26-coconut-pool/coconut_pool.parquet",
+      "key_column": "canonical_key"
+    },
+    {
+      "path": "candidates/casmi26-ranker-b/ranker_pool.parquet",
+      "key_column": "canonical_key",
+      "source_column": "source",
+      "source": "external"
+    }
+  ]
+}

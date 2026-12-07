@@ -9,7 +9,7 @@ To use another module, add the import and re-run that command. Notebooks written
 then carry an embedded copy (whole-package, or only their imports from 2026-10-25), are
 never re-stamped, and are listed below.
 
-133 modules, 34,210 lines.
+137 modules, 35,385 lines.
 
 | module | lines | what it is for |
 |---|---:|---|
@@ -85,8 +85,12 @@ never re-stamped, and are listed below.
 | `next72.py` | 247 | Shared, auditable inputs and outputs for the 72-hour ranking/repair programme |
 | `nothing_fits.py` | 302 | exp_119 / idea_189: a "nothing fits" detector on the exp_099 benchmark (Author: J) |
 | `np_chemistry.py` | 230 | exp_054: ranking on the test's own chemistry, and the bar that chemistry implies |
+| `np_holdout_eval.py` | 209 | exp_190: the exp_076 v2 models and their exp_077 blend on Enveda's own held-out natural products (Author: J) |
 | `np_priors.py` | 469 | exp_150/151: three structure priors after the 0.481 lists, our own code trained at run time (Author: J) |
+| `one_shot_search.py` | 480 | Offline CASMI retrieval with open five-fold spectra models and measured analogues |
 | `ownweights.py` | 407 | Competition-only multi-spectrum features, split hygiene, and trainable fingerprint heads |
+| `panel_inference.py` | 211 | Offline inference for the V4B ranking engine and fold-safe PubChem search |
+| `panel_retrieval.py` | 57 | Ranking policy for molecular identification |
 | `parallel_avenues.py` | 252 | Competition-only candidate edits, compact analog search, and fragment explanations |
 | `parallel_train.py` | 309 | Independent competition-only training ablations for exp_021 and exp_023 |
 | `paths.py` | 38 | Single source of truth for paths |
@@ -140,7 +144,7 @@ never re-stamped, and are listed below.
 | `structure_decoder.py` | 323 | Random-init formula/fingerprint-conditioned autoregressive character-level SMILES decoder |
 | `submission.py` | 30 | Submission building + validation (see .claude/skills/kaggle-submission) |
 | `taxonomy_prior.py` | 603 | exp_145: a chemotaxonomy prior on the 0.481 lists (Author: J) |
-| `timstof_isomer.py` | 363 | exp_178: a timsTOF-only isomer ranker (Author: J) |
+| `timstof_isomer.py` | 581 | exp_178: a timsTOF-only isomer ranker (Author: J) |
 | `track_a_checks.py` | 254 | Track A CPU checks, exp_108–111 (Author: J) |
 | `training_runtime.py` | 285 | Resumable own-weights training loops and molecule-level evaluation helpers |
 | `union_reranker.py` | 253 | exp_126: one calibrated reranker over the candidate union, and its density slope (Author: J) |
