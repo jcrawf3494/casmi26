@@ -217,3 +217,28 @@ def test_standardize_many_in_parallel_matches_serial():
     parallel = ti.standardize_many(smiles, workers=2, serial_below=0)
     assert serial == parallel and serial["CC.O"] is None and serial["not a smiles"] is None
     assert serial["CC(=O)CC(C)=O"] == serial["CC(O)=CC(C)=O"]
+
+
+def test_collect_skips_molecules_whose_timstof_spectra_are_all_unusable(tmp_path):
+    """A molecule with timsTOF rows but no usable spectrum must not reach a role with zero observations."""
+    rows = _rows()
+    broken = rows.normalized_smiles == FAMILIES[1][0]
+    rows.loc[broken, "ms2_mzs"] = pd.Series([np.array([])] * int(broken.sum()),
+                                            index=rows.index[broken])
+    rows.loc[broken, "ms2_normalized_intensities"] = pd.Series([np.array([])] * int(broken.sum()),
+                                                               index=rows.index[broken])
+    path = tmp_path / "train.parquet"
+    rows.to_parquet(path)
+    cfg = _cfg()
+    data = ti.collect(path, cfg)
+    missing = {ti.standard_structure(FAMILIES[1][0])[0]}
+    assert not missing & set(data["observations"])
+    assert all(data["observations"].values())
+    assert not missing & {k for keys in data["roles"].values() for k in keys}
+    # The molecule is still indexed as an isomer, so it can serve as a decoy.
+    assert missing <= set(data["formula_of"])
+    # Every role key can be batched and evaluated.
+    rng = np.random.default_rng(0)
+    fingerprints = ti.Fingerprints(cfg["fp_bits"], cfg["fp_radius"])
+    keys = [k for role in ("train", "validation", "report") for k in data["roles"].get(role, [])]
+    ti.candidate_batch(keys, data, fingerprints, cfg, rng, train=True)

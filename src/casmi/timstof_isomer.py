@@ -214,7 +214,9 @@ def collect(train_path, cfg, pool_path=None):
                 counts["report_library_timstof"] += int(is_timstof(row.instrument_type, terms))
             if not is_timstof(row.instrument_type, terms):
                 continue
-            if len(observations[key]) >= cfg["spectra_per_molecule"]:
+            # .get, not observations[key]: a defaultdict read would register a molecule whose
+            # timsTOF spectra are all unusable, leaving it with zero observations downstream.
+            if len(observations.get(key, ())) >= cfg["spectra_per_molecule"]:
                 continue
             spec = parse_spectrum(row, cfg)
             if spec is None or len(spec["mz"]) < cfg["min_peaks"]:
@@ -234,12 +236,13 @@ def collect(train_path, cfg, pool_path=None):
                 smiles_of.setdefault(parsed[0], parsed[1])
         counts["pool_structures"] = len(parsed_pool)
     formula_of = {key: formula for formula, keys in by_formula.items() for key in keys}
+    observations = {key: obs for key, obs in observations.items() if obs}
     roles = defaultdict(list)
     for key in sorted(observations):
         roles[role_of(key, report_keys, cfg)].append(key)
     counts.update({f"{role}_molecules": len(keys) for role, keys in roles.items()})
     counts["structures"] = len(smiles_of)
-    return dict(observations=dict(observations), roles=dict(roles), smiles_of=smiles_of,
+    return dict(observations=observations, roles=dict(roles), smiles_of=smiles_of,
                 formula_of=formula_of, by_formula={f: sorted(k) for f, k in by_formula.items()},
                 counts=dict(counts))
 
