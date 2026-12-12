@@ -16,6 +16,49 @@
 - The interactive report is in `site/`. It uses three measured caffeine spectra by Stravs, Schymanski and Singer (Eawag), from [MassBank 2026.11](https://github.com/MassBank/MassBank-data/tree/2026.11/Eawag), under CC BY. Records EA030303–EA030305 are used for illustration.
 - The report includes 96 experiment IDs with archived write-ups and 103.7 recorded wall-clock hours from 111 notebook sessions. The manual Pages workflow publishes the site directory. Project documentation uses artifact filenames in place of workstation paths.
 
+## Exp_201 puts our exp_123 Qwen generator into the scored 0.526 notebook, December 12
+
+- J asked whether the Qwen rescue can be built on the 0.526 submission (V66AG + weak-group split + six-model
+  isomer fusion). It can, and the weights already exist: J's private `casmi26-exp123-qwen-v2`, the exp_123 v2
+  package exp_192 Stage D ran on Kaggle. The exp_117 `casmi26-qwen-generator-v1` (exp_105) is not used.
+- **Two cells, inserted into the scored download; every inherited cell is byte-identical.** Step 1 sits
+  immediately before the pre-overlay snapshot cell, so the lists it scores are the ones the STRAT cell
+  restores for the weak group. Step 2 sits immediately after the STRAT cell, which it must: STRAT hands the
+  weak group its pre-overlay list back, so anything inserted earlier is erased for exactly these molecules.
+  The notebook precheck reports the same 216 errors / 25 warnings / 11 notes as the untouched base and
+  nothing in either new cell. [Notebook](notebooks/exp201_qwen-rescue_kaggle.ipynb) ·
+  [step 1](notebooks/exp201_step1_generate_cell.py) · [step 2](notebooks/exp201_step2_admit_cell.py) ·
+  `src/casmi/qwen_rescue.py` · `tools/qwen_rescue_notebook.py` · `configs/exp_201.json`.
+- **Target: the weak group only** (cell 56's helper — no library match at 0.825, the external library left
+  rank 1 alone, positive spectra only). `qwen_rescue.weak_group` is a port of that helper, because step 1
+  runs before the notebook defines it; every file it reads is frozen by then, so the sets agree, and step 2
+  is gated on the notebook's own helper as the authority. In that group the answer is at rank 1 or missing,
+  with ranks 2-25 worth about 0.001, so an insert at rank 2 is nearly free and a recovery earns 0.50.
+- **Generation** shards the group over the GPUs, one isolated subprocess each (exp_192 Stage D's
+  arrangement): a worker that runs out of memory, crashes or overruns is recorded, the other shard's
+  proposals are still merged, and `submission.csv` is only read. Conditioning is the exp_100 judge's
+  predicted fingerprint, the exp_122 corrected-mass formula hypotheses and one judge relative. 96 samples,
+  3 hypotheses, float32.
+- **Admission is ours, not Qwen's order:** exp_123 wrote the exact absent structure for 14.64% of its cohort
+  but ranked it first among its own proposals for 1.79%. One proposal per list enters at rank 2 if it beats
+  every judged candidate from rank 2 down by the package's own margin, inside a 10 ppm window, with the
+  list's own top-5 formula consensus preferred. Rank 1 is never touched, lists stay at 25 unique official
+  keys, and the file is replaced atomically only after every check passes.
+- **Measured evidence, from the finished exp_123 run J supplied** (A100, 527 min, stage 2 selected step 250
+  on a validation plateau): L3 absent recall 0.1464, report delta **+0.0182 [0.0081, 0.0309]**, C3 0.0384,
+  **0 rank-1 losses**, 18.26 s/molecule at 256 samples; L1 +0.0307 with 3 rank-1 losses. That is 3x
+  exp_105's +0.0057. It is a benchmark report cohort, not the board, and the 0.526 lists are stronger than
+  the ones it was measured against, so expect less here.
+- Budget: the pipeline runs about 6 h of an 8.48 h cutoff and the fusion adds up to 25 min, so step 1 takes
+  a 45-minute budget and keeps 45 minutes in reserve; at exp_192's 96 samples on two T4s this is roughly
+  150-250 weak molecules. Below three minutes left it does not start. The commit run generates for 4
+  molecules, which proves the whole path during Save Version.
+- Overlaps PR #226's exp_198 (merged from the ChatGPT side the same afternoon), which does the same thing
+  with a background generator, a pair-verification step and `release_verified` still false, but drops ten
+  figure cells, relaxes the cell-60 analog assertion and wraps 20 inherited stages in a helper that
+  swallows exceptions, so its base is not the scored path. J chooses which arm to run.
+- Built, not run. No submission, no leaderboard claim.
+
 ## Exp_178 v4 trains the isomer ranker on real candidate lists, December 12
 
 - J asked for a v4 training slot ("nothing to lose and potential to gain") after exp_196's flat replay. Built, not run. [Notebook](notebooks/exp_178_timstof-isomer-ranker_v4.ipynb) · `src/casmi/timstof_lists.py` · `configs/exp_178_v4.json`. Colab, GPU, author J. v3's `timstof_isomer` is untouched, so exp_186, exp_187 and exp_196 still read the same code.

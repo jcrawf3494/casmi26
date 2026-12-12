@@ -9,7 +9,7 @@ To use another module, add the import and re-run that command. Notebooks written
 then carry an embedded copy (whole-package, or only their imports from 2026-10-25), are
 never re-stamped, and are listed below.
 
-139 modules, 36,305 lines.
+142 modules, 37,643 lines.
 
 | module | lines | what it is for |
 |---|---:|---|
@@ -76,6 +76,8 @@ never re-stamped, and are listed below.
 | `leader_runner.py` | 60 | Frozen-pipeline child process for exp_116: the supplied run, plus a core43 snapshot |
 | `leader_submission.py` | 271 | exp_116: apply the frozen exp_115 leader rule to the scored baseline (Author: J) |
 | `list_arms.py` | 360 | exp_139 / exp_140: cheap list post-processing on the 0.481 lists (Author: J) |
+| `locked_fusion_build.py` | 336 | Build four local ablations from the supplied locked-fusion notebook |
+| `locked_fusion_runtime.py` | 442 | Fail-back and post-rollback admission for the four locked-fusion variants |
 | `masked_peak.py` | 309 | exp_026 (idea_064): masked-peak self-supervised pretraining on competition spectra only |
 | `mass_conditioned_lm.py` | 210 | An own-weights spectrum-to-SMILES model conditioned on measured neutral mass |
 | `metadata_pilot.py` | 251 | exp_045: paired from-scratch CE/adduct conditioning pilot on eligible data |
@@ -111,6 +113,7 @@ never re-stamped, and are listed below.
 | `qwen_generator.py` | 236 | exp_105: Qwen3-0.6B + LoRA structure generator conditioned on fingerprint, formula and a relative (Author: J) |
 | `qwen_pilot.py` | 548 | exp_117/118: package the exp_105 Qwen generator and check it on the 0.481 baseline (Author: J) |
 | `qwen_rank.py` | 328 | exp_071 v3: random-initialized Qwen3 MS/MS-to-candidate ranking |
+| `qwen_rescue.py` | 560 | exp_201: our exp_123 Qwen generator writes rank-2 rescues into the scored 0.526 lists (Author: J) |
 | `qwen_scaled.py` | 498 | exp_123: the exp_105 Qwen generator trained at scale, with a kill check (Author: J) |
 | `qwen_spectra.py` | 305 | exp_071: newly initialized SMALL Qwen3 spectral classifier on permitted MS/MS pairs |
 | `rank_fusion.py` | 386 | exp_057 / exp_058: leader-locked reciprocal-rank fusion and gated same-formula swaps (idea_117, idea_118) |
