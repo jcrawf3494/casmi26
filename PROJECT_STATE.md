@@ -1,5 +1,11 @@
 # CASMI 2026 — PROJECT STATE
 
+## Locked-fusion startup preflight repair — 2026-12-12
+
+- Removed the unconditional release flag from the four variant builders. The generated notebooks inspect the Kaggle competition files, compatible attached metric wheel, forward-runner files, GPU count and Qwen inputs. The builder reads the worker pin from the frozen reference's own assertion.
+- The supplied 0.526 still requires RDKit 2025.03.6 in the forward workers. Its frozen source reports a fragment-scoring difference with 2026.03, and the inherited model eligibility review is unresolved. The diagnostic preview saves a preflight receipt and skips ranking. An incompatible scoring rerun stops with the specific finding.
+- Regenerated the four local drafts. CPU fixtures verified an input set with compatible pins, a preflight-only preview, scored rejection of incompatible workers, and the complete Exp_197 diagnostic path. No Kaggle rerun or submission occurred.
+
 ## Four 0.526 variant definitions — 2026-12-12
 
 - [Combined local builder](notebooks/exp197_200_build_locked_fusion_variants.ipynb) and individual notebooks generate guarded drafts from the supplied 0.526 input. The branch contains project source and experiments only. The reference notebook embeds upstream analog weights and is an input supplied locally.
