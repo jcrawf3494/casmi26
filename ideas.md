@@ -1,4 +1,8 @@
 # ideas.md — Idea Ledger (CASMI 2026)
+
+## Four scoped 0.526 variants — 2026-12-12
+
+- Ideas 117 and 118 continue through Exp_197–200. The four local builders isolate each proposed change. Exp_200 records live analog candidate survival. Leaderboard effects are unknown.
 > Every idea lands here the moment it exists. Ideas are NEVER deleted — status changes,
 > reasons accumulate. `Why` is mandatory for valid AND invalid. Every `no`/`blocked` idea
 > gets a `Revisit when`, and all `not-executed`/`blocked` entries are re-read at the first
