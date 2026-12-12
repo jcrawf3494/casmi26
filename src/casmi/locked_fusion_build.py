@@ -7,6 +7,7 @@ from copy import deepcopy
 import codecs
 import json
 import lzma
+import re
 from pathlib import Path
 
 
@@ -49,6 +50,7 @@ _swing_sys.path.insert(0, str(_swing_src))
 from locked_fusion_support import locked_fusion_runtime as _swing
 SWING_REFERENCES = {}
 SWING_RECEIPTS = []
+SWING_RUNTIME_READY = _swing.preflight(SWING_CONFIG, SWING_REFERENCE)
 print("Variant helper loaded", SWING_CONFIG['exp_id'])
 """
 BOOT_QWEN = """from pathlib import Path
@@ -210,6 +212,26 @@ def _wrapped(text, label, audits):
             f" globals(), {label!r}, {audits!r})")
 
 
+def _reference_requirements(source):
+    """Read the actual worker version asserted by the frozen baseline."""
+    tree = ast.parse(_unpack(source, "b85decode"))
+    packed = next(ast.literal_eval(node.value) for node in tree.body if isinstance(node, ast.Assign)
+                  and any(isinstance(t, ast.Name) and t.id == "FROZEN_B64" for t in node.targets))
+    baseline = json.loads(base64.b64decode(packed))
+    versions = {match for cell in baseline["cells"]
+                for match in re.findall(r"assert meta\['rdkit'\] == '([0-9.]+)'", _source(cell))}
+    if len(versions) != 1:
+        raise ValueError("The frozen baseline does not declare one simulator RDKit version")
+    return {"forward_worker_rdkit": versions.pop(),
+            "unresolved_assets": ["embedded upstream analog weights", "inherited external scorer attachments"]}
+
+
+def _run_if_ready(source, label):
+    return (f"if SWING_RUNTIME_READY:\n"
+            f"    exec(compile(_swing_lzma.decompress(_swing_b64.b85decode({_encode(source)!r})).decode(),"
+            f" {label!r}, 'exec'), globals())")
+
+
 def _header(config, mode):
     return f"""# {config['exp_id']} · {config['title']}
 
@@ -219,15 +241,15 @@ Hypothesis. {config['hypothesis']}
 
 Inputs are the original 0.526 notebook attachments with their exact version pins.
 {('This variant also uses the pinned Exp_123 v2 and edit-pilot packages.' if mode == 'qwen' else '')}
-The inherited source and author credits follow below.
+The inherited source and author credits follow below. Kaggle first inspects mounted inputs and worker pins.
 
 GPU. Kaggle offline T4. Use two T4 GPUs for Qwen. The original 12-query preview took
 45.8 minutes. Full scored runtime remains unmeasured here. The same cap applies to each
 forward worker. CPU execution is impractical. L4 and A100 timings are unavailable.
 
 Outputs are the submission CSV and optional-stage receipts. No leaderboard score or
-molecule-disjoint benchmark has been measured for this variant. Release requires the
-existing project asset review, pinned forward workers and pre-submission checks.
+molecule-disjoint benchmark has been measured for this variant. A preview with a blocked preflight
+writes the input report and skips inference.
 
 Verdict.
 """
@@ -248,6 +270,7 @@ def build_locked_fusion(base_path, repo, destination, specs):
     assert "ENABLE_EXTLIB2 = False" in source[4] and "EXTLIB_CROSS_ADDUCT = False" in source[4]
     six = _unpack(source[55], "b64decode")
     assert "_bgt = min(1500.0," in six and "[0.25, 0.25, 0.22, 0.10, 0.10, 0.08]" in six
+    reference = _reference_requirements(source[12])
     extlib = _extlib_receipt(_unpack(source[28], "b85decode"))
     peer_pass = _pair_verification(six)
     ast.parse(extlib)
@@ -266,9 +289,8 @@ def build_locked_fusion(base_path, repo, destination, specs):
             data.extend({"sourceType": "datasetVersion", "sourceId": pin} for pin in PINS_QWEN
                         if all(entry["sourceId"] != pin for entry in data))
         config_code = (f"SWING_CONFIG = {config!r}\n"
-                       "if not SWING_CONFIG['release_verified']:\n"
-                       "    raise RuntimeError('Draft: inherited asset eligibility and RDKit 2026.03.3 worker compatibility are unverified')\n"
-                       "print('Configuration ready', SWING_CONFIG['exp_id'])")
+                       f"SWING_REFERENCE = {reference!r}\n"
+                       "print('Configuration loaded', SWING_CONFIG['exp_id'])")
         setup = SETUP.replace("PAYLOAD", repr(_encode(json.dumps(runtime_code))))
         cells = [_cell("markdown", _header(config, mode), exp_id + "-header"),
                  _cell("code", config_code, exp_id + "-config"), _cell("code", setup, exp_id + "-setup")]
@@ -307,22 +329,24 @@ def build_locked_fusion(base_path, repo, destination, specs):
             if kind == "code":
                 ast.parse(text, filename=f"inherited-{i}")
             if i in OPTIONAL:
-                text = _wrapped(text, *OPTIONAL[i])
+                text = "if SWING_RUNTIME_READY:\n    " + _wrapped(text, *OPTIONAL[i])
+            elif kind == "code":
+                text = _run_if_ready(text, f"inherited-{i}")
             cells.append(_cell(kind, text, f"{exp_id}-base-{i}"))
             if i == 55 and mode == "analog":
-                cells.append(_cell("code", "_swing.analog_diagnostics(_swing.observe_analog_fusion, globals())",
+                cells.append(_cell("code", "if SWING_RUNTIME_READY:\n    _swing.analog_diagnostics(_swing.observe_analog_fusion, globals())",
                                    f"{exp_id}-fusion-ranks"))
             if i == 58 and mode == "analog":
-                cells.append(_cell("code", "_swing.analog_diagnostics(_swing.finish_analog_receipt, globals())",
+                cells.append(_cell("code", "if SWING_RUNTIME_READY:\n    _swing.analog_diagnostics(_swing.finish_analog_receipt, globals())",
                                    f"{exp_id}-analog-receipt"))
             if i == 28 and mode == "qwen":
-                code = (f"SWING_QWEN_CODE = _swing_json.loads(_swing_lzma.decompress("
-                        f"_swing_b64.b85decode({_encode(json.dumps(qwen_code))!r})))\n_swing.start_qwen(globals())")
+                code = (f"if SWING_RUNTIME_READY:\n    SWING_QWEN_CODE = _swing_json.loads(_swing_lzma.decompress("
+                        f"_swing_b64.b85decode({_encode(json.dumps(qwen_code))!r})))\n    _swing.start_qwen(globals())")
                 cells.append(_cell("code", code, f"{exp_id}-start"))
             if i == 58 and mode == "qwen":
-                code = f"_swing.finish_qwen(globals(), {PAIR_EDITS!r})"
+                code = f"if SWING_RUNTIME_READY:\n    _swing.finish_qwen(globals(), {PAIR_EDITS!r})"
                 cells.append(_cell("code", code, f"{exp_id}-admit"))
-        cells.append(_cell("code", "_swing.finalize(globals())", exp_id + "-final"))
+        cells.append(_cell("code", "if SWING_RUNTIME_READY:\n    _swing.finalize(globals())\nelse:\n    print('Preflight finished without running inference. See the experiment preflight JSON.')", exp_id + "-final"))
         if sum(len(_source(cell).encode()) for cell in cells) >= 1_000_000:
             raise ValueError(f"{exp_id} exceeds the Kaggle source budget")
         notebook.update(cells=cells, nbformat_minor=max(5, notebook["nbformat_minor"]))

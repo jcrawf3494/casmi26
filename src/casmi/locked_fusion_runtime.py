@@ -14,6 +14,82 @@ import sys
 import time
 
 
+
+METRIC_RDKIT = "2026.03.3"
+
+
+def inspect_inputs(config, reference, inputs, gpu_count):
+    """Inspect mounted paths and worker pins without importing model code."""
+    from packaging.tags import sys_tags
+    from packaging.utils import InvalidWheelFilename, parse_wheel_filename
+
+    supported = set(sys_tags())
+    competition = sorted(
+        p.parent for p in inputs.rglob("sample_submission.csv") if (p.parent / "test.parquet").is_file()
+    )
+    official = []
+    for wheel in inputs.rglob("rdkit-2026.3.3-*.whl"):
+        try:
+            name, version, _, tags = parse_wheel_filename(wheel.name)
+        except InvalidWheelFilename:
+            continue
+        if name == "rdkit" and str(version) == "2026.3.3" and supported.intersection(tags):
+            official.append(wheel.name)
+    runner_paths = {}
+    for tool, name in (("ICEBERG", "ice_runner.py"), ("GLACIER", "gl_runner.py")):
+        runner_paths[tool] = [str(p.relative_to(inputs)) for p in sorted(inputs.rglob(name))]
+    missing_extras = []
+    if config["mode"] == "qwen":
+        for slug in ("casmi26-edit-pilot-v1", "casmi26-exp123-qwen-v2"):
+            if not any(p.is_dir() for p in inputs.rglob(slug)):
+                missing_extras.append(slug)
+
+    blockers = []
+    if not competition:
+        blockers.append("Competition test.parquet and sample_submission.csv were not found together")
+    if not official:
+        blockers.append(f"No compatible attached RDKit {METRIC_RDKIT} metric wheel")
+    for tool, paths in runner_paths.items():
+        if not paths:
+            blockers.append(f"{tool} runner not found in attached inputs")
+    required_gpus = 2 if config["mode"] == "qwen" else 1
+    if gpu_count < required_gpus:
+        blockers.append(f"Expected {required_gpus} GPU(s), found {gpu_count}")
+    if missing_extras:
+        blockers.append("Missing Qwen inputs: " + ", ".join(missing_extras))
+    version = reference["forward_worker_rdkit"]
+    if version != METRIC_RDKIT:
+        blockers.append(f"The frozen forward code requires RDKit {version}; the project pin is {METRIC_RDKIT}. "
+                        "Installing the metric wheel does not change the worker environment.")
+    if reference["unresolved_assets"]:
+        blockers.append("Eligibility is unverified for " + ", ".join(reference["unresolved_assets"]))
+    return {
+        "experiment": config["exp_id"],
+        "competition_input": str(competition[0].relative_to(inputs)) if competition else None,
+        "metric_wheels": sorted(set(official)),
+        "forward_runners": runner_paths,
+        "forward_worker_rdkit": version,
+        "gpu_count": gpu_count,
+        "missing_qwen_inputs": missing_extras,
+        "blockers": blockers,
+    }
+
+
+def preflight(config, reference, *, inputs=Path("/kaggle/input"), work=Path("/kaggle/working"), gpu_count=None):
+    if gpu_count is None:
+        import torch
+        gpu_count = torch.cuda.device_count()
+    report = inspect_inputs(config, reference, inputs, gpu_count)
+    _write_atomic(work / f'{config["exp_id"]}_preflight.json', json.dumps(report, indent=2).encode("utf-8"))
+    print("[variant] Mounted-input preflight", json.dumps(report), flush=True)
+    if report["blockers"]:
+        if os.getenv("KAGGLE_IS_COMPETITION_RERUN"):
+            raise RuntimeError("Scoring preflight: " + " | ".join(report["blockers"]))
+        print("[variant] Preflight-only preview. Ranking cells will be skipped.", flush=True)
+        return False
+    return True
+
+
 def _write_atomic(path, payload):
     temporary = path.with_suffix(path.suffix + ".variant-tmp")
     temporary.write_bytes(payload)
