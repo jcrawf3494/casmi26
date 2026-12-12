@@ -9,7 +9,7 @@ To use another module, add the import and re-run that command. Notebooks written
 then carry an embedded copy (whole-package, or only their imports from 2026-10-25), are
 never re-stamped, and are listed below.
 
-138 modules, 35,678 lines.
+138 modules, 35,682 lines.
 
 | module | lines | what it is for |
 |---|---:|---|
@@ -87,7 +87,7 @@ never re-stamped, and are listed below.
 | `np_chemistry.py` | 230 | exp_054: ranking on the test's own chemistry, and the bar that chemistry implies |
 | `np_holdout_eval.py` | 209 | exp_190: the exp_076 v2 models and their exp_077 blend on Enveda's own held-out natural products (Author: J) |
 | `np_priors.py` | 469 | exp_150/151: three structure priors after the 0.481 lists, our own code trained at run time (Author: J) |
-| `np_rerank_replay.py` | 290 | exp_196: replay the frozen exp_178 isomer ranker in slots 2-5 of our own Enveda NP lists (Author: J) |
+| `np_rerank_replay.py` | 294 | exp_196: replay the frozen exp_178 isomer ranker in slots 2-5 of our own Enveda NP lists (Author: J) |
 | `one_shot_search.py` | 480 | Offline CASMI retrieval with open five-fold spectra models and measured analogues |
 | `ownweights.py` | 407 | Competition-only multi-spectrum features, split hygiene, and trainable fingerprint heads |
 | `panel_inference.py` | 211 | Offline inference for the V4B ranking engine and fold-safe PubChem search |
