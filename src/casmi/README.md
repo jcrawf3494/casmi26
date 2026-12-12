@@ -9,7 +9,7 @@ To use another module, add the import and re-run that command. Notebooks written
 then carry an embedded copy (whole-package, or only their imports from 2026-10-25), are
 never re-stamped, and are listed below.
 
-137 modules, 35,385 lines.
+138 modules, 35,678 lines.
 
 | module | lines | what it is for |
 |---|---:|---|
@@ -87,6 +87,7 @@ never re-stamped, and are listed below.
 | `np_chemistry.py` | 230 | exp_054: ranking on the test's own chemistry, and the bar that chemistry implies |
 | `np_holdout_eval.py` | 209 | exp_190: the exp_076 v2 models and their exp_077 blend on Enveda's own held-out natural products (Author: J) |
 | `np_priors.py` | 469 | exp_150/151: three structure priors after the 0.481 lists, our own code trained at run time (Author: J) |
+| `np_rerank_replay.py` | 290 | exp_196: replay the frozen exp_178 isomer ranker in slots 2-5 of our own Enveda NP lists (Author: J) |
 | `one_shot_search.py` | 480 | Offline CASMI retrieval with open five-fold spectra models and measured analogues |
 | `ownweights.py` | 407 | Competition-only multi-spectrum features, split hygiene, and trainable fingerprint heads |
 | `panel_inference.py` | 211 | Offline inference for the V4B ranking engine and fold-safe PubChem search |
@@ -144,7 +145,7 @@ never re-stamped, and are listed below.
 | `structure_decoder.py` | 323 | Random-init formula/fingerprint-conditioned autoregressive character-level SMILES decoder |
 | `submission.py` | 30 | Submission building + validation (see .claude/skills/kaggle-submission) |
 | `taxonomy_prior.py` | 603 | exp_145: a chemotaxonomy prior on the 0.481 lists (Author: J) |
-| `timstof_isomer.py` | 581 | exp_178: a timsTOF-only isomer ranker (Author: J) |
+| `timstof_isomer.py` | 584 | exp_178: a timsTOF-only isomer ranker (Author: J) |
 | `track_a_checks.py` | 254 | Track A CPU checks, exp_108–111 (Author: J) |
 | `training_runtime.py` | 285 | Resumable own-weights training loops and molecule-level evaluation helpers |
 | `union_reranker.py` | 253 | exp_126: one calibrated reranker over the candidate union, and its density slope (Author: J) |

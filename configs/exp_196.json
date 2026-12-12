@@ -1,0 +1,35 @@
+{
+  "exp_id": "exp_196",
+  "revision": "v1",
+  "runs_on": "colab",
+  "seed": 42,
+  "resume_run": null,
+  "external_data": true,
+  "external_assets": [
+    "coconut"
+  ],
+  "cache": "workflow/cache_v1",
+  "pool": "workflow/pool_v1",
+  "model_run": "ckpts/exp_076/v2/20261110-0235",
+  "selection_run": "ckpts/exp_077/v1/20261110-1702",
+  "library": "enveda-np-examples",
+  "roles": [
+    "calibration",
+    "report"
+  ],
+  "candidate_ppm": 10.0,
+  "list_length": 25,
+  "np_export": null,
+  "np_export_pattern": "ckpts/exp_195/*/*/enveda_np_labeled_msms.parquet",
+  "ranker_weights": null,
+  "ranker_weights_pattern": "ckpts/exp_178/*/*/exp178_package/exp178_isomer_ranker.pt",
+  "rerank": {
+    "depth": 5,
+    "margin": 0.0,
+    "max_spectra": 6,
+    "gate_top1": 0.45,
+    "gate_lift": 0.2
+  },
+  "workers": 2,
+  "bootstrap_draws": 2000
+}
