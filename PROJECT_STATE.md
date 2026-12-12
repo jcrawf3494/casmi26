@@ -1,5 +1,10 @@
 # CASMI 2026 — PROJECT STATE
 
+## Four 0.526 variant definitions — 2026-12-12
+
+- [Combined local builder](notebooks/exp197_200_build_locked_fusion_variants.ipynb) and individual notebooks generate guarded drafts from the supplied 0.526 input. The branch contains project source and experiments only. The reference notebook embeds upstream analog weights and is an input supplied locally.
+- Requested order is Exp_197 NPX rank-one promotion off, Exp_199 candidate-specific measured ExtLib shield, Exp_198 independent-view Qwen admission at rank two, and Exp_200 analog widening to the top 75% of the eligible set. Exp_200 tracks the additional quartile's survival through fusion and rollback. Local fixtures cover fallback and placement. Eligibility and the inherited RDKit worker version are unresolved. Scored runs are pending.
+
 ## Project website and public review
 
 - The interactive report is in `site/`. It uses three measured caffeine spectra by Stravs, Schymanski and Singer (Eawag), from [MassBank 2026.11](https://github.com/MassBank/MassBank-data/tree/2026.11/Eawag), under CC BY. Records EA030303–EA030305 are used for illustration.

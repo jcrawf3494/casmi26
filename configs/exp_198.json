@@ -1,0 +1,23 @@
+{
+  "exp_id": "exp_198",
+  "mode": "qwen",
+  "slug": "weak-qwen-rank2",
+  "title": "Verified Qwen proposal at rank two",
+  "hypothesis": "One independently verified isomer among weak-group queries recovers more reciprocal rank than it loses through displacement.",
+  "release_verified": false,
+  "qwen_library_cutoff": 0.825,
+  "qwen_min_draw_count": 2,
+  "qwen_max_ppm": 10,
+  "qwen_smoke_molecules": 4,
+  "qwen_generation_budget_s": 2400,
+  "qwen_finish_hour": 8,
+  "qwen_verify_start_hour": 8,
+  "qwen_verify_finish_hour": 8.7,
+  "qwen_generator": {
+    "seed": 42,
+    "samples": 128,
+    "min_samples": 24,
+    "sample_batch": 16,
+    "hypotheses": 3
+  }
+}

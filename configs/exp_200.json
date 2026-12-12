@@ -1,0 +1,9 @@
+{
+  "exp_id": "exp_200",
+  "mode": "analog",
+  "slug": "wider-analog-rank2",
+  "title": "Widen the analog rank-two cohort",
+  "hypothesis": "Analog rescue in the additional eligible quartile survives fusion and rollback often enough to improve the final rankings.",
+  "analog_fraction": 0.75,
+  "release_verified": false
+}
