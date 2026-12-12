@@ -9,7 +9,7 @@ To use another module, add the import and re-run that command. Notebooks written
 then carry an embedded copy (whole-package, or only their imports from 2026-10-25), are
 never re-stamped, and are listed below.
 
-138 modules, 35,682 lines.
+139 modules, 36,305 lines.
 
 | module | lines | what it is for |
 |---|---:|---|
@@ -146,6 +146,7 @@ never re-stamped, and are listed below.
 | `submission.py` | 30 | Submission building + validation (see .claude/skills/kaggle-submission) |
 | `taxonomy_prior.py` | 603 | exp_145: a chemotaxonomy prior on the 0.481 lists (Author: J) |
 | `timstof_isomer.py` | 584 | exp_178: a timsTOF-only isomer ranker (Author: J) |
+| `timstof_lists.py` | 623 | exp_178 v4: train the timsTOF isomer ranker on real candidate lists (Author: J) |
 | `track_a_checks.py` | 254 | Track A CPU checks, exp_108–111 (Author: J) |
 | `training_runtime.py` | 285 | Resumable own-weights training loops and molecule-level evaluation helpers |
 | `union_reranker.py` | 253 | exp_126: one calibrated reranker over the candidate union, and its density slope (Author: J) |
