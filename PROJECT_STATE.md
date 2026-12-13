@@ -1,5 +1,50 @@
 # CASMI 2026 — PROJECT STATE
 
+## Exp_202/203 give the Qwen rescue a judge that reads the peaks, December 13
+
+- J asked for the de novo spectrum-to-SMILES model to be used as a **judge** of Qwen's guesses
+  rather than as a second generator. The reason is exp_123's own split: it wrote the exact absent
+  structure for 14.64% of its cohort and ranked it first among its own proposals for 1.79%. The
+  missing half is picking, and picking a structure that is handed to you is one forward pass.
+- **exp_202 trains the judge, ours from scratch.** A ~12M-parameter transformer: sinusoidal
+  (m/z, intensity) peak embedding with the precursor prepended, 4-layer encoder, 4-layer SMILES
+  decoder, atom-level regular-expression tokenizer (no external tokenizer asset, no hashing).
+  `train.parquet` with `ingest_lib != 'enveda-180'` dropped at ingest, then a structure-disjoint
+  validation split on top of that. One bounded pass; the checkpoint is rewritten at every
+  validation, so a Kaggle session that runs long still leaves the best model so far.
+  [Notebook](notebooks/exp_202_denovo-judge-train.ipynb) · `src/casmi/denovo_judge.py` ·
+  `configs/exp_202.json`. Output `exp202_denovo_judge.pt` → J publishes it as the private Dataset
+  `casmi26-denovo-judge-v1`.
+- **The number exp_202 reports is pick accuracy, not generation accuracy**: the true structure
+  against ~24 mass-matched decoys drawn from the same validation split, which is the shape of the
+  job the judge does in the rescue. Chance is read off the lists actually built. These are held-out
+  TRAIN structures, so it is **not** a hidden-board number and carries no novelty-class split.
+  Cell 05 prints a gate: below about twice chance the judge has nothing to add and exp_203 runs at
+  `denovo_weight = 0`.
+- **exp_203 is one cell inserted into exp_201**, immediately before its step-2 admission cell and
+  therefore after the STRAT cell. All 63 inherited cells -- the scored 0.526 pipeline and exp_201's
+  own two cells -- are byte-identical; the precheck reports the same 216 errors / 25 warnings /
+  11 notes as the exp_201 notebook and nothing in the new cell.
+  [Notebook](notebooks/exp203_denovo-judge-rescue_kaggle.ipynb) ·
+  [cell](notebooks/exp203_judge_cell.py) · `tools/denovo_judge_notebook.py` · `configs/exp_203.json`.
+- **How the two opinions are combined.** Per molecule, the existing score and the judge's
+  `log p(SMILES | spectrum)` are each standardized over the union of that molecule's list
+  candidates and its proposals, then blended as `(1 - w) * existing + w * denovo`, `w = 0.5` by
+  default. Standardizing per molecule keeps exp_201's comparison intact -- `admit` only ever
+  compares inside one list -- and makes `w = 0` reproduce exp_201's ordering exactly, which is the
+  fixture that pins it. The list candidates are rescored too, not just the proposals: a threshold
+  and a candidate measured on different scales is not a comparison.
+- **Failure behaviour is the point.** The cell rewrites only the two tables the generator wrote,
+  and only after every molecule has been scored; the pre-judge tables are kept beside them. A
+  missing `casmi26-denovo-judge-v1`, a `casmi26-code` version without `casmi.denovo_judge`, an
+  out-of-memory GPU or any exception leaves those tables -- and therefore `submission.csv` -- as
+  exp_201 left them, so the run falls back to the submission it would have produced anyway.
+- Local fixtures (CPU, 9 checks) cover the tokenizer, the checkpoint round trip, a complete tiny
+  training run, rescoring at weights 0, 0.5 and 1, a list the generator never scored, and exp_201's
+  own `admit` running on the rescored tables with rank 1 still locked. A synthetic 1,200-spectrum
+  training run exercised the whole exp_202 path on CPU.
+- Built, not run. No submission, no leaderboard claim, and no number here is measured on the board.
+
 ## Locked-fusion startup preflight repair — 2026-12-12
 
 - Removed the unconditional release flag from the four variant builders. The generated notebooks inspect the Kaggle competition files, compatible attached metric wheel, forward-runner files, GPU count and Qwen inputs. The builder reads the worker pin from the frozen reference's own assertion.
