@@ -1,0 +1,11 @@
+{
+  "exp_id": "exp_203",
+  "revision": "v1",
+  "runs_on": "kaggle",
+  "enabled": true,
+  "denovo_weight": 0.5,
+  "max_spectra": 4,
+  "score_batch": 64,
+  "checkpoint_dataset": "casmi26-denovo-judge-v1",
+  "upstream": ["exp_201", "exp_202"]
+}
