@@ -458,3 +458,59 @@ def write_atomic(frame, path: str) -> None:
     temporary = f"{path}.exp202"
     frame.to_csv(temporary, index=False)
     os.replace(temporary, path)
+
+
+def discover_structure_pools(root: str = "/kaggle/input",
+                             smiles_column: str = "smiles") -> list[str]:
+    """Parquet files under `root` that carry a SMILES column, largest first."""
+    import glob
+    import os
+
+    import pyarrow.parquet as pq
+
+    found: list[tuple[int, str]] = []
+    for path in glob.glob(os.path.join(root, "**", "*.parquet"), recursive=True):
+        try:
+            names = set(pq.ParquetFile(path).schema_arrow.names)
+        except Exception:
+            continue
+        if smiles_column in names:
+            try:
+                found.append((os.path.getsize(path), path))
+            except OSError:
+                continue
+    return [path for _, path in sorted(found, reverse=True)]
+
+
+def index_by_formula(paths: Iterable[str], wanted: Iterable[str] | None = None,
+                     smiles_column: str = "smiles", max_rows: int = 2_000_000,
+                     formula: Callable[[str], str | None] | None = None) -> dict[str, list[str]]:
+    """formula -> structures, computed with RDKit for pools that carry no formula column.
+
+    `wanted` restricts the index to those formulas, which is what makes this affordable: the
+    formula of a SMILES is cheap but 700,000 of them are not free, and the tails only ever ask
+    about a few hundred formulas. Rows are read in file order and the first spelling of a
+    structure wins, so pass the natural-product pool first.
+    """
+    import pandas as pd
+
+    formula = formula or formula_of
+    keep = {str(f) for f in wanted} if wanted is not None else None
+    pool: dict[str, list[str]] = {}
+    seen: set[str] = set()
+    rows = 0
+    for path in paths:
+        frame = pd.read_parquet(path, columns=[smiles_column])
+        for value in frame[smiles_column]:
+            if rows >= max_rows:
+                return pool
+            rows += 1
+            smiles = str(value or "").strip()
+            if not smiles or smiles in seen:
+                continue
+            seen.add(smiles)
+            found = formula(smiles)
+            if not found or (keep is not None and found not in keep):
+                continue
+            pool.setdefault(found, []).append(smiles)
+    return pool

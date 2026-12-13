@@ -11,6 +11,9 @@
 #   isomers_1..n  every structure in the attached pools whose formula matches one of the list's own
 #                 top formula hypotheses, the leader's formula first
 #   generator     proposals exp_201 wrote, if that cell ran
+# A pool that carries a formula column is read directly; one that does not is indexed with RDKit
+# for the few hundred formulas the tails actually ask about, so no particular Dataset is required
+# beyond something with a smiles column.
 # Pools are read in size order with the first file's structures keeping priority, so attach the
 # natural-product pool ahead of a general catalogue: within one formula every isomer has the same
 # mass, so source priority is the only cheap prior there is and ordering inside a formula is
@@ -27,13 +30,16 @@ EXP202_CONFIG = {
     'top_formulas': 3,         # how many formula hypotheses share the tail
     'consensus_depth': 5,      # entries of the list that vote on the formula
     'max_per_formula': 400,    # cap on structures taken from the pool for one formula
+    'max_index_rows': 2000000,  # cap when a pool carries no formula column and RDKit supplies it
     'budget_s': 900.0,         # give up and keep the notebook's file past this
     'session_s': 8.85 * 3600,  # do not start this late into the session
 }
 
 EXP202_RESULT = {'status': 'not_run'}
 exp202_t0 = exp202_time.time()
-exp202_root = ROOT if 'ROOT' in globals() else __import__('pathlib').Path('/kaggle/working')
+exp202_root = globals().get('ROOT')
+if exp202_root is None:
+    exp202_root = __import__('pathlib').Path('/kaggle/working')
 try:
     if not EXP202_CONFIG['enabled']:
         raise RuntimeError('disabled by config')
@@ -47,8 +53,9 @@ try:
     assert exp202_elapsed < EXP202_CONFIG['session_s'], f'session at {exp202_elapsed:.0f}s'
 
     # The notebook's own helper is the authority on the weak group.
-    if '_weak_group' in globals():
-        exp202_weak = sorted(str(m) for m in _weak_group())
+    exp202_helper = globals().get('_weak_group')
+    if exp202_helper is not None:
+        exp202_weak = sorted(str(m) for m in exp202_helper())
         exp202_source = 'notebook helper'
     else:
         from casmi import qwen_rescue as exp202_rescue
@@ -61,10 +68,27 @@ try:
     exp202_before = {str(m): s.split(';') for m, s in
                      zip(exp202_frame.molecule_id, exp202_frame.smiles)}
 
+    # Formulas the tails will actually ask about, so a pool without a formula column can be
+    # indexed for those alone instead of all of it.
+    exp202_wanted = set()
+    for exp202_mid in exp202_weak:
+        exp202_wanted.update(exp202_flood.formula_hypotheses(
+            exp202_before.get(exp202_mid, []),
+            top_n=EXP202_CONFIG['consensus_depth'])[:EXP202_CONFIG['top_formulas']])
+    assert exp202_wanted, 'no formula hypothesis could be read from the weak lists'
+
     exp202_paths = exp202_flood.discover_formula_pools()
-    assert exp202_paths, 'no attached parquet carries both a smiles and a formula column'
-    exp202_pool = exp202_flood.load_formula_pool(exp202_paths)
-    assert exp202_pool, 'the attached pools hold no usable rows'
+    exp202_indexed = False
+    if exp202_paths:
+        exp202_pool = exp202_flood.load_formula_pool(exp202_paths)
+    else:
+        exp202_paths = exp202_flood.discover_structure_pools()
+        assert exp202_paths, 'no attached parquet carries a smiles column'
+        exp202_pool = exp202_flood.index_by_formula(
+            exp202_paths, wanted=exp202_wanted,
+            max_rows=EXP202_CONFIG['max_index_rows'])
+        exp202_indexed = True
+    assert exp202_pool, 'the attached pools hold no structure of any hypothesised formula'
 
     # exp_201's proposals, if that cell ran in this notebook.
     exp202_generated = {}
@@ -77,7 +101,7 @@ try:
         except Exception as exp202_gen_error:
             print('[exp_202] generator proposals unreadable:', exp202_gen_error, flush=True)
 
-    exp202_identity = metric_identity if 'metric_identity' in globals() else None
+    exp202_identity = globals().get('metric_identity')
     if exp202_identity is None:
         from casmi.metric import smiles_to_inchikey14 as exp202_identity_fn
     else:
@@ -114,7 +138,8 @@ try:
 
     EXP202_RESULT = dict(exp202_report.as_dict(), status='applied',
                          weak_group=len(exp202_weak), weak_group_source=exp202_source,
-                         pools=exp202_paths, formulas_in_pool=len(exp202_pool),
+                         pools=exp202_paths, pool_indexed_with_rdkit=exp202_indexed,
+                         formulas_wanted=len(exp202_wanted), formulas_in_pool=len(exp202_pool),
                          generator_molecules=len(exp202_generated),
                          seconds=round(exp202_time.time() - exp202_t0, 1))
 except Exception as exp202_error:

@@ -238,3 +238,29 @@ def test_hypotheses_respect_top_n():
 
 def test_hypotheses_of_an_unreadable_list_are_empty():
     assert tf.formula_hypotheses(['d'], formula=fake_formula) == []
+
+
+# ── Pools without a formula column ───────────────────────────────────────────────────────────
+
+def test_index_by_formula_restricts_to_the_formulas_asked_for(tmp_path):
+    import pandas as pd
+    path = tmp_path / 'p.parquet'
+    pd.DataFrame({'smiles': ['a', 'b', 'c', 'a']}).to_parquet(path)
+    got = tf.index_by_formula([str(path)], wanted=['C7H8'], formula=fake_formula)
+    assert got == {'C7H8': ['b', 'c']}
+
+
+def test_index_by_formula_without_a_restriction_keeps_everything_readable(tmp_path):
+    import pandas as pd
+    path = tmp_path / 'p.parquet'
+    pd.DataFrame({'smiles': ['a', 'b', 'd']}).to_parquet(path)
+    got = tf.index_by_formula([str(path)], formula=fake_formula)
+    assert got == {'C6H6': ['a'], 'C7H8': ['b']}
+
+
+def test_index_by_formula_stops_at_max_rows(tmp_path):
+    import pandas as pd
+    path = tmp_path / 'p.parquet'
+    pd.DataFrame({'smiles': ['a', 'b', 'c']}).to_parquet(path)
+    got = tf.index_by_formula([str(path)], max_rows=1, formula=fake_formula)
+    assert got == {'C6H6': ['a']}

@@ -34,11 +34,12 @@ def layout(tmp_path, lists, pool_rows, weak, generated=None):
     return {'ROOT': root, '_weak_group': lambda: list(weak), '__name__': 'exp202_cell'}
 
 
-def run(scope, monkeypatch, tmp_path):
+def run(scope, monkeypatch, tmp_path, formula_column=True):
     from casmi import tail_flood
+    found = lambda *a, **k: [str(p) for p in sorted((tmp_path / 'input').rglob('*.parquet'))]
     monkeypatch.setattr(tail_flood, 'discover_formula_pools',
-                        lambda *a, **k: [str(p) for p in
-                                         sorted((tmp_path / 'input').rglob('*.parquet'))])
+                        found if formula_column else (lambda *a, **k: []))
+    monkeypatch.setattr(tail_flood, 'discover_structure_pools', found)
     source = CELL.read_text()
     exec(compile(source, str(CELL), 'exec'), scope)
     return scope['EXP202_RESULT']
@@ -175,3 +176,23 @@ def test_discovery_finds_an_attached_pool_and_skips_other_parquets(tmp_path):
     found = tail_flood.discover_formula_pools(str(root))
     assert [Path(p).name for p in found] == ['pool.parquet']
     assert tail_flood.load_formula_pool(found) == {'C8H10N4O2': [CAFFEINE]}
+
+
+def test_cell_indexes_a_pool_that_has_no_formula_column(tmp_path, monkeypatch):
+    """The pool carries only SMILES; RDKit supplies the formulas for the wanted ones."""
+    root = tmp_path / 'working'
+    root.mkdir()
+    pd.DataFrame([('m1', ';'.join([PARAXANTHINE, PHENOL]))],
+                 columns=['molecule_id', 'smiles']).to_csv(root / 'submission.csv', index=False)
+    pool_dir = tmp_path / 'input' / 'pool'
+    pool_dir.mkdir(parents=True)
+    pd.DataFrame({'smiles': [THEOBROMINE, THEOPHYLLINE, TOLUENE]}).to_parquet(
+        pool_dir / 'structures.parquet')
+    scope = {'ROOT': root, '_weak_group': lambda: ['m1'], '__name__': 'exp202_cell'}
+    result = run(scope, monkeypatch, tmp_path, formula_column=False)
+    assert result['status'] == 'applied', result
+    assert result['pool_indexed_with_rdkit'] is True
+    out = lists_of(root)
+    assert out['m1'][0] == PARAXANTHINE
+    assert THEOBROMINE in out['m1'] and THEOPHYLLINE in out['m1']
+    assert TOLUENE not in out['m1']          # wrong formula, never indexed
