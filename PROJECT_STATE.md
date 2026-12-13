@@ -12,7 +12,13 @@
   `train.parquet` with `ingest_lib != 'enveda-180'` dropped at ingest, then a structure-disjoint
   validation split on top of that. One bounded pass; the checkpoint is rewritten at every
   validation, so a Kaggle session that runs long still leaves the best model so far.
-  [Notebook](notebooks/exp_202_denovo-judge-train.ipynb) · `src/casmi/denovo_judge.py` ·
+  **v2 (same evening):** v1 died on Kaggle at `from casmi import external_pool` with
+  `No module named 'rdkit'`. Nothing on the training path calls RDKit, but the import chain
+  `external_pool → experiment_validation → ownweights → metric → rdkit` reaches it anyway, so
+  cell 02 now installs the pinned wheel from `casmi26-wheels` before any `casmi` import and
+  asserts 2026.03.3. The lesson is cheap and general: "this path does no chemistry" says nothing
+  about what the package's imports pull in.
+  [Notebook](notebooks/exp_202_denovo-judge-train_v2.ipynb) · `src/casmi/denovo_judge.py` ·
   `configs/exp_202.json`. Output `exp202_denovo_judge.pt` → J publishes it as the private Dataset
   `casmi26-denovo-judge-v1`.
 - **The number exp_202 reports is pick accuracy, not generation accuracy**: the true structure
