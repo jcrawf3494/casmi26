@@ -1,5 +1,50 @@
 # CASMI 2026 — PROJECT STATE
 
+## Exp_202 spends the weak group's ranks 2-25 on coverage, December 13
+
+- J reported that none of exp_197, exp_198 or exp_199 beat the 0.526 base, asked why, and then
+  asked for a large change bound only by the competition rules. Diagnosis from the four uploaded
+  notebooks:
+  - **exp_197 never ran.** One code cell has an execution count; every later cell has none. **exp_199
+    stopped after seven.** Neither wrote a `submission.csv`.
+  - **exp_198 ran and its mechanism did nothing:** `qwen_admission: no_eligible_pairs, generated: 4`,
+    weak-group rollback `changed: 0`, analog insert `inserted: 0, moved: 0`, external library
+    `hits 0`, and `top1_changed: 0` from NPX, APRIOR and the network stage. That is the commit run
+    over the 12 visible molecules; the admission gate only ever writes at rank 2.
+  - **The arithmetic.** On 400 molecules +0.010 MRR is four answers newly at rank 1 or eight moved
+    from rank 2 to rank 1. All three act only in ranks 2-25 or flip a switch measured at one or two
+    leaders (exp_139: 2 shared leaders, −0.0017), so none could clear board rounding.
+  - **Their base is not the scored path.** The scored 0.526 carries 21 verbatim upstream cells; the
+    variants carry 17-18, exp_199 replaces the whole Stage 7 cell with 539 lines of its own, and
+    every inherited stage runs inside `locked_fusion_runtime.optional()`, which catches every
+    exception, restores the previous `submission.csv` and records a quiet `fallback`.
+  - Correction to an earlier read in this thread: the slot-dedupe idea is already in the base
+    (`ENABLE_K14_DEDUP = True`, `OUTSIDER_FILL = True`), so there is no free gain there.
+- **Exp_202** is the large change. Rank 1 is where every public arm competes; the unspent surface is
+  the 270 x 24 places below it, since the weak group's ranks 2-25 measure at about 0.001 on every
+  board read here. Those places stop ranking one hypothesis and start covering several: one add-on
+  cell refills them round-robin from the isomers of the list's own top three formula hypotheses
+  (leader's formula first) plus exp_201's generator proposals when that cell ran. A supply that is
+  wrong costs a share of the depth instead of all of it.
+- Rank 1 is copied across untouched everywhere, so top-1 cannot move. `check_leaders_intact` refuses
+  a moved leader, a shortened list, an unparseable entry or a duplicate metric identity, and any
+  failure leaves the notebook's own file standing. A pool with a formula column is read directly;
+  one with only SMILES is indexed with RDKit for the hypothesised formulas alone.
+- [Notebook](notebooks/exp202_coverage-portfolio_kaggle.ipynb) · [cell](notebooks/exp202_tail_portfolio_cell.py)
+  · `src/casmi/tail_flood.py` · `tools/exp202_notebook.py` · `configs/exp_202.json` · PR #229.
+  All 63 inherited cells byte-identical; precheck 216 errors / 25 warnings / 11 notes, the same as
+  the untouched scored notebook, nothing in the new cell. 53 tests.
+- **Known weakness, stated not hidden:** within one formula every isomer has the same mass, so
+  ordering inside a stream is source priority and otherwise arbitrary. Attach the natural-product
+  pool ahead of any general catalogue. Planning estimate on that ordering: about +0.016 if the
+  portfolio reaches the answer for 20% of the weak group at a middling rank, nearer +0.04 if the
+  ordering puts it in the first few places. Unmeasured.
+- Not built and still open: the held-out reach diagnostic that would say whether reach or ordering
+  is the binding constraint, and a coverage merge across independently scored public submissions,
+  which the competition rules permit and J's own standing no-competitor-weights rule forbids. J was
+  asked for that waiver explicitly and has not given it.
+- Built, not run. No submission and no leaderboard claim.
+
 ## Locked-fusion startup preflight repair — 2026-12-12
 
 - Removed the unconditional release flag from the four variant builders. The generated notebooks inspect the Kaggle competition files, compatible attached metric wheel, forward-runner files, GPU count and Qwen inputs. The builder reads the worker pin from the frozen reference's own assertion.

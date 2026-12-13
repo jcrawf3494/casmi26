@@ -1,0 +1,28 @@
+{
+  "exp_id": "exp_202",
+  "title": "Coverage portfolio in ranks 2-25 of the weak group",
+  "base": "the scored 0.526 notebook (V66AG + weak-group split + six-model isomer fusion)",
+  "hypothesis": "Ranks 2-25 of the weak group measure as worth about 0.001, so refilling them with formula-constrained isomers and generator proposals from several independent supplies at once raises the chance the answer is anywhere in the list by more than the measured value of what it displaces.",
+  "rank1": "locked everywhere; the leader's SMILES is copied across untouched",
+  "target": "the notebook's own weak group only (270 of 400 in the run on hand)",
+  "streams": [
+    "isomers of the list's own top 3 formula hypotheses, leader's formula first",
+    "exp_201 generator proposals when that cell ran"
+  ],
+  "keep": 2,
+  "consensus_depth": 5,
+  "max_per_formula": 400,
+  "budget_s": 900.0,
+  "session_s": 31860.0,
+  "cell": "notebooks/exp202_tail_portfolio_cell.py",
+  "module": "src/casmi/tail_flood.py",
+  "known_weakness": "within one formula every isomer has the same mass, so mass accuracy says nothing; candidates are ordered by Morgan-fingerprint Tanimoto to the leader, which is a prior and not evidence and orders badly when the pipeline fixed on the wrong chemistry outright",
+  "measured": null,
+  "submitted": false,
+  "max_index_rows": 2000000,
+  "notebook": "notebooks/exp202_coverage-portfolio_kaggle.ipynb",
+  "builder": "tools/exp202_notebook.py",
+  "pool_requirement": "any attached parquet with a smiles column; a formula column is read directly, otherwise RDKit indexes the few hundred hypothesised formulas",
+  "precheck": "216 errors / 25 warnings / 11 notes, identical to the untouched scored notebook; nothing in the new cell",
+  "order_by_similarity": true
+}
