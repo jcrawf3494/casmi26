@@ -147,6 +147,7 @@ never re-stamped, and are listed below.
 | `sprint_train.py` | 258 | Resumable paired training, full mass-window evaluation and production refit |
 | `structure_decoder.py` | 323 | Random-init formula/fingerprint-conditioned autoregressive character-level SMILES decoder |
 | `submission.py` | 30 | Submission building + validation (see .claude/skills/kaggle-submission) |
+| `tail_flood.py` | 460 | exp_202: refill ranks 2-25 of the weak group with formula-constrained isomers (Author: J) |
 | `taxonomy_prior.py` | 603 | exp_145: a chemotaxonomy prior on the 0.481 lists (Author: J) |
 | `timstof_isomer.py` | 584 | exp_178: a timsTOF-only isomer ranker (Author: J) |
 | `timstof_lists.py` | 623 | exp_178 v4: train the timsTOF isomer ranker on real candidate lists (Author: J) |

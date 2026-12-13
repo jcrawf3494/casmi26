@@ -130,3 +130,111 @@ def test_full_25_places_are_used_when_the_pool_is_deep():
     assert len(new) == 25
     assert new[0] == 'a1'
     assert counts['added'] == 24
+
+
+# ── Coverage portfolio ───────────────────────────────────────────────────────────────────────
+
+def streams(*pairs):
+    return list(pairs)
+
+
+def test_portfolio_spreads_the_tail_across_streams():
+    new, counts = tf.portfolio_one(
+        ['a1'],
+        streams(('isomers_f1', ['p1', 'q1', 'r1']), ('generator', ['x1', 'y1'])),
+        identity, limit=5)
+    assert new == ['a1', 'p1', 'x1', 'q1', 'y1']
+    assert counts['by_stream'] == {'isomers_f1': 2, 'generator': 2}
+
+
+def test_portfolio_keeps_rank1_and_counts_what_each_stream_offered():
+    new, counts = tf.portfolio_one(
+        ['a1', 'b1'], streams(('iso', ['p1']), ('gen', ['x1', 'y1'])), identity, limit=4)
+    assert new[0] == 'a1'
+    assert counts['offered'] == {'iso': 1, 'gen': 2}
+
+
+def test_portfolio_a_wrong_stream_costs_only_its_share():
+    """One stream of junk already listed must not eat the places of the good stream."""
+    new, counts = tf.portfolio_one(
+        ['a1'], streams(('wrong', ['a2', 'a3']), ('right', ['p1', 'q1'])), identity, limit=3)
+    assert new == ['a1', 'p1', 'q1']
+    assert counts['by_stream'] == {'wrong': 0, 'right': 2}
+
+
+def test_portfolio_keep_holds_original_entries():
+    new, counts = tf.portfolio_one(
+        ['a1', 'b1', 'c1'], streams(('iso', ['p1', 'q1'])), identity, keep=1, limit=4)
+    assert new == ['a1', 'b1', 'p1', 'q1']
+    assert counts['kept'] == 1
+
+
+def test_portfolio_backfills_from_the_original_tail():
+    new, _ = tf.portfolio_one(['a1', 'b1', 'c1'], streams(('iso', ['p1'])), identity, limit=5)
+    assert new == ['a1', 'p1', 'b1', 'c1']
+
+
+def test_portfolio_leaves_strong_molecules_alone():
+    lists = {'w': ['a1', 'b1'], 's': ['c1', 'd1']}
+    out, report = tf.portfolio(
+        lists, ['w'], lambda m: streams(('iso', ['p1', 'q1'])), identity, limit=3)
+    assert out['s'] == ['c1', 'd1']
+    assert out['w'] == ['a1', 'p1', 'q1']
+    assert report.filled == 1
+    assert report.by_stream == {'iso': 2}
+
+
+def test_portfolio_skips_a_molecule_with_no_streams():
+    out, report = tf.portfolio({'m': ['a1', 'b1']}, ['m'], lambda m: [], identity)
+    assert out['m'] == ['a1', 'b1']
+    assert report.skipped_no_streams == 1 and report.filled == 0
+
+
+def test_portfolio_result_passes_the_leader_guard():
+    lists = {'m': ['a1', 'b1', 'c1']}
+    out, _ = tf.portfolio(lists, ['m'], lambda m: streams(('iso', ['p1', 'q1'])),
+                          identity, limit=4)
+    tf.check_leaders_intact(lists, out, identity, limit=4)
+
+
+def test_portfolio_report_serializes():
+    out, report = tf.portfolio({'m': ['a1']}, ['m'], lambda m: streams(('iso', ['p1'])),
+                               identity, limit=2)
+    payload = report.as_dict()
+    assert payload['filled'] == 1
+    assert payload['by_stream'] == {'iso': 1}
+    assert 'm' in payload['per_molecule']
+
+
+# ── Formula hypotheses ───────────────────────────────────────────────────────────────────────
+
+FORMULAS = {'a': 'C6H6', 'b': 'C7H8', 'c': 'C7H8', 'd': None, 'e': 'C8H10'}
+
+
+def fake_formula(smiles):
+    return FORMULAS[smiles]
+
+
+def test_hypotheses_collapse_an_agreeing_list_to_one_formula():
+    assert tf.formula_hypotheses(['a', 'a'], formula=fake_formula) == ['C6H6']
+
+
+def test_leader_formula_leads_even_when_outvoted():
+    assert tf.formula_hypotheses(['a', 'b', 'c'], formula=fake_formula) == ['C6H6', 'C7H8']
+
+
+def test_remaining_hypotheses_follow_by_vote_count():
+    got = tf.formula_hypotheses(['a', 'e', 'b', 'c'], formula=fake_formula)
+    assert got == ['C6H6', 'C7H8', 'C8H10']
+
+
+def test_unparseable_entries_do_not_become_hypotheses():
+    assert tf.formula_hypotheses(['d', 'a'], formula=fake_formula) == ['C6H6']
+
+
+def test_hypotheses_respect_top_n():
+    assert tf.formula_hypotheses(['a', 'b'], top_n=1, formula=fake_formula) == ['C6H6']
+
+
+def test_hypotheses_of_an_unreadable_list_are_empty():
+    assert tf.formula_hypotheses(['d'], formula=fake_formula) == []

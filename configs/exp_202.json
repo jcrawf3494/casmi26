@@ -1,0 +1,19 @@
+{
+  "exp_id": "exp_202",
+  "title": "Coverage portfolio in ranks 2-25 of the weak group",
+  "base": "the scored 0.526 notebook (V66AG + weak-group split + six-model isomer fusion)",
+  "hypothesis": "Ranks 2-25 of the weak group measure as worth about 0.001, so refilling them with formula-constrained isomers and generator proposals from several independent supplies at once raises the chance the answer is anywhere in the list by more than the measured value of what it displaces.",
+  "rank1": "locked everywhere; the leader's SMILES is copied across untouched",
+  "target": "the notebook's own weak group only (270 of 400 in the run on hand)",
+  "streams": ["isomers of the list's own top 3 formula hypotheses, leader's formula first", "exp_201 generator proposals when that cell ran"],
+  "keep": 2,
+  "consensus_depth": 5,
+  "max_per_formula": 400,
+  "budget_s": 900.0,
+  "session_s": 31860.0,
+  "cell": "notebooks/exp202_tail_portfolio_cell.py",
+  "module": "src/casmi/tail_flood.py",
+  "known_weakness": "within one formula every isomer has the same mass, so ordering inside a stream is source priority only and otherwise arbitrary; attach the natural-product pool ahead of a general catalogue",
+  "measured": null,
+  "submitted": false
+}

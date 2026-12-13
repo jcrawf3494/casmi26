@@ -1,0 +1,131 @@
+# ════ exp_202 · coverage portfolio in ranks 2-25 of the weak group · Author J ════
+# Place this cell at the very END of a Copy & Edit of the scored 0.526 notebook -- after the STRAT
+# cell, and after the exp_201 admission cell if that one is also in the notebook. It must run last:
+# STRAT hands the weak group its pre-overlay list back, so anything written earlier is erased for
+# exactly these molecules.
+#
+# What it does. Rank 1 is copied across untouched for every molecule, so top-1 cannot move. For the
+# weak group only -- the notebook's own helper decides who that is -- ranks 2-25 are refilled from
+# several independent supplies at once, round-robin, so a supply that is wrong costs the list a
+# share of its depth instead of all of it:
+#   isomers_1..n  every structure in the attached pools whose formula matches one of the list's own
+#                 top formula hypotheses, the leader's formula first
+#   generator     proposals exp_201 wrote, if that cell ran
+# Pools are read in size order with the first file's structures keeping priority, so attach the
+# natural-product pool ahead of a general catalogue: within one formula every isomer has the same
+# mass, so source priority is the only cheap prior there is and ordering inside a formula is
+# otherwise arbitrary. That is the known weakness of this step and the obvious thing to improve.
+#
+# On any failure the notebook's own submission.csv stands, untouched.
+import json as exp202_json
+import time as exp202_time
+import traceback as exp202_tb
+
+EXP202_CONFIG = {
+    'enabled': True,
+    'keep': 2,                 # original entries held directly below rank 1 before any new one
+    'top_formulas': 3,         # how many formula hypotheses share the tail
+    'consensus_depth': 5,      # entries of the list that vote on the formula
+    'max_per_formula': 400,    # cap on structures taken from the pool for one formula
+    'budget_s': 900.0,         # give up and keep the notebook's file past this
+    'session_s': 8.85 * 3600,  # do not start this late into the session
+}
+
+EXP202_RESULT = {'status': 'not_run'}
+exp202_t0 = exp202_time.time()
+exp202_root = ROOT if 'ROOT' in globals() else __import__('pathlib').Path('/kaggle/working')
+try:
+    if not EXP202_CONFIG['enabled']:
+        raise RuntimeError('disabled by config')
+    import pandas as exp202_pd
+
+    from casmi import tail_flood as exp202_flood
+
+    exp202_file = exp202_root / 'submission.csv'
+
+    exp202_elapsed = exp202_time.time() - globals().get('T0', exp202_t0)
+    assert exp202_elapsed < EXP202_CONFIG['session_s'], f'session at {exp202_elapsed:.0f}s'
+
+    # The notebook's own helper is the authority on the weak group.
+    if '_weak_group' in globals():
+        exp202_weak = sorted(str(m) for m in _weak_group())
+        exp202_source = 'notebook helper'
+    else:
+        from casmi import qwen_rescue as exp202_rescue
+        exp202_weak = sorted(str(m) for m in exp202_rescue.weak_group(exp202_root))
+        exp202_source = 'qwen_rescue port'
+    assert exp202_weak, 'the weak group is empty'
+
+    exp202_frame = exp202_pd.read_csv(exp202_file, dtype=str, keep_default_na=False)
+    assert list(exp202_frame.columns) == ['molecule_id', 'smiles'], exp202_frame.columns.tolist()
+    exp202_before = {str(m): s.split(';') for m, s in
+                     zip(exp202_frame.molecule_id, exp202_frame.smiles)}
+
+    exp202_paths = exp202_flood.discover_formula_pools()
+    assert exp202_paths, 'no attached parquet carries both a smiles and a formula column'
+    exp202_pool = exp202_flood.load_formula_pool(exp202_paths)
+    assert exp202_pool, 'the attached pools hold no usable rows'
+
+    # exp_201's proposals, if that cell ran in this notebook.
+    exp202_generated = {}
+    exp202_proposals = exp202_root / 'exp201_proposals.json'
+    if exp202_proposals.is_file():
+        try:
+            exp202_generated = {str(k): [str(s) for s in v]
+                                for k, v in exp202_json.loads(
+                                    exp202_proposals.read_text(encoding='utf-8')).items()}
+        except Exception as exp202_gen_error:
+            print('[exp_202] generator proposals unreadable:', exp202_gen_error, flush=True)
+
+    exp202_identity = metric_identity if 'metric_identity' in globals() else None
+    if exp202_identity is None:
+        from casmi.metric import smiles_to_inchikey14 as exp202_identity_fn
+    else:
+        def exp202_identity_fn(smiles, _of=exp202_identity):
+            key = _of(smiles)
+            if key is None:
+                return None
+            return key[0] if isinstance(key, (tuple, list)) else key
+
+    def exp202_streams(molecule_id):
+        listed = exp202_before.get(molecule_id, [])
+        hypotheses = exp202_flood.formula_hypotheses(
+            listed, top_n=EXP202_CONFIG['consensus_depth'])[:EXP202_CONFIG['top_formulas']]
+        out = []
+        for index, formula in enumerate(hypotheses, start=1):
+            out.append((f'isomers_{index}',
+                        exp202_pool.get(formula, [])[:EXP202_CONFIG['max_per_formula']]))
+        out.append(('generator', exp202_generated.get(molecule_id, [])))
+        return out
+
+    exp202_after, exp202_report = exp202_flood.portfolio(
+        exp202_before, exp202_weak, exp202_streams, exp202_identity_fn,
+        keep=EXP202_CONFIG['keep'])
+
+    exp202_spent = exp202_time.time() - exp202_t0
+    assert exp202_spent < EXP202_CONFIG['budget_s'], f'budget: {exp202_spent:.0f}s'
+    exp202_flood.check_leaders_intact(exp202_before, exp202_after, exp202_identity_fn)
+
+    exp202_out = exp202_pd.DataFrame(
+        [(m, ';'.join(exp202_after[str(m)])) for m in exp202_frame.molecule_id],
+        columns=['molecule_id', 'smiles'])
+    assert exp202_out.molecule_id.tolist() == exp202_frame.molecule_id.tolist()
+    exp202_flood.write_atomic(exp202_out, str(exp202_file))
+
+    EXP202_RESULT = dict(exp202_report.as_dict(), status='applied',
+                         weak_group=len(exp202_weak), weak_group_source=exp202_source,
+                         pools=exp202_paths, formulas_in_pool=len(exp202_pool),
+                         generator_molecules=len(exp202_generated),
+                         seconds=round(exp202_time.time() - exp202_t0, 1))
+except Exception as exp202_error:
+    EXP202_RESULT = {'status': 'error_submission_kept',
+                     'error': f'{type(exp202_error).__name__}: {exp202_error}',
+                     'seconds': round(exp202_time.time() - exp202_t0, 1)}
+    print(exp202_tb.format_exc()[-2000:], flush=True)
+try:
+    (exp202_root / 'exp202_tail_portfolio_audit.json').write_text(
+        exp202_json.dumps(dict(config=EXP202_CONFIG, result=EXP202_RESULT),
+                          indent=2, default=str) + '\n', encoding='utf-8')
+except Exception as exp202_receipt_error:
+    print('[exp_202] receipt not written:', exp202_receipt_error, flush=True)
+print('[exp_202]', {k: v for k, v in EXP202_RESULT.items() if k != 'per_molecule'}, flush=True)

@@ -200,3 +200,261 @@ def check_leaders_intact(
         keys = [identity_of(s) for s in new]
         assert all(k is not None for k in keys), f"{mol_id}: unparseable SMILES"
         assert len(set(keys)) == len(keys), f"{mol_id}: duplicate metric identity"
+
+
+# ── Coverage portfolio ───────────────────────────────────────────────────────────────────────
+# The flood above spends the 24 places on one kind of candidate. The portfolio spends them on
+# every independent kind at once, because the question those places answer is not "which isomer
+# of the leading formula is best" but "is the answer anywhere in this list at all".
+#
+# A stream is one named, already-ordered supply of structures: the pool's isomers of formula
+# hypothesis 1, the pool's isomers of hypothesis 2, the generator's proposals, the analogues of a
+# library neighbour, whatever else the notebook has by then. Interleaving the streams means a
+# stream that is wrong -- the formula is off, the generator missed -- costs the list a share of
+# its depth rather than all of it. A stream that is right still reaches rank 2 or 3.
+#
+# The metric reads InChIKey14, which drops stereochemistry and canonicalizes the tautomer, so a
+# place is spent on a skeleton and never on a second spelling of one already listed.
+
+
+@dataclass
+class PortfolioReport:
+    """What the portfolio put in the tails, per stream and in total."""
+
+    weak_molecules: int = 0
+    filled: int = 0
+    skipped_no_streams: int = 0
+    entries_added: int = 0
+    identities_dropped: int = 0
+    lists_short: int = 0
+    rank1_changed: int = 0
+    by_stream: dict[str, int] = field(default_factory=dict)
+    offered_by_stream: dict[str, int] = field(default_factory=dict)
+    per_molecule: dict[str, dict] = field(default_factory=dict)
+
+    def as_dict(self) -> dict:
+        out = {k: v for k, v in self.__dict__.items() if k != "per_molecule"}
+        out["by_stream"] = dict(sorted(self.by_stream.items()))
+        out["offered_by_stream"] = dict(sorted(self.offered_by_stream.items()))
+        out["per_molecule"] = {k: v for k, v in sorted(self.per_molecule.items())}
+        return out
+
+
+def portfolio_one(
+    candidates: Sequence[str],
+    streams: Sequence[tuple[str, Sequence[str]]],
+    identity_of: Callable[[str], str | None],
+    keep: int = 0,
+    limit: int = MAX_GUESSES,
+) -> tuple[list[str], dict]:
+    """Return (new list, counts) with rank 1 copied and the tail drawn across every stream.
+
+    `streams` is [(name, ordered structures)], best stream first; order inside a stream is the
+    caller's. `keep` holds that many original entries directly below rank 1.
+    """
+    original = list(candidates)
+    counts: dict = {"added": 0, "kept": 0, "dropped": 0, "by_stream": {}, "offered": {}}
+    if not original:
+        return original, counts
+    leader = original[0]
+    new = [leader]
+    seen = {k for k in (identity_of(leader),) if k is not None}
+
+    for smiles in original[1:1 + max(0, int(keep))]:
+        key = identity_of(smiles)
+        if key is None or key in seen:
+            continue
+        seen.add(key)
+        new.append(smiles)
+        counts["kept"] += 1
+
+    names = [name for name, _ in streams]
+    for name, values in streams:
+        counts["offered"][name] = len(values)
+    order: list[tuple[str, str]] = []
+    depth = max((len(v) for _, v in streams), default=0)
+    for i in range(depth):
+        for name, values in streams:
+            if i < len(values):
+                order.append((name, values[i]))
+
+    for name, smiles in order:
+        if len(new) >= limit:
+            break
+        key = identity_of(smiles)
+        if key is None or key in seen:
+            continue
+        seen.add(key)
+        new.append(smiles)
+        counts["added"] += 1
+        counts["by_stream"][name] = counts["by_stream"].get(name, 0) + 1
+
+    for smiles in original[1:]:
+        if len(new) >= limit:
+            break
+        key = identity_of(smiles)
+        if key is None or key in seen:
+            continue
+        seen.add(key)
+        new.append(smiles)
+
+    old_keys = {k for k in (identity_of(s) for s in original[:limit]) if k is not None}
+    counts["dropped"] = len(old_keys - seen)
+    counts["by_stream"] = {n: counts["by_stream"].get(n, 0) for n in names}
+    return new, counts
+
+
+def portfolio(
+    lists: Mapping[str, Sequence[str]],
+    weak_ids: Iterable[str],
+    streams_for: Callable[[str], Sequence[tuple[str, Sequence[str]]]],
+    identity_of: Callable[[str], str | None],
+    keep: int = 0,
+    limit: int = MAX_GUESSES,
+) -> tuple[dict[str, list[str]], PortfolioReport]:
+    """Fill every weak molecule's tail from its streams; everything else is copied through."""
+    weak = {str(m) for m in weak_ids}
+    report = PortfolioReport(weak_molecules=len(weak))
+    out: dict[str, list[str]] = {}
+    for mol_id, candidates in lists.items():
+        original = list(candidates)
+        if mol_id not in weak:
+            out[mol_id] = original
+            continue
+        streams = [(str(n), list(v)) for n, v in streams_for(mol_id) if len(v)]
+        if not streams:
+            out[mol_id] = original
+            report.skipped_no_streams += 1
+            continue
+        new, counts = portfolio_one(original, streams, identity_of, keep, limit)
+        for name, size in counts["offered"].items():
+            report.offered_by_stream[name] = report.offered_by_stream.get(name, 0) + size
+        if counts["added"] == 0:
+            out[mol_id] = original
+            report.skipped_no_streams += 1
+            continue
+        out[mol_id] = new
+        report.filled += 1
+        report.entries_added += counts["added"]
+        report.identities_dropped += counts["dropped"]
+        report.lists_short += int(len(new) < limit)
+        report.rank1_changed += int(new[0] != original[0])
+        for name, size in counts["by_stream"].items():
+            report.by_stream[name] = report.by_stream.get(name, 0) + size
+        report.per_molecule[mol_id] = {
+            "added": counts["added"],
+            "kept": counts["kept"],
+            "dropped": counts["dropped"],
+            "length": len(new),
+            "by_stream": {n: c for n, c in counts["by_stream"].items() if c},
+        }
+    return out, report
+
+
+# ── Runtime helpers for the notebook cell ────────────────────────────────────────────────────
+# The notebook is a thin orchestrator (rules.md), so the pool discovery, the formula hypotheses
+# and the atomic write live here and the cell only wires them together.
+
+
+def formula_of(smiles: str) -> str | None:
+    """Molecular formula of a SMILES with stereochemistry removed, or None if it will not parse."""
+    from rdkit import Chem
+    from rdkit.Chem.rdMolDescriptors import CalcMolFormula
+
+    mol = Chem.MolFromSmiles(str(smiles))
+    if mol is None:
+        return None
+    Chem.RemoveStereochemistry(mol)
+    try:
+        return str(CalcMolFormula(mol))
+    except Exception:
+        return None
+
+
+def formula_hypotheses(candidates: Sequence[str], top_n: int = 5,
+                       formula: Callable[[str], str | None] | None = None) -> list[str]:
+    """The list's own formula consensus: distinct formulas among the first `top_n` entries.
+
+    The leader's own formula always comes first -- rank 1 is the pipeline's single best guess and
+    its formula is the likeliest to be right, so it should never be placed behind a formula that
+    merely has more votes further down. The rest follow by how many of those entries carry them,
+    ties by first appearance, so a genuine second opinion in the top five still earns a share of
+    the tail without taking the front of it.
+    """
+    formula = formula or formula_of
+    counts: dict[str, int] = {}
+    order: list[str] = []
+    for smiles in list(candidates)[:max(1, int(top_n))]:
+        value = formula(smiles)
+        if not value:
+            continue
+        if value not in counts:
+            counts[value] = 0
+            order.append(value)
+        counts[value] += 1
+    if not order:
+        return []
+    leader = order[0]
+    rest = sorted(order[1:], key=lambda f: (-counts[f], order.index(f)))
+    return [leader] + rest
+
+
+def load_formula_pool(paths: Iterable[str], smiles_column: str = "smiles",
+                      formula_column: str = "formula",
+                      mass_column: str | None = None) -> dict[str, list[str]]:
+    """formula -> structures, read from parquet files that already carry a formula column.
+
+    Files are read in the order given and a structure seen in an earlier file keeps its place, so
+    the caller controls which source leads. Rows without a formula or a SMILES are skipped.
+    """
+    import pandas as pd
+
+    pool: dict[str, list[str]] = {}
+    seen: set[str] = set()
+    for path in paths:
+        columns = [smiles_column, formula_column] + ([mass_column] if mass_column else [])
+        frame = pd.read_parquet(path, columns=columns)
+        for row in frame.itertuples(index=False):
+            smiles = str(getattr(row, smiles_column) or "").strip()
+            value = str(getattr(row, formula_column) or "").strip()
+            if not smiles or not value or smiles in seen:
+                continue
+            seen.add(smiles)
+            pool.setdefault(value, []).append(smiles)
+    return pool
+
+
+def discover_formula_pools(root: str = "/kaggle/input",
+                           smiles_column: str = "smiles",
+                           formula_column: str = "formula") -> list[str]:
+    """Parquet files under `root` that carry both a SMILES and a formula column, largest first.
+
+    Nothing is downloaded and nothing is written: the submission path has no internet, so the
+    pool is whatever the notebook already has attached.
+    """
+    import glob
+    import os
+
+    import pyarrow.parquet as pq
+
+    found: list[tuple[int, str]] = []
+    for path in glob.glob(os.path.join(root, "**", "*.parquet"), recursive=True):
+        try:
+            names = set(pq.ParquetFile(path).schema_arrow.names)
+        except Exception:
+            continue
+        if smiles_column in names and formula_column in names:
+            try:
+                found.append((os.path.getsize(path), path))
+            except OSError:
+                continue
+    return [path for _, path in sorted(found, reverse=True)]
+
+
+def write_atomic(frame, path: str) -> None:
+    """Replace `path` with `frame` only once the whole file is on disk."""
+    import os
+
+    temporary = f"{path}.exp202"
+    frame.to_csv(temporary, index=False)
+    os.replace(temporary, path)
