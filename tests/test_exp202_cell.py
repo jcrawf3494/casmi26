@@ -196,3 +196,55 @@ def test_cell_indexes_a_pool_that_has_no_formula_column(tmp_path, monkeypatch):
     assert out['m1'][0] == PARAXANTHINE
     assert THEOBROMINE in out['m1'] and THEOPHYLLINE in out['m1']
     assert TOLUENE not in out['m1']          # wrong formula, never indexed
+
+
+def test_cell_orders_each_stream_by_the_similarity_scorer(tmp_path, monkeypatch):
+    """The cell owns the wiring: whatever similarity_to returns decides the order."""
+    scope = layout(
+        tmp_path,
+        {'m1': [PARAXANTHINE, PHENOL]},
+        [(THEOBROMINE, 'C7H8N4O2'), (THEOPHYLLINE, 'C7H8N4O2')],
+        weak=['m1'])
+    from casmi import tail_flood
+    monkeypatch.setattr(tail_flood, 'similarity_to',
+                        lambda leader, **k: (lambda a, b: 1.0 if b == THEOPHYLLINE else 0.0))
+    result = run(scope, monkeypatch, tmp_path)
+    assert result['status'] == 'applied', result
+    out = lists_of(scope['ROOT'])
+    assert out['m1'][0] == PARAXANTHINE
+    assert out['m1'].index(THEOPHYLLINE) < out['m1'].index(THEOBROMINE)
+
+
+def test_cell_falls_back_to_source_priority_when_similarity_is_off(tmp_path, monkeypatch):
+    scope = layout(
+        tmp_path,
+        {'m1': [PARAXANTHINE, PHENOL]},
+        [(THEOBROMINE, 'C7H8N4O2'), (THEOPHYLLINE, 'C7H8N4O2')],
+        weak=['m1'])
+    from casmi import tail_flood
+
+    def refuse(*a, **k):
+        raise AssertionError('similarity_to must not be called when the switch is off')
+
+    monkeypatch.setattr(tail_flood, 'similarity_to', refuse)
+    monkeypatch.setattr(tail_flood, 'discover_formula_pools',
+                        lambda *a, **k: [str(p) for p in
+                                         sorted((tmp_path / 'input').rglob('*.parquet'))])
+    source = CELL.read_text().replace("'order_by_similarity': True", "'order_by_similarity': False")
+    exec(compile(source, str(CELL), 'exec'), scope)
+    assert scope['EXP202_RESULT']['status'] == 'applied', scope['EXP202_RESULT']
+    out = lists_of(scope['ROOT'])
+    assert out['m1'].index(THEOBROMINE) < out['m1'].index(THEOPHYLLINE)
+
+
+def test_cell_survives_an_unparseable_leader(tmp_path, monkeypatch):
+    """similarity_to returns None there; the stream keeps source priority and nothing raises."""
+    scope = layout(
+        tmp_path,
+        {'m1': ['not a molecule [[[', PHENOL]},
+        [(THEOBROMINE, 'C7H8N4O2')],
+        weak=['m1'])
+    result = run(scope, monkeypatch, tmp_path)
+    assert result['status'] in ('applied', 'error_submission_kept'), result
+    out = lists_of(scope['ROOT'])
+    assert out['m1'][0] == 'not a molecule [[['

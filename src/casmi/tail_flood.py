@@ -514,3 +514,54 @@ def index_by_formula(paths: Iterable[str], wanted: Iterable[str] | None = None,
                 continue
             pool.setdefault(found, []).append(smiles)
     return pool
+
+
+def similarity_to(leader: str, radius: int = 2, bits: int = 2048):
+    """A Tanimoto-to-the-leader scorer for ordering inside a stream, or None if it will not parse.
+
+    Within one formula every isomer has the same mass, so mass accuracy says nothing and the order
+    would otherwise be arbitrary. The leader is the pipeline's single best guess and it is the one
+    thing in the list that every spectral stage has already weighed, so when it is wrong the answer
+    is more often a near relative of it than a stranger -- same formula, similar skeleton. That
+    makes Tanimoto to the leader a real prior and a cheap one, with no model and no spectra.
+
+    It is a prior, not evidence: when the leader is wrong because the pipeline fixed on the wrong
+    chemistry outright, this orders the tail badly. Spreading the places across formula hypotheses
+    is what bounds that, and `order_by=None` turns it off.
+
+    Morgan fingerprints are the carve-out named in rules.md §0.9; nothing here is a digest of a
+    file, an artifact or a run.
+    """
+    from rdkit import Chem, DataStructs
+    from rdkit.Chem import rdFingerprintGenerator
+
+    generator = rdFingerprintGenerator.GetMorganGenerator(radius=radius, fpSize=bits)
+    reference = Chem.MolFromSmiles(str(leader))
+    if reference is None:
+        return None
+    reference_fp = generator.GetFingerprint(reference)
+
+    def score(_leader: str, candidate: str) -> float:
+        mol = Chem.MolFromSmiles(str(candidate))
+        if mol is None:
+            return -1.0
+        return float(DataStructs.TanimotoSimilarity(reference_fp,
+                                                    generator.GetFingerprint(mol)))
+
+    return score
+
+
+def order_streams(leader: str, streams: Sequence[tuple[str, Sequence[str]]],
+                  order_by: Callable[[str, str], float] | None = None,
+                  cap: int | None = None) -> list[tuple[str, list[str]]]:
+    """Sort each stream best first by `order_by`, keeping at most `cap` of each.
+
+    With `order_by` None the streams keep their own order, which is source priority.
+    """
+    out: list[tuple[str, list[str]]] = []
+    for name, values in streams:
+        items = list(values)
+        if order_by is not None and items:
+            items.sort(key=lambda s: -float(order_by(leader, s)))
+        out.append((name, items[:cap] if cap else items))
+    return out

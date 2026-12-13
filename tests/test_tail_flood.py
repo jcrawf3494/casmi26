@@ -264,3 +264,41 @@ def test_index_by_formula_stops_at_max_rows(tmp_path):
     pd.DataFrame({'smiles': ['a', 'b', 'c']}).to_parquet(path)
     got = tf.index_by_formula([str(path)], max_rows=1, formula=fake_formula)
     assert got == {'C6H6': ['a']}
+
+
+# ── Ordering inside a stream ─────────────────────────────────────────────────────────────────
+
+def test_order_streams_sorts_each_stream_and_caps_it():
+    scored = lambda leader, cand: {'x': 1.0, 'y': 3.0, 'z': 2.0}[cand]
+    got = tf.order_streams('L', [('s', ['x', 'y', 'z'])], order_by=scored, cap=2)
+    assert got == [('s', ['y', 'z'])]
+
+
+def test_order_streams_without_a_scorer_keeps_source_priority():
+    got = tf.order_streams('L', [('s', ['x', 'y'])], order_by=None)
+    assert got == [('s', ['x', 'y'])]
+
+
+def test_order_streams_leaves_an_empty_stream_empty():
+    assert tf.order_streams('L', [('s', [])], order_by=lambda a, b: 1.0) == [('s', [])]
+
+
+def test_similarity_to_prefers_the_closer_relative():
+    pytest.importorskip('rdkit')
+    caffeine = 'Cn1cnc2c1c(=O)n(C)c(=O)n2C'
+    theobromine = 'Cn1cnc2[nH]c(=O)n(C)c(=O)c12'
+    glucose = 'OCC1OC(O)C(O)C(O)C1O'
+    score = tf.similarity_to(caffeine)
+    assert score is not None
+    assert score(caffeine, theobromine) > score(caffeine, glucose)
+
+
+def test_similarity_to_returns_none_for_an_unparseable_leader():
+    pytest.importorskip('rdkit')
+    assert tf.similarity_to('not a molecule at all [[[') is None
+
+
+def test_similarity_to_scores_an_unparseable_candidate_last():
+    pytest.importorskip('rdkit')
+    score = tf.similarity_to('c1ccccc1')
+    assert score('c1ccccc1', 'nonsense [[[') == -1.0

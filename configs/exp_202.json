@@ -16,12 +16,13 @@
   "session_s": 31860.0,
   "cell": "notebooks/exp202_tail_portfolio_cell.py",
   "module": "src/casmi/tail_flood.py",
-  "known_weakness": "within one formula every isomer has the same mass, so ordering inside a stream is source priority only and otherwise arbitrary; attach the natural-product pool ahead of a general catalogue",
+  "known_weakness": "within one formula every isomer has the same mass, so mass accuracy says nothing; candidates are ordered by Morgan-fingerprint Tanimoto to the leader, which is a prior and not evidence and orders badly when the pipeline fixed on the wrong chemistry outright",
   "measured": null,
   "submitted": false,
   "max_index_rows": 2000000,
   "notebook": "notebooks/exp202_coverage-portfolio_kaggle.ipynb",
   "builder": "tools/exp202_notebook.py",
   "pool_requirement": "any attached parquet with a smiles column; a formula column is read directly, otherwise RDKit indexes the few hundred hypothesised formulas",
-  "precheck": "216 errors / 25 warnings / 11 notes, identical to the untouched scored notebook; nothing in the new cell"
+  "precheck": "216 errors / 25 warnings / 11 notes, identical to the untouched scored notebook; nothing in the new cell",
+  "order_by_similarity": true
 }

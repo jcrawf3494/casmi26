@@ -16,8 +16,12 @@
 # beyond something with a smiles column.
 # Pools are read in size order with the first file's structures keeping priority, so attach the
 # natural-product pool ahead of a general catalogue: within one formula every isomer has the same
-# mass, so source priority is the only cheap prior there is and ordering inside a formula is
-# otherwise arbitrary. That is the known weakness of this step and the obvious thing to improve.
+# mass, so mass accuracy says nothing there. Inside each stream the candidates are ordered by
+# Morgan-fingerprint Tanimoto to the leader: the leader is the one entry every spectral stage has
+# already weighed, so when it is wrong the answer is more often a near relative of it than a
+# stranger. That is a prior and not evidence -- when the pipeline fixed on the wrong chemistry
+# outright it orders the tail badly, which is what spreading the places across hypotheses bounds.
+# Set order_by_similarity False to fall back to source priority alone.
 #
 # On any failure the notebook's own submission.csv stands, untouched.
 import json as exp202_json
@@ -30,6 +34,7 @@ EXP202_CONFIG = {
     'top_formulas': 3,         # how many formula hypotheses share the tail
     'consensus_depth': 5,      # entries of the list that vote on the formula
     'max_per_formula': 400,    # cap on structures taken from the pool for one formula
+    'order_by_similarity': True,   # order inside a stream by Tanimoto to the leader
     'max_index_rows': 2000000,  # cap when a pool carries no formula column and RDKit supplies it
     'budget_s': 900.0,         # give up and keep the notebook's file past this
     'session_s': 8.85 * 3600,  # do not start this late into the session
@@ -113,14 +118,18 @@ try:
 
     def exp202_streams(molecule_id):
         listed = exp202_before.get(molecule_id, [])
+        if not listed:
+            return []
         hypotheses = exp202_flood.formula_hypotheses(
             listed, top_n=EXP202_CONFIG['consensus_depth'])[:EXP202_CONFIG['top_formulas']]
-        out = []
-        for index, formula in enumerate(hypotheses, start=1):
-            out.append((f'isomers_{index}',
-                        exp202_pool.get(formula, [])[:EXP202_CONFIG['max_per_formula']]))
-        out.append(('generator', exp202_generated.get(molecule_id, [])))
-        return out
+        raw = [(f'isomers_{index}', exp202_pool.get(formula, []))
+               for index, formula in enumerate(hypotheses, start=1)]
+        raw.append(('generator', exp202_generated.get(molecule_id, [])))
+        order = None
+        if EXP202_CONFIG['order_by_similarity']:
+            order = exp202_flood.similarity_to(listed[0])
+        return exp202_flood.order_streams(listed[0], raw, order_by=order,
+                                          cap=EXP202_CONFIG['max_per_formula'])
 
     exp202_after, exp202_report = exp202_flood.portfolio(
         exp202_before, exp202_weak, exp202_streams, exp202_identity_fn,
