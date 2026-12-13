@@ -9,7 +9,7 @@ To use another module, add the import and re-run that command. Notebooks written
 then carry an embedded copy (whole-package, or only their imports from 2026-10-25), are
 never re-stamped, and are listed below.
 
-142 modules, 37,643 lines.
+143 modules, 38,203 lines.
 
 | module | lines | what it is for |
 |---|---:|---|
@@ -76,8 +76,8 @@ never re-stamped, and are listed below.
 | `leader_runner.py` | 60 | Frozen-pipeline child process for exp_116: the supplied run, plus a core43 snapshot |
 | `leader_submission.py` | 271 | exp_116: apply the frozen exp_115 leader rule to the scored baseline (Author: J) |
 | `list_arms.py` | 360 | exp_139 / exp_140: cheap list post-processing on the 0.481 lists (Author: J) |
-| `locked_fusion_build.py` | 336 | Build four local ablations from the supplied locked-fusion notebook |
-| `locked_fusion_runtime.py` | 442 | Fail-back and post-rollback admission for the four locked-fusion variants |
+| `locked_fusion_build.py` | 360 | Build four local ablations from the supplied locked-fusion notebook |
+| `locked_fusion_runtime.py` | 518 | Fail-back and post-rollback admission for the four locked-fusion variants |
 | `masked_peak.py` | 309 | exp_026 (idea_064): masked-peak self-supervised pretraining on competition spectra only |
 | `mass_conditioned_lm.py` | 210 | An own-weights spectrum-to-SMILES model conditioned on measured neutral mass |
 | `metadata_pilot.py` | 251 | exp_045: paired from-scratch CE/adduct conditioning pilot on eligible data |
