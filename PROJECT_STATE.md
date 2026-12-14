@@ -1,5 +1,9 @@
 # CASMI 2026 — PROJECT STATE
 
+## December 14, 2026 · Independent experiment sources
+
+The [December source archive](experiments/dec14_source/README.md) preserves Python implementations and tests from the independent experiment series. Local IDs overlap several existing experiments, so the archive keeps its own paths. It contains no generated Kaggle notebooks, trained checkpoints or datasets.
+
 ## Exp_202/203 give the Qwen rescue a judge that reads the peaks, December 13
 
 - J asked for the de novo spectrum-to-SMILES model to be used as a **judge** of Qwen's guesses
