@@ -1,0 +1,288 @@
+# ════ exp_177 one-shot add-on · Author J · paste this as the LAST cell of your Copy & Edit of the base notebook ════
+# Add Input before Save Version: casmi26-code, casmi26-edit-pilot-v1, casmi26-mined-edits-v1 (your own Datasets).
+# It runs after the base notebook has written /kaggle/working/submission.csv. On the scoring rerun it applies our
+# family and catalogue overlay. If anything here fails or runs out of time, the base notebook's own submission stands.
+
+# [cell 01] Experiment configuration
+import time as apex_board_time
+
+APEX_BOARD_STARTED = apex_board_time.monotonic()
+APEX_BOARD_CONFIG = {'exp_id': 'exp_177',
+ 'arm': 'family_catalogue',
+ 'runs_on': 'kaggle',
+ 'revision': 'v1',
+ 'seed': 42,
+ 'runtime_hours': 8.5,
+ 'max_peaks': 80,
+ 'precursor_gap': 1.5,
+ 'fragment_da': 0.008,
+ 'fragment_ppm': 20,
+ 'max_cut_pairs': 80,
+ 'high_energy_ev': 35,
+ 'max_changes': 120,
+ 'allow_h': True,
+ 'window_ppm': 15.0,
+ 'max_mass_candidates': 240,
+ 'forward_shortlist': 36,
+ 'background_offsets_da': [-0.503, -0.329, 0.329, 0.503],
+ 'large_fragment_fraction': 0.4,
+ 'standard_sampling_rate': 0.003,
+ 'max_reference_examples': 2000,
+ 'same_formula_screen': 14,
+ 'same_formula_decoys': 3,
+ 'other_formula_decoys': 2,
+ 'minimum_training_pairs': 250,
+ 'novel_margin': 1.55,
+ 'winner_margin': 0.2,
+ 'max_contradiction': 1.0,
+ 'parent_da': 0.004,
+ 'parent_ppm': 18,
+ 'energy_tolerance': 25,
+ 'min_anchor_peaks': 6,
+ 'anchor_match': 0.94,
+ 'train_batch': 16384,
+ 'offsets_da': {'[M+H]+': 0.000707, '[M-H]-': 0.000204},
+ 'training_penalty': 0.02,
+ 'training_iterations': 30,
+ 'incumbent_depth': 5,
+ 'reference_mass_ppm': 12,
+ 'reference_view_min': 0.7,
+ 'reference_consensus': 0.86,
+ 'reference_single': 0.955,
+ 'reference_repeat_bonus': 0.045,
+ 'reference_winner_margin': 0.055,
+ 'rank2_margin': 0.75,
+ 'deeper_veto_margin': 0.7,
+ 'edit_margin': 0.95,
+ 'edit_support': 0.2,
+ 'parent_min_match': 0.47,
+ 'parent_limit': 4,
+ 'minimum_edit_da': 1.0,
+ 'delta_decimals': 4,
+ 'delta_limit': 28,
+ 'ppm': 10,
+ 'max_sub_atoms': 12,
+ 'min_context_atoms': 4,
+ 'mcs_timeout': 1,
+ 'min_stable_peaks': 2,
+ 'min_shifted_peaks': 2,
+ 'min_localization': 0.22,
+ 'products_per_parent': 3,
+ 'training_candidates': 3,
+ 'h_shifts': 0,
+ 'double_cut_weight': 0.5,
+ 'min_view_margin': 0.04,
+ 'min_mean_margin': 0.065,
+ 'max_opposing_margin': 0.075,
+ 'min_confirming_views': 2,
+ 'min_unique_peaks': 2,
+ 'overlay': True,
+ 'base_edits': {},
+ 'external_data': True,
+ 'external_assets': ['public_baseline', 'coconut'],
+ 'mass_tie_decimals': 6,
+ 'family_config': {'exp_id': 'exp_161',
+                   'arm': 'joint_families',
+                   'runs_on': 'kaggle',
+                   'revision': 'v1',
+                   'seed': 42,
+                   'runtime_hours': 8.5,
+                   'top_k': 5,
+                   'max_peaks': 80,
+                   'precursor_gap': 1.5,
+                   'fragment_da': 0.008,
+                   'fragment_ppm': 20,
+                   'max_cut_pairs': 120,
+                   'h_shifts': 0,
+                   'high_energy_ev': 35,
+                   'double_cut_weight': 0.5,
+                   'max_changes': 56,
+                   'minimum_edit_da': 1.0,
+                   'delta_decimals': 4,
+                   'delta_limit': 28,
+                   'energy_tolerance': 25,
+                   'parent_da': 0.004,
+                   'parent_ppm': 18,
+                   'parent_min_match': 0.47,
+                   'parent_limit': 4,
+                   'ppm': 10,
+                   'max_sub_atoms': 12,
+                   'min_context_atoms': 4,
+                   'mcs_timeout': 1,
+                   'min_shifted_peaks': 2,
+                   'min_stable_peaks': 2,
+                   'min_localization': 0.22,
+                   'train_batch': 16384,
+                   'offsets_da': {'[M+H]+': 0.000707, '[M-H]-': 0.000204},
+                   'max_links': 72,
+                   'max_family_size': 4,
+                   'max_degree': 3,
+                   'link_da': 0.004,
+                   'link_match': 0.55,
+                   'anchor_match': 0.93,
+                   'min_anchor_peaks': 6,
+                   'products_per_parent': 3,
+                   'training_candidates': 2,
+                   'linked_candidates': 3,
+                   'max_individual_loss': 0.1,
+                   'rank_cost': 0.06,
+                   'training_weight': 0.2,
+                   'edge_weight': 1.25,
+                   'min_edge_evidence': 0.15,
+                   'min_family_gain': 0.14,
+                   'min_family_margin': 0.045}}
+print(f"[cell 01 done] {APEX_BOARD_CONFIG['exp_id']} · {APEX_BOARD_CONFIG['arm']}")
+
+# [cell 00] casmi loader, guarded so a loader failure can never fail the submission
+APEX_BOARD_LOADER_ERROR = None
+try:
+    exec(compile(r'''# [cell 00] casmi loader — Kaggle (rules.md §1.3b). GENERATED by `python tools/casmi_code.py cell`.
+# Internet stays OFF. Attach every Dataset in CASMI_ATTACH (Add Input) before Run All; this
+# cell stops and lists any that are missing. casmi26-code is published automatically on merge.
+CASMI_LOADER = 'kaggle'
+CASMI_ATTACH = ['casmi26-code', 'casmi26-edit-pilot-v1', 'casmi26-mined-edits-v1']
+CASMI_MODULES = ['apex_board', 'apex_catalogue', 'apex_families', 'apex_targeted', 'external_pool']
+import os, sys, json, glob
+assert os.environ.get('KAGGLE_KERNEL_RUN_TYPE'), 'this cell 00 is the Kaggle loader; this is not Kaggle'
+def _attached(slug):
+    return sorted(glob.glob(f'/kaggle/input/{slug}') + glob.glob(f'/kaggle/input/*/{slug}')
+                  + glob.glob(f'/kaggle/input/datasets/*/{slug}')
+                  + glob.glob(f'/kaggle/input/notebooks/*/{slug}'))
+_absent = [s for s in CASMI_ATTACH if not _attached(s)]
+assert not _absent, 'attach these Datasets (Add Input), then Run All again: ' + ', '.join(_absent)
+def _casmi_install(_src_dir):
+    """Extract casmi from the Dataset files into local disk and import it from there."""
+    import glob, importlib, importlib.util, shutil, zipfile
+    _zips = glob.glob(os.path.join(_src_dir, '**', 'casmi.zip'), recursive=True)
+    _pkgs = [p for p in glob.glob(os.path.join(_src_dir, '**', 'casmi', 'metric.py'), recursive=True)]
+    _root = os.path.join('/tmp', 'casmi_code')
+    shutil.rmtree(_root, ignore_errors=True)
+    os.makedirs(_root)
+    if _zips:
+        zipfile.ZipFile(_zips[0]).extractall(_root)
+    elif _pkgs:                                    # Kaggle may have unpacked the zip for us
+        shutil.copytree(os.path.dirname(_pkgs[0]), os.path.join(_root, 'casmi'))
+    else:
+        raise FileNotFoundError(f'no casmi.zip or casmi/ package under {_src_dir}')
+    for _m in [m for m in sys.modules if m == 'casmi' or m.startswith('casmi.')]:
+        del sys.modules[_m]                        # a re-run picks up this copy, not an older one
+    sys.path[:] = [p for p in sys.path if p != _root]
+    sys.path.insert(0, _root)
+    importlib.invalidate_caches()
+    _missing = [m for m in CASMI_MODULES if importlib.util.find_spec(f'casmi.{m}') is None]
+    with open(os.path.join(_root, 'casmi', 'code_info.json')) as _f:
+        _info = json.load(_f)
+    assert not _missing, (
+        f'casmi.{", casmi.".join(_missing)} not in this code version (commit {_info["commit"]}). '
+        'Merge the PR that adds it, wait ~1 min for the publish Action, then re-run cell 00.')
+    return _info
+
+CASMI_CODE_INFO = dict(_casmi_install(_attached('casmi26-code')[0]), dataset='casmi26-code (attached)')
+print(f"[cell 00 done] casmi code · commit {CASMI_CODE_INFO['commit']} · "
+      f"built {CASMI_CODE_INFO['built_utc']} · attached: {', '.join(CASMI_ATTACH)}")
+''', 'casmi_loader', 'exec'), globals())
+except BaseException as apex_board_loader_failure:
+    if isinstance(apex_board_loader_failure, KeyboardInterrupt):
+        raise
+    APEX_BOARD_LOADER_ERROR = f'{type(apex_board_loader_failure).__name__}: {apex_board_loader_failure}'
+    print(f'[cell 00] casmi loader failed, overlay will be skipped: {APEX_BOARD_LOADER_ERROR}')
+
+# [cell 02] Set up our overlay without putting the base submission at risk
+import glob as apex_board_glob
+import os as apex_board_os
+import traceback as apex_board_tb
+from pathlib import Path as ApexBoardPath
+
+APEX_BOARD_READY = False
+APEX_BOARD_SETUP_ERROR = None
+APEX_BOARD_POLICY = None
+APEX_BOARD_WORK = ApexBoardPath(str(globals().get("ROOT", "/kaggle/working")))
+try:
+    assert apex_board_os.environ.get("KAGGLE_KERNEL_RUN_TYPE"), "exp_177 runs on Kaggle only"
+    assert APEX_BOARD_LOADER_ERROR is None, APEX_BOARD_LOADER_ERROR
+    from casmi import apex_board as apex_board_overlay, apex_catalogue, apex_families, apex_targeted
+    from casmi import external_pool as apex_external_pool
+    from rdkit import rdBase as apex_board_rdkit
+    import pyarrow.parquet as apex_board_parquet
+
+    assert apex_board_rdkit.rdkitVersion == "2026.03.3", apex_board_rdkit.rdkitVersion
+    APEX_BOARD_POLICY = apex_external_pool.check_external_policy(
+        APEX_BOARD_CONFIG, apex_external_pool.kaggle_attached())
+    apex_board_tables = sorted({p.resolve() for root in _attached("casmi26-edit-pilot-v1")
+                                for p in ApexBoardPath(root).rglob("pool.parquet")
+                                if p.parent.name == "pool"})
+    assert len(apex_board_tables) == 1, f"expected one exp_112 pool/pool.parquet, found {apex_board_tables}"
+    APEX_BOARD_CATALOGUE = apex_board_tables[0]
+    assert {"key", "smiles", "mass", "formula"} <= set(
+        apex_board_parquet.read_schema(APEX_BOARD_CATALOGUE).names), "exp_112 catalogue schema"
+    apex_board_edits = sorted({p.resolve() for root in _attached("casmi26-mined-edits-v1")
+                               for p in ApexBoardPath(root).rglob(apex_board_overlay.EDIT_LIBRARY)})
+    assert len(apex_board_edits) == 1, f"expected one exp_128 edit table, found {apex_board_edits}"
+    APEX_BOARD_LIBRARY = apex_board_edits[0]
+    assert {"env", "sub_a", "sub_b", "delta", "support"} <= set(
+        apex_board_parquet.read_schema(APEX_BOARD_LIBRARY).names), "exp_128 edit table schema"
+    if "COMP" in globals():
+        APEX_BOARD_COMP = ApexBoardPath(str(COMP))
+    else:
+        apex_board_found = [ApexBoardPath(p).parent for p in
+                            sorted(apex_board_glob.glob("/kaggle/input/**/test.parquet", recursive=True))
+                            if (ApexBoardPath(p).parent / "train.parquet").is_file()]
+        assert apex_board_found, "no competition folder with test.parquet and train.parquet"
+        APEX_BOARD_COMP = apex_board_found[0]
+    assert (APEX_BOARD_COMP / "test.parquet").is_file() and (APEX_BOARD_COMP / "train.parquet").is_file()
+    APEX_BOARD_READY = True
+except Exception as apex_board_error:
+    APEX_BOARD_SETUP_ERROR = f"{type(apex_board_error).__name__}: {apex_board_error}"
+    print(apex_board_tb.format_exc()[-2000:])
+print(f"[cell 02 done] overlay ready={APEX_BOARD_READY} work={APEX_BOARD_WORK} "
+      f"error={APEX_BOARD_SETUP_ERROR}")
+
+# [cell 03] Apply the overlay to the base's final list; any failure keeps the base list
+APEX_BOARD_RERUN = bool(globals().get("IS_RERUN", False)) or bool(
+    apex_board_os.environ.get("KAGGLE_IS_COMPETITION_RERUN"))
+APEX_BOARD_REPORT = {"status": "fast_commit_preflight", "changed": None}
+if not APEX_BOARD_CONFIG.get("overlay", True):
+    APEX_BOARD_REPORT = {"status": "overlay_switched_off_base_list_kept"}
+elif not APEX_BOARD_READY:
+    APEX_BOARD_REPORT = {"status": "setup_failed_base_list_kept", "error": APEX_BOARD_SETUP_ERROR}
+elif APEX_BOARD_RERUN:
+    if globals().get("PIPELINE_DONE", True) is False:
+        APEX_BOARD_REPORT = {"status": "base_incomplete_base_list_kept"}
+    else:
+        try:
+            # Count from the kernel's start, so the 9 h limit holds wherever these cells sit.
+            apex_board_elapsed = apex_board_time.monotonic() - APEX_BOARD_STARTED
+            try:
+                import psutil as apex_board_psutil
+                apex_board_elapsed = max(apex_board_elapsed, apex_board_time.time()
+                                         - apex_board_psutil.Process(apex_board_os.getpid()).create_time())
+            except Exception:
+                pass
+            APEX_BOARD_REPORT = apex_board_overlay.run(
+                APEX_BOARD_CONFIG, APEX_BOARD_WORK, APEX_BOARD_COMP,
+                deadline=apex_board_time.monotonic() + APEX_BOARD_CONFIG["runtime_hours"] * 3600 - apex_board_elapsed,
+                catalogue=APEX_BOARD_CATALOGUE, library=APEX_BOARD_LIBRARY,
+            )
+            APEX_BOARD_REPORT["status"] = "completed"
+        except TimeoutError as apex_board_timeout:
+            # The overlay replaces submission.csv only after it finishes, so the base list stands.
+            APEX_BOARD_REPORT = {"status": "timeout_base_list_kept", "error": str(apex_board_timeout)}
+        except Exception as apex_board_failure:
+            APEX_BOARD_REPORT = {"status": "error_base_list_kept",
+                                 "error": f"{type(apex_board_failure).__name__}: {apex_board_failure}"}
+            print(apex_board_tb.format_exc()[-2000:])
+print(f"[cell 03 done] {APEX_BOARD_REPORT}")
+
+# [cell 04] Record executed experiment and code version
+import json as apex_board_json
+
+apex_board_tag = APEX_BOARD_CONFIG["exp_id"].replace("_", "")
+try:
+    apex_board_receipt = {"report": APEX_BOARD_REPORT, "code": globals().get("CASMI_CODE_INFO"),
+                          "config": APEX_BOARD_CONFIG, "assets": APEX_BOARD_POLICY, "score": None}
+    (APEX_BOARD_WORK / f"{apex_board_tag}_run.json").write_text(
+        apex_board_json.dumps(apex_board_receipt, indent=2, default=str) + "\n", encoding="utf-8")
+except Exception as apex_board_receipt_error:
+    print(f"receipt not written: {apex_board_receipt_error}")
+print(f"[cell 04 done] {apex_board_tag}_run.json · {APEX_BOARD_REPORT['status']}")
+print("Download the executed notebook and record the Kaggle score after the competition rerun.")

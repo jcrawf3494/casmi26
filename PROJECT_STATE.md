@@ -3,6 +3,12 @@
 ## December 14, 2026 · Independent experiment sources
 
 The [December source archive](experiments/dec14_source/README.md) preserves Python implementations and tests from the independent experiment series. Local IDs overlap several existing experiments, so the archive keeps its own paths. It contains no generated Kaggle notebooks, trained checkpoints or datasets.
+## Repo sync of staged notebooks, December 14
+- Pushed the work that was sitting in the project folder but not in git: the exp174–177 Apex/one-shot Kaggle variants (plus the exp177 paste cell), exp_178 v3, the exp179–185 NLC/ICE-GL/agreement variants, exp186/exp187 timsTOF notebooks with their add-on cells, exp_192 v2 and v5–v9, the exp_195 Enveda NP exporter and exp_202 de novo judge training v1. Branch `claude/project-thread-7ft9uc`, PR opened for J to review; nothing merged.
+- The exp_192 v4 file is byte-identical to the one on open PR 221, so the two add the same blob.
+- October drop-in cells, roadmap plans, compliance notes and the Codex-review response are copied under `archive/project-folder-2026-12-14/` with their original names, as reference copies rather than new outputs.
+- Left out as duplicates of tracked notebooks: the `run_queue_*`, `runnable_*` and `_RUN_THIS` staging copies, the superseded exp_088/exp_107/exp_118/exp_123 copies, and the 40–49 MB executed exp_014/exp_032 notebooks already tracked in `executed_experiments/` in smaller form.
+- The exp_202 id collision (coverage portfolio vs de novo judge) is resolved in the combined branch: the de novo judge keeps exp_202 (exp_203 depends on it) and the coverage portfolio was renumbered to exp_204.
 
 ## Exp_202/203 give the Qwen rescue a judge that reads the peaks, December 13
 
