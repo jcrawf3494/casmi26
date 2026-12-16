@@ -3,6 +3,12 @@
 ## December 14, 2026 · Independent experiment sources
 
 The [December source archive](experiments/dec14_source/README.md) preserves Python implementations and tests from the independent experiment series. Local IDs overlap several existing experiments, so the archive keeps its own paths. It contains no generated Kaggle notebooks, trained checkpoints or datasets.
+## Repo sync of staged notebooks, December 14
+- Pushed the work that was sitting in the project folder but not in git: the exp174–177 Apex/one-shot Kaggle variants (plus the exp177 paste cell), exp_178 v3, the exp179–185 NLC/ICE-GL/agreement variants, exp186/exp187 timsTOF notebooks with their add-on cells, exp_192 v2 and v5–v9, the exp_195 Enveda NP exporter and exp_202 de novo judge training v1. Branch `claude/project-thread-7ft9uc`, PR opened for J to review; nothing merged.
+- The exp_192 v4 file is byte-identical to the one on open PR 221, so the two add the same blob.
+- October drop-in cells, roadmap plans, compliance notes and the Codex-review response are copied under `archive/project-folder-2026-12-14/` with their original names, as reference copies rather than new outputs.
+- Left out as duplicates of tracked notebooks: the `run_queue_*`, `runnable_*` and `_RUN_THIS` staging copies, the superseded exp_088/exp_107/exp_118/exp_123 copies, and the 40–49 MB executed exp_014/exp_032 notebooks already tracked in `executed_experiments/` in smaller form.
+- The exp_202 id collision (coverage portfolio vs de novo judge) is resolved in the combined branch: the de novo judge keeps exp_202 (exp_203 depends on it) and the coverage portfolio was renumbered to exp_204.
 
 ## Exp_202/203 give the Qwen rescue a judge that reads the peaks, December 13
 
@@ -54,6 +60,50 @@ The [December source archive](experiments/dec14_source/README.md) preserves Pyth
   own `admit` running on the rescored tables with rank 1 still locked. A synthetic 1,200-spectrum
   training run exercised the whole exp_202 path on CPU.
 - Built, not run. No submission, no leaderboard claim, and no number here is measured on the board.
+## Exp_204 spends the weak group's ranks 2-25 on coverage, December 13
+
+- J reported that none of exp_197, exp_198 or exp_199 beat the 0.526 base, asked why, and then
+  asked for a large change bound only by the competition rules. Diagnosis from the four uploaded
+  notebooks:
+  - **exp_197 never ran.** One code cell has an execution count; every later cell has none. **exp_199
+    stopped after seven.** Neither wrote a `submission.csv`.
+  - **exp_198 ran and its mechanism did nothing:** `qwen_admission: no_eligible_pairs, generated: 4`,
+    weak-group rollback `changed: 0`, analog insert `inserted: 0, moved: 0`, external library
+    `hits 0`, and `top1_changed: 0` from NPX, APRIOR and the network stage. That is the commit run
+    over the 12 visible molecules; the admission gate only ever writes at rank 2.
+  - **The arithmetic.** On 400 molecules +0.010 MRR is four answers newly at rank 1 or eight moved
+    from rank 2 to rank 1. All three act only in ranks 2-25 or flip a switch measured at one or two
+    leaders (exp_139: 2 shared leaders, −0.0017), so none could clear board rounding.
+  - **Their base is not the scored path.** The scored 0.526 carries 21 verbatim upstream cells; the
+    variants carry 17-18, exp_199 replaces the whole Stage 7 cell with 539 lines of its own, and
+    every inherited stage runs inside `locked_fusion_runtime.optional()`, which catches every
+    exception, restores the previous `submission.csv` and records a quiet `fallback`.
+  - Correction to an earlier read in this thread: the slot-dedupe idea is already in the base
+    (`ENABLE_K14_DEDUP = True`, `OUTSIDER_FILL = True`), so there is no free gain there.
+- **Exp_204** is the large change. Rank 1 is where every public arm competes; the unspent surface is
+  the 270 x 24 places below it, since the weak group's ranks 2-25 measure at about 0.001 on every
+  board read here. Those places stop ranking one hypothesis and start covering several: one add-on
+  cell refills them round-robin from the isomers of the list's own top three formula hypotheses
+  (leader's formula first) plus exp_201's generator proposals when that cell ran. A supply that is
+  wrong costs a share of the depth instead of all of it.
+- Rank 1 is copied across untouched everywhere, so top-1 cannot move. `check_leaders_intact` refuses
+  a moved leader, a shortened list, an unparseable entry or a duplicate metric identity, and any
+  failure leaves the notebook's own file standing. A pool with a formula column is read directly;
+  one with only SMILES is indexed with RDKit for the hypothesised formulas alone.
+- [Notebook](notebooks/exp204_coverage-portfolio_kaggle.ipynb) · [cell](notebooks/exp204_tail_portfolio_cell.py)
+  · `src/casmi/tail_flood.py` · `tools/exp204_notebook.py` · `configs/exp_204.json` · PR #229.
+  All 63 inherited cells byte-identical; precheck 216 errors / 25 warnings / 11 notes, the same as
+  the untouched scored notebook, nothing in the new cell. 53 tests.
+- **Known weakness, stated not hidden:** within one formula every isomer has the same mass, so
+  ordering inside a stream is source priority and otherwise arbitrary. Attach the natural-product
+  pool ahead of any general catalogue. Planning estimate on that ordering: about +0.016 if the
+  portfolio reaches the answer for 20% of the weak group at a middling rank, nearer +0.04 if the
+  ordering puts it in the first few places. Unmeasured.
+- Not built and still open: the held-out reach diagnostic that would say whether reach or ordering
+  is the binding constraint, and a coverage merge across independently scored public submissions,
+  which the competition rules permit and J's own standing no-competitor-weights rule forbids. J was
+  asked for that waiver explicitly and has not given it.
+- Built, not run. No submission and no leaderboard claim.
 
 ## Locked-fusion startup preflight repair — 2026-12-12
 
@@ -130,7 +180,9 @@ The [December source archive](experiments/dec14_source/README.md) preserves Pyth
 - Before any more GPU time on v4, one paired replay. Our own pipeline (the four exp_076 v2 checkpoints with the exp_077 blend weights, the exp_190 cohort of held-out `enveda-np-examples` molecules) ranks the labeled Enveda queries from the Exp_195 Drive export; its ordered top 25 are written first under opaque query ids. The frozen exp_178 checkpoint then reorders, inside their own slots, the candidates at ranks 2-5 that share the leader's formula, reading spectra and candidate SMILES only (every label column is dropped before it is handed over). The known structures are joined last.
 - Reads: paired MRR@25 against the unchanged ordering with a 2,000-draw bootstrap over molecules, overall, on the eligible lists and per proxy class; how many correct answers moved up and down; how many lists were eligible. Rank 1 is locked, so top-1 is identical by construction and only the tail can move — an answer pushed from rank 2 to rank 5 costs 0.30 on that molecule.
 - Both halves are held out: the exp_074 split kept these molecules from the base models, and exp_178 holds every `enveda-np-examples` structure in its report role. exp_178's GO gate (report contested top-1 0.45, lift 0.20) is recorded, not enforced, because this is a local diagnostic and not a submission; exp_178 read 83% contested top-1 on held-out train molecules against 16% on these natural products, and exp_190 saw the same collapse, so the expected delta is around zero or negative. exp_186 and exp_187 are one source of evidence on this checkpoint, not two.
-- [Notebook](notebooks/exp_196_np-rerank-replay.ipynb) · `src/casmi/np_rerank_replay.py` · `configs/exp_196.json`. Built, not run.
+- **Run 2026-12-12 (RERANK_FLAT):** paired delta **+0.0051, 95% CI [-0.0152, +0.0261]** on 46 held-out molecules; base 0.4482 reproduces exp_190's 0.4482 exactly, reranked 0.4533. Eligible 40 of 46 lists (the other 6 had fewer than two same-formula candidates at ranks 2-5), 39 reordered, yet only 8 answer ranks moved: 5 up, 3 down, 32 unchanged of the 40 answers inside the top 25. Eligible-only 0.3905 -> 0.3963. exp_178's own gate still fails (contested top-1 0.158 vs 0.45, lift 0.099 vs 0.20), and the ranker is permuting mostly non-answers. **No board slot for an exp_178-driven tail rerank**, and this says nothing about exp_186's rank-1 mode, which is the riskier half. Colab GPU 9.1 min, code v50 (2271b07).
+- Headroom on this cohort is ordering, not reach: 40 of the 46 lists already hold the answer in the top 25, so perfect ordering of what we retrieve is worth 0.870 against today's 0.448, while finding all six missing structures is worth at most 0.13 even if each landed at rank 1. Weigh the v4 generation arm against that bound.
+- [Notebook](notebooks/exp_196_np-rerank-replay.ipynb) · [results](executed_experiments/exp_196/exp196_results.md) · `src/casmi/np_rerank_replay.py` · `configs/exp_196.json`.
 
 ## Exp_176 scored 0.487; Exp_177 one shot built on the public 0.520 notebook, December 6
 
@@ -202,6 +254,16 @@ Exp_188 uses the competition spectra, the official RDKit wheel, Özer’s MIT co
 - Exp_161 jointly scores related spectra against candidate pairs connected by measured, localized structural edits. It can promote an existing candidate or a new proposal to rank 1. Exact measured library hits protect the matching leader.
 - The attached main-branch code at `563e124` predated the three Exp_161 modules. The v3 assembler checks package compatibility before Apex runs and skips Parallax during the fast commit. The Colab uploader publishes and verifies the prepared private code package independently of the main-branch publication workflow. [Deployment](docs/EXP161_KAGGLE.md).
 - Planning estimate 0.516 conditional on the reported Apex 0.502. Kaggle scoring is pending.
+## exp_153 built: our mined edits inside the public notebook's virtual NP tier (PUBLIC BASE) — December 2
+
+- J: "get me to .575 scored", then "look at the .502 public notebook then look at all our experiments and see what it does not have that we could add on to it."
+- **Honest read given to J:** 0.575 is not supported by anything measured. Score ≈ 0.16·C1 + 0.45·C2 + 0.39·C3 (shares unverified) with C3 ≈ 0 on both the 0.481 and the public stack. The public line's ~20 layers added +0.028 over 0.481 in total, and its class 3 layer (VT) +0.004. Reaching 0.575 from 0.509 needs C3 MRR ≈ 0.17. Our best offline C3 is 0.074 (exp_121), and it lost on the board when our judge ranked it (exp_129). Best defensible target by 2026-12-14: about 0.52–0.54, and only on the public base.
+- **Public notebook vs our ledger:** it already has our ranking-side ideas (network, analogues, APRIOR, NPX, E180X, mass prior, library overlay), whose own versions were neutral or negative on the board six times. It lacks (1) learned edits: its VT applies one fixed single-step transform table to its pool, while exp_121's mined edits reached 2.4× the absent answers of a fixed table (0.236 vs 0.100) and include two-step products; (2) a de novo generator (exp_123, still training, L3 unmeasured). The timsTOF offset (exp_122) is already covered by its −1.5 ppm mass centre.
+- **Waiver (J, 2026-12-01 ET, decision card):** "Waive for a PUBLIC BASE arm". Scope: exp_153 only; recorded in CLAUDE.md.
+- **exp_153 (`vt_mined_tier.py`, paste-in cells A/B for J's Kaggle fork of the public notebook):** our judge's 20 relatives → `casmi26-mined-edits-v1` products (exactly exp_129's proposer), the best 300 per molecule inside the tier window (+1 ppm) written in the tier's row layout (`mt_mass/off/smiles/pc.npy`), handed over through the tier's own `VT_CFG['EXTRA']` option (pattern `../working/exp153/exp153_tier/mt_mass.npy`, checked against the tier's finder rule). VT's own scorers and merge gate rank them; nothing of ours decides a rank. Runs in a subprocess (the public kernel imports its own `casmi`), capped at 30 min and never past 7.25 h; any failure in the scoring rerun leaves VT_CFG untouched. Cell B writes `exp153_participation.json` (lists holding our rows, our leaders, rank histogram).
+- Checked: 13 tests (layout against the documented contract, window edges, selection, finder pattern, participation, end-to-end build with the tiny judge/mined packages); a simulated public kernel ran cells A and B in fast-commit, smoke-commit and rerun modes; notebook precheck clean. `casmi_code check` flags no loader cell 00, deliberately (paste-in cells; flagged in the header). Not run on Kaggle; no score.
+- Predicted LB: control + 0.003 (−0.005 to +0.010). The board (~125 public molecules, ±0.035) cannot resolve that alone; read it with the smoke-commit participation counts. Close if ≥ 0.01 below control or no list holds one of our rows.
+- Run order for J: merge → `casmi26-code` republishes → fork the public notebook, attach the four Datasets, paste cells A/B, `COMMIT_MODE='smoke'`, Save Version → submit; control = the same fork without A/B. exp_123 keeps training (the only lever large enough for class 3). exp_150/151 are superseded on this base (it already has APRIOR).
 
 ## exp_150–152 revised after J forwarded a GPT review — December 1
 

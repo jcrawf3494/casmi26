@@ -13,6 +13,10 @@ J explicitly authorized reuse of eligible public notebooks and assets for exp_07
 
 J waived the no-competitor-weights rule for one board read: exp_134/135, the exp_126 `public` reranker trained on the 0.481 pipeline's rank and neural/outsider prediction columns. Everything it produces is labelled PUBLIC ARM and refuses to run without that label and the waiver line in CONFIG. The waiver covers nothing else; see PROJECT_STATE.md 2026-11-20.
 
+## Scoped December 1 waiver (PUBLIC BASE)
+
+J waived the no-competitor-weights rule for one board read: exp_153, the public 0.509 notebook (Apex v2450 line) run unchanged as the base, with our exp_121 mined-edit products handed to its virtual NP tier (Stage 8e) as an extra row set. Everything it produces is labelled PUBLIC BASE, and cell A refuses to run without that label and the waiver line. The waiver covers nothing else; see PROJECT_STATE.md 2026-12-02.
+
 ## Binding rules
 ALL work follows `rules.md` — read it before writing any notebook or submission.
 Key ledgers: `ideas.md` (§3b), `scored_notebooks.md` (§7), `resources_index.md` (§9 — idea fuel only).
