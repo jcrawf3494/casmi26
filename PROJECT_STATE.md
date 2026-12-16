@@ -54,7 +54,7 @@ The [December source archive](experiments/dec14_source/README.md) preserves Pyth
   own `admit` running on the rescored tables with rank 1 still locked. A synthetic 1,200-spectrum
   training run exercised the whole exp_202 path on CPU.
 - Built, not run. No submission, no leaderboard claim, and no number here is measured on the board.
-## Exp_202 spends the weak group's ranks 2-25 on coverage, December 13
+## Exp_204 spends the weak group's ranks 2-25 on coverage, December 13
 
 - J reported that none of exp_197, exp_198 or exp_199 beat the 0.526 base, asked why, and then
   asked for a large change bound only by the competition rules. Diagnosis from the four uploaded
